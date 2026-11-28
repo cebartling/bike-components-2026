@@ -4,7 +4,7 @@ A bike components inventory app built in Swift and SwiftUI.
 
 ## Status
 
-Early setup. The project skeleton builds, launches and tests, with no features yet. The remaining architecture (design system, localization and more) is being decided and recorded as [Architecture Decision Records](docs/adr/README.md) before the first feature is built.
+Early setup. The project skeleton builds, launches and tests, with no features yet. The remaining architecture (localization, CI and release) is being decided and recorded as [Architecture Decision Records](docs/adr/README.md) before the first feature is built.
 
 ## Requirements
 
