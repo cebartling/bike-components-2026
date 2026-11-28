@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "appName" : {
+      "comment" : "The app's name, shown as a placeholder once the app has opened its data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bike Components"
+          }
+        }
+      }
+    },
+    "launchFailedTitle" : {
+      "comment" : "Title shown when the app can't open its data store at launch. The error's description follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app couldn't open its data."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
