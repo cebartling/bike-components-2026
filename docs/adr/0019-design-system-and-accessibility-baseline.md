@@ -90,7 +90,7 @@ Every screen meets these from its first version:
   5. Reduce Motion and Reduce Transparency on: custom animations drop their motion, and glass and materials stay legible.
   6. Simulator screenshots of each changed screen at the default and largest sizes, in light and dark, attached to the pull request.
 
-  The simulator's settings are reset afterwards, so the next check starts from the defaults.
+  The simulator's settings are reset afterwards, so the next check starts from the defaults. An agent runs the `simctl` steps and takes the screenshots, saved outside the repository. It then asks the user to run the Accessibility Inspector steps and attach the screenshots, since `gh` can't upload images. Nobody ticks a step they didn't run.
 - **VoiceOver on a device.** The simulator has no VoiceOver. Before a TestFlight build whose screens changed since the last one, the author goes through those screens with VoiceOver on a device.
 - **Review checks the code rules:** text styles, no color literals, no `.onTapGesture`, labels on icon-only controls, no glass on content, and no status shown by color alone.
 - **No automated check yet:** no XCUITest audit, no snapshot tests and no lint rule. When a linter arrives with CI (#2), these code rules are candidates for custom rules.
