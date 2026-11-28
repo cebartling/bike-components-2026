@@ -66,7 +66,7 @@ We will log with `os.Logger` in the driven adapters only, with explicit privacy 
 - **`.private`:** other personal or free-form text: names, descriptions, and a framework error's `localizedDescription`.
 - **Never passed to a logger, even as private:** access and refresh tokens, the client secret, authorization codes, request and response headers and bodies, URLs (whole, or their query), the redirect URL (ADR-0014), `String(describing:)` of an `NSError` or `URLError`, build settings and `Info.plist` values (ADR-0013), coordinates and map polylines. Private values appear in full under a debugger or with a logging profile, so privacy doesn't make these safe to log.
 - **Details aren't logged as a whole.** An error line logs the parts a `detail` is built from (ADR-0011), each with its own privacy, so the concrete path with its IDs is logged as a template and hashed IDs.
-- **Checked on a device.** The simulator doesn't redact. The first adapter code that logs is checked once on a device, without a debugger, with Console.app: public values show, private ones show as `<private>`, and hashed ones show as hashes. If not, stop and revisit this ADR.
+- **Checked on a device.** The simulator doesn't redact. The first adapter code that logs is checked once on a device, without a debugger, with Console.app: public values show, private ones show as `<private>`, and hashed ones show as hashes. The same check collects the device's stored log with `log collect --device` and finds the lines there. If not, stop and revisit this ADR.
 
 ### Signposts
 
@@ -79,7 +79,7 @@ We will log with `os.Logger` in the driven adapters only, with explicit privacy 
 
 ### Diagnostics export
 
-- **No in-app log export.** An app can read only its current process's log, so an export can't hold a run that crashed, and the screen already shows an error's detail. The author reads logs from a connected device in Console.app, filtered by the subsystem. If a tester's problem can't be reproduced, the author asks them for a sysdiagnose, which carries the stored log with private values redacted. Revisit if that isn't enough.
+- **No in-app log export.** An app can read only its current process's log, so an export can't hold a run that crashed, and the screen already shows an error's detail. Console.app streams a connected device's log only live, so the author watches it there, filtered by the subsystem, while reproducing a problem. A failure that already happened is read from the device's stored log, collected on the Mac with `log collect --device` and opened in Console.app (not checked yet: the device check below tries it). If a tester's problem can't be reproduced, the author asks them for a sysdiagnose, which carries the stored log with private values redacted. Revisit if that isn't enough.
 
 ### Tests
 
