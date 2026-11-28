@@ -82,15 +82,15 @@ Every screen meets these from its first version:
 
 ### How it's checked
 
-- **A checklist in each pull request that adds or changes a screen.** It's run on the iPhone 18 Pro simulator and an iPad simulator in a resized window (ADR-0014), and the pull request description includes it, ticked:
+- **A checklist in each pull request that adds or changes a screen.** It's run on the iOS 27.2 iPhone 18 Pro and iPad Pro 13-inch (M5) simulators, the iPad in a resized window (ADR-0014), and the pull request description includes it, ticked. Commands name the device (`<device>`, its name or UDID), because with both booted `booted` picks one of them arbitrarily:
   1. Accessibility Inspector's audit of each changed screen: no warning left, or each one left explained.
   2. Accessibility Inspector's inspection: every control has a label, the order matches the reading order, and decorative images are skipped.
-  3. The smallest and largest sizes (`xcrun simctl ui booted content_size extra-small`, then `accessibility-extra-extra-extra-large`): nothing truncated or overlapping, everything reachable.
-  4. Dark appearance (`xcrun simctl ui booted appearance dark`), and Increase Contrast (`increase_contrast enabled`) in light and dark.
+  3. The smallest and largest sizes (`xcrun simctl ui <device> content_size extra-small`, then `accessibility-extra-extra-extra-large`): nothing truncated or overlapping, everything reachable.
+  4. Dark appearance (`xcrun simctl ui <device> appearance dark`), and Increase Contrast (`increase_contrast enabled`) in light and dark.
   5. Reduce Motion and Reduce Transparency on: custom animations drop their motion, and glass and materials stay legible.
   6. Simulator screenshots of each changed screen at the default and largest sizes, in light and dark, attached to the pull request.
 
-  The simulator's settings are reset afterwards, so the next check starts from the defaults. An agent runs the `simctl` steps and takes the screenshots, saved outside the repository. It then asks the user to run the Accessibility Inspector steps and attach the screenshots, since `gh` can't upload images. Nobody ticks a step they didn't run.
+  Both simulators' settings are reset afterwards (`content_size large`, `appearance light`, `increase_contrast disabled`, and Reduce Motion and Reduce Transparency off), so the next check starts from the defaults. An agent runs the `simctl` steps and takes the screenshots, saved outside the repository. It then asks the user to run the Accessibility Inspector steps and attach the screenshots, since `gh` can't upload images. Nobody ticks a step they didn't run.
 - **VoiceOver on a device.** The simulator has no VoiceOver. Before a TestFlight build whose screens changed since the last one, the author goes through those screens with VoiceOver on a device.
 - **Review checks the code rules:** text styles, no color literals, no `.onTapGesture`, labels on icon-only controls, no glass on content, and no status shown by color alone.
 - **No automated check yet:** no XCUITest audit, no snapshot tests and no lint rule. When a linter arrives with CI (#2), these code rules are candidates for custom rules.
