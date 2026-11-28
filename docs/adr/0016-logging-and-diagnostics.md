@@ -43,7 +43,7 @@ We will log with `os.Logger` in the driven adapters only, with explicit privacy 
 - **Core's decisions are logged by the adapter that applies them.** Core does no I/O, so a rule such as ADR-0009's reconciliation is logged when the persistence adapter carries out its result: how many duplicates were merged and deleted, with the `UUID`s hashed.
 - **`Logger` only.** No `print`, `debugPrint`, `dump`, `NSLog` or the C `os_log` functions in shipping code.
 - **Loggers are `static let` constants, not dependencies.** Each logging module declares its loggers in one internal file, `Logging.swift`, as `extension Logger { static let <area> = Logger(subsystem: "com.pintailconsultingllc.BikeComponents", category: "<Area>") }`. A `Logger` is a `Sendable` `let` constant that nothing reads back and no behavior depends on, so it is one of ADR-0010's allowed constants, not a dependency: it isn't injected, and no test replaces it.
-- **One subsystem, categories per area.** The subsystem is the app's bundle identifier, written as a literal (it changes if `PRODUCT_BUNDLE_IDENTIFIER` does). The category names the area in upper camel case. Each module starts with one, `Strava` and `Persistence`, and splits one off (such as `StravaAuth` for the token actor) when a single category gets hard to filter.
+- **One subsystem, categories per area.** The subsystem is the app's bundle identifier, written as a literal: if `PRODUCT_BUNDLE_IDENTIFIER` changes, the literal in each `Logging.swift` is changed by hand. The category names the area in upper camel case. Each module starts with one, `Strava` and `Persistence`, and splits one off (such as `StravaAuth` for the token actor) when a single category gets hard to filter.
 
 ### Levels
 
