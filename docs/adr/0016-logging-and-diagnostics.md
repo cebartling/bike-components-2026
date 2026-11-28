@@ -51,11 +51,11 @@ We will log with `os.Logger` in the driven adapters only, with explicit privacy 
 | --- | --- | --- |
 | `debug` | Development tracing, never needed after the fact | A decoded page's item count, each upserted record |
 | `info` | One line per unit of I/O | Each Strava request (method, endpoint, attempt, status, duration), each store save |
-| `notice` | Milestones and state changes | Store opened (schema version), a migration stage ran, a token refreshed, a rate limit hit (reset time), a retry waited, reconciliation merged records |
-| `error` | A failure the adapter is about to throw | Every mapping of a framework error or status to an error case, except `cancelled` |
+| `notice` | Milestones and state changes | Store opened (schema version), a migration stage ran, a token refreshed, a retry waited, reconciliation merged records, an expected outcome the adapter is about to throw (below) |
+| `error` | A failure the adapter is about to throw | Every other mapping of a framework error or status to an error case |
 | `fault` | A broken assumption in our own code | A state the adapter's own logic should make impossible |
 
-- **An error is logged once, where it is mapped.** The adapter logs at `error` just before it throws the Core case. Nothing above it logs the same failure again. A `cancelled` result is logged at `info`, because cancelling isn't a failure (ADR-0005).
+- **An error is logged once, where it is mapped.** The adapter logs one line just before it throws the Core case, and nothing above it logs the same failure again. The line's level depends on the case. `cancelled` is `info`, because cancelling isn't a failure (ADR-0005). Expected outcomes are `notice`: `rateLimited` (with the reset time), `notConnected`, `offline`, and `gearIDTaken`, which ADR-0009 expects when a duplicate arrives (a second failure after reconciling reaches the UI). Every other case is `error`.
 - **An `error` line stands on its own.** `info` lines cost little, but they may not be in the stored log after a failure: only a fault reliably writes them out. So the `error` line carries everything needed to read it alone: the method, endpoint template, attempt, status or `URLError` code, and the case it maps to.
 
 ### Privacy
