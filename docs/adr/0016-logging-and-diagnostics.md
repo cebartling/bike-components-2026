@@ -23,7 +23,7 @@ Forces at play:
 - **Apple's unified logging, from Apple's documentation (not checked on a device):**
   - `Logger` (the `os` module) takes a subsystem and a category. Interpolated values take a `privacy:` argument: `.public`, `.private`, or `.private(mask: .hash)`, which logs a hash of the value instead of the value, so lines can be matched without showing it. Without the argument, dynamic strings and objects are private, and scalars such as integers and Booleans are public. So a Strava activity ID, an `Int`, is public unless it's annotated.
   - On a device, private values are redacted in the stored log unless a debugger is attached or a logging profile enables private data.
-  - Levels are `debug`, `info`, `notice` (the default), `error` and `fault`. `debug` messages are kept in memory only. `info` messages are kept in memory and written to the data store only when an error or fault follows. `notice`, `error` and `fault` are written to the data store.
+  - Levels are `debug`, `info`, `notice` (the default), `error` and `fault`. `debug` messages are kept in memory only. `info` messages are kept in memory, written to the data store only when a fault (and, optionally, an error) follows, and dropped as the buffer fills. `notice`, `error` and `fault` are written to the data store.
   - `OSSignposter` marks intervals and events for Instruments. It can be built from a `Logger`.
   - Crash reports from TestFlight builds reach the Xcode Organizer and App Store Connect when testers share them, and TestFlight lets testers send feedback with a screenshot and a comment. MetricKit delivers crash, hang and metric payloads to the app itself on a later launch. What the app does with them is up to the app.
 - **Checked with Xcode 27.2 on the iOS 27.2 simulator,** in a scratch package outside the repository with ADR-0005's settings:
@@ -56,7 +56,7 @@ We will log with `os.Logger` in the driven adapters only, with explicit privacy 
 | `fault` | A broken assumption in our own code | A state the adapter's own logic should make impossible |
 
 - **An error is logged once, where it is mapped.** The adapter logs at `error` just before it throws the Core case. Nothing above it logs the same failure again. A `cancelled` result is logged at `info`, because cancelling isn't a failure (ADR-0005).
-- **`info` lines cost little when nothing fails.** They stay in memory and reach the data store only when an error follows, so a request trace is kept for the failures that need it.
+- **An `error` line stands on its own.** `info` lines cost little, but they may not be in the stored log after a failure: only a fault reliably writes them out. So the `error` line carries everything needed to read it alone: the method, endpoint template, attempt, status or `URLError` code, and the case it maps to.
 
 ### Privacy
 
