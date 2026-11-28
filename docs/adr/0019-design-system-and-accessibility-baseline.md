@@ -77,7 +77,7 @@ Every screen meets these from its first version:
 - **Never color alone.** A status shown in color also has a symbol and words, or a symbol and an accessibility label, so it reads with Differentiate Without Color, in grayscale and with VoiceOver.
 - **Reduce Motion.** System transitions as they come. A custom animation reads `accessibilityReduceMotion` and drops the motion: no animation, or a crossfade. Nothing animates on its own or loops.
 - **Reduce Transparency.** Translucency comes only from system materials and glass, which adapt. No hand-made translucency, such as a dimmed background over content.
-- **Hit targets of at least 44×44 points.** System controls have them. A custom tappable area sets its frame and `contentShape(_:)`.
+- **Hit targets of at least 44×44 points.** List rows, toolbar items and bordered buttons at the regular control size have them. A text-only or icon-only button elsewhere, a button at a smaller control size, and any custom tappable area get a frame of at least 44×44 and a `contentShape(_:)`. The audit's hit-area warning is the check.
 - **Photos don't invert.** An image that must keep its colors, such as a photo, gets `.accessibilityIgnoresInvertColors()`.
 
 ### How it's checked
