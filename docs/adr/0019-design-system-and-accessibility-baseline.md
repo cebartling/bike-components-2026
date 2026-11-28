@@ -43,7 +43,7 @@ We will use SwiftUI's system components and styles, with Liquid Glass as the sys
 
 ### Styling
 
-- **System components first:** `NavigationSplitView`, `List`, `Form`, `Section`, `LabeledContent`, toolbars, `Menu`, `Gauge`, `ProgressView`, `ContentUnavailableView`, sheets and confirmation dialogs. Buttons use the system styles: the default, `.bordered`, `.borderedProminent`, `.glass` and `.glassProminent`. Toolbar items take the toolbar's own styling.
+- **System components first,** such as `NavigationSplitView`, `List`, `Form`, `Section`, `LabeledContent`, toolbars, `Menu`, `Gauge`, `ProgressView`, `ContentUnavailableView`, sheets, confirmation dialogs and the standard form controls (`Toggle`, `Picker`, `TextField`, `DatePicker`, `Stepper`). Buttons use any built-in style: the default, `.bordered`, `.borderedProminent`, `.borderless`, `.plain`, `.glass` and `.glassProminent`. Toolbar items take the toolbar's own styling.
 - **Liquid Glass as the system applies it.** Bars, toolbars, sheets, menus and search fields get it without code. Never set `UIDesignRequiresCompatibility`, and don't cover the glass: no custom bar backgrounds and no opaque views behind bars. A custom `glassEffect` goes only on a control that floats above content and has no system equivalent, never on content such as rows, cards or text. Glass elements near each other share a `GlassEffectContainer`.
 - **No design tokens.** No named spacing, corner radius, color or font constants, and no theme type. No custom `ButtonStyle`, `LabelStyle` or styling `ViewModifier` up front, with two exceptions, both in `BikeComponentsUI` outside `Presentation/`:
   - A look that no system style gives, with the reason in its doc comment.
