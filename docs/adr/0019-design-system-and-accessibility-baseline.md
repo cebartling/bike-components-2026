@@ -71,7 +71,7 @@ Every screen meets these from its first version:
   - A custom indicator, such as a wear bar, is a `Gauge` or a `ProgressView`, or has an `accessibilityValue`. A title outside a `Section` header gets the `.isHeader` trait.
   - A spoken label matches the visible text, so Voice Control users can say what they see. Where it can't, `accessibilityInputLabels(_:)` adds the visible words. Hints are added only when the label doesn't say what happens.
   - Labels, values and hints are view text, worded in the view, while models expose values (ADR-0008). How they're localized is #22's.
-- **Contrast.** System colors and styles. A custom color (the accent) meets WCAG 2.2 AA in light and dark, with and without Increase Contrast: 4.5:1 for text, 3:1 for large text, symbols and control boundaries. It's checked with Accessibility Inspector's color contrast calculator.
+- **Contrast.** Text uses the hierarchical styles (`.primary`, `.secondary`, `.tertiary`) or the tint. A system status color, such as green, orange or red, colors a status's symbol or a fill, never the text that carries its meaning, and the status's words stay `.primary` or `.secondary`. Some default system colors fall below 4.5:1 on a white background: green and orange are about 2:1, and red is under 4.5:1 (from published values, not measured here). A custom color (the accent) meets WCAG 2.2 AA in light and dark, with and without Increase Contrast: 4.5:1 for text, 3:1 for large text, symbols and control boundaries. It's checked with Accessibility Inspector's color contrast calculator.
 - **Never color alone.** A status shown in color also has a symbol and words, or a symbol and an accessibility label, so it reads with Differentiate Without Color, in grayscale and with VoiceOver.
 - **Reduce Motion.** System transitions as they come. A custom animation reads `accessibilityReduceMotion` and drops the motion: no animation, or a crossfade. Nothing animates on its own or loops.
 - **Reduce Transparency.** Translucency comes only from system materials and glass, which adapt. No hand-made translucency, such as a dimmed background over content.
@@ -114,7 +114,7 @@ Showing a status:
 
 - **One view-side mapping per enum to a system color, symbol and words (chosen).** One place per status, and colors that already adapt.
 - **Models expose colors or symbol names.** Mixes view decisions into `Presentation/` (ADR-0008).
-- **Custom asset colors per status.** Each needs its own dark and high-contrast variants and contrast checks, which system colors already have.
+- **Custom asset colors per status.** Each needs its own dark and high-contrast variants, which system colors already have, and contrast checks. The system colors' default variants don't all meet AA as text either, which is why a status's words stay in the text styles.
 
 Accent color:
 
