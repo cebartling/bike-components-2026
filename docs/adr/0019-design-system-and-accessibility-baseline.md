@@ -67,7 +67,7 @@ Every screen meets these from its first version:
 
 - **Dynamic Type at every size, up to the largest accessibility size.** Text styles and `@ScaledMetric` only. No `.dynamicTypeSize(_:)` limits. Essential text, such as names and numbers, wraps instead of truncating: no `lineLimit` on it. Text laid out side by side switches to a vertical layout at accessibility sizes (`dynamicTypeSize.isAccessibilitySize` with `AnyLayout`, or `ViewThatFits`), and a screen scrolls when its content doesn't fit.
 - **VoiceOver and other assistive input.**
-  - Every control has a label that says what it does. An icon-only button is a `Button(_:systemImage:)` or a `Label` with `.labelStyle(.iconOnly)`, so its title stays its label.
+  - Every control has a label that says what it does. An icon-only button is still built with a title, so the title stays its label: `Button(_:systemImage:)`, which a toolbar shows as the icon alone, plus `.labelStyle(.iconOnly)` anywhere else. It is never a `Button` whose label is an `Image(systemName:)` alone.
   - Every action is a `Button` or another system control, never `.onTapGesture`, so VoiceOver, Voice Control, Full Keyboard Access and the pointer can reach it.
   - Decorative images are hidden (`Image(decorative:)` or `.accessibilityHidden(true)`). The parts of a custom row that belong together, such as a name, a value and a status, are combined into one element (`.accessibilityElement(children: .combine)`).
   - A custom indicator, such as a wear bar, is a `Gauge` or a `ProgressView`, or has an `accessibilityValue`. A title outside a `Section` header gets the `.isHeader` trait.
