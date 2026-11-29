@@ -26,6 +26,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0018](0018-localization.md) | Localization | Accepted | 2026-11-28 |
 | [0019](0019-design-system-and-accessibility-baseline.md) | Design system and accessibility baseline | Accepted | 2026-11-28 |
 | [0020](0020-accent-color-contrast-in-dark-mode.md) | Accent color contrast in dark mode | Accepted | 2026-11-28 |
+| [0021](0021-debug-app-icon-with-blueprint.md) | Debug app icon with blueprint | Accepted | 2026-11-29 |
 
 ## Adding an ADR
 
