@@ -7,7 +7,7 @@ private let otherHolder = UUID(uuidString: "00000000-0000-0000-0000-000000000002
 
 struct `Repository errors` {
     @Test(arguments: [
-        (RepositoryError.gearIDTaken(heldBy: holder), RepositoryError.gearIDTaken(heldBy: holder)),
+        (RepositoryError.gearIDTaken(heldBy: holder), RepositoryError.gearIDTaken(heldBy: otherHolder)),
         (.unreadableRecord(detail: "BikeRecord.name"), .unreadableRecord(detail: "BikeRecord.name")),
         (.storeFailed(detail: "save failed"), .storeFailed(detail: "save failed")),
     ])
