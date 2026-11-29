@@ -75,12 +75,12 @@ We will put every user-facing string in a String Catalog from the first one, wit
 
 ### Tests
 
-- **One catalog test.** `BikeComponentsUITests` checks that generated symbols resolve to their English text. A lookup that misses the catalog returns the key, so the test fails if the catalog isn't packaged or stops being found. Each new entry doesn't need its own test, and wording isn't tested (ADR-0012).
+- **One catalog test.** `BikeComponentsUITests` checks that generated symbols resolve to their English text. It passes the symbols as arguments and resolves them in the test body. A lookup that misses the catalog returns the key, so the test fails if the symbols stop resolving through the module's catalog (checked: a wrong expected value fails it). Each new entry doesn't need its own test, and wording isn't tested (ADR-0012).
 - **Formatting is Foundation's.** Views have no unit tests. A formatting helper that holds a decision of ours, such as the distance helper or the elevation conversion, is tested in `BikeComponentsUITests`.
 
 ### Applied to the existing code
 
-- `Package.swift` sets `defaultLocalization: "en"`. `BikeComponentsUI` gains `Resources/Localizable.xcstrings` with `appName` and `launchFailedTitle`. `RootView` uses them, and shows the launch error with `Text(verbatim:)`. `LocalizationTests.swift` checks both entries.
+- `Package.swift` sets `defaultLocalization: "en"`. `BikeComponentsUI` gains `Resources/Localizable.xcstrings` with `appName` and `launchFailedTitle`. `RootView` uses them, and shows the launch error with `Text(verbatim:)`. `StringCatalogTests.swift` checks both entries.
 
 ### Options considered
 
