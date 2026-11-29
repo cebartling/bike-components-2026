@@ -7,9 +7,35 @@ set positional-arguments
 simulator := "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2"
 derived_data := justfile_directory() / ".build/DerivedData"
 result_bundle := justfile_directory() / ".build/TestResults.xcresult"
+swift_paths := "BikeComponents BikeComponentsKit/Sources BikeComponentsKit/Tests BikeComponentsKit/Package.swift"
 
 default:
     @just --list
+
+# Rewrite the Swift files with SwiftFormat (ADR-0017). Run before committing.
+format:
+    swiftformat {{swift_paths}}
+
+# Check format, lint and the app target's build settings without changing files (ADR-0017).
+lint:
+    swiftformat {{swift_paths}} --lint
+    swiftlint lint --strict --quiet {{swift_paths}}
+    @just _check-target-settings
+
+# ADR-0013: every app target setting lives in Config/BikeComponents.xcconfig,
+# so each configuration of the target reports "(no build settings)".
+[private]
+_check-target-settings:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    listing=$(xcrun xcodeproj setting list --project BikeComponents.xcodeproj --target BikeComponents)
+    configurations=$(grep -c '^  \[' <<< "$listing" || true)
+    empty=$(grep -c '^    (no build settings)$' <<< "$listing" || true)
+    if [ "$configurations" -eq 0 ] || [ "$configurations" -ne "$empty" ]; then
+        echo "error: the BikeComponents target has build settings; move them into Config/BikeComponents.xcconfig (ADR-0013)" >&2
+        echo "$listing" >&2
+        exit 1
+    fi
 
 # Build the app for the iOS Simulator.
 build:

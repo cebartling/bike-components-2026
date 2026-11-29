@@ -1,0 +1,4 @@
+# Test suites are raw identifiers that read as sentences
+# (struct `Service intervals`, ADR-0012), which type_name rejects.
+disabled_rules:
+  - type_name
