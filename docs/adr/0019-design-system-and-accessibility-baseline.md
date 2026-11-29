@@ -16,7 +16,7 @@ Earlier ADRs already settle part of it:
 - **ADR-0012.** No UI tests and no snapshot tests. It left previews to this ADR, and said to revisit UI tests when an accessibility requirement needs a check that model tests can't give.
 - **ADR-0013.** App target build settings live in `Config/BikeComponents.xcconfig`.
 - **ADR-0014.** With nothing selected, a regular width shows a placeholder detail. It left that placeholder's design to this ADR.
-- **#21 (PR #40).** App Store Connect requires an icon for an upload, so the app needs one before its first TestFlight build.
+- **ADR-0017.** App Store Connect requires an icon for an upload, so the app needs one before its first TestFlight build.
 
 Forces at play:
 
@@ -58,7 +58,7 @@ We will use SwiftUI's system components and styles, with Liquid Glass as the sys
 
 ### App icon and accent color
 
-- **The icon is an Icon Composer document, `BikeComponents/AppIcon.icon`:** `icon.json` and SVG layers, committed like other source and edited in Icon Composer. It sits in the buildable folder, and `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` in the `.xcconfig` names it. Xcode compiles its light, dark and tinted looks from that one source. Its `supported-platforms` is `"squares": "shared"`, for iPhone and iPad. There is no bitmap `AppIcon` set. The author makes the artwork, before the first TestFlight build (#21).
+- **The icon is an Icon Composer document, `BikeComponents/AppIcon.icon`:** `icon.json` and SVG layers, committed like other source and edited in Icon Composer. It sits in the buildable folder, and `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` in the `.xcconfig` names it. Xcode compiles its light, dark and tinted looks from that one source. Its `supported-platforms` is `"squares": "shared"`, for iPhone and iPad. There is no bitmap `AppIcon` set. The author makes the artwork, before the first TestFlight build (ADR-0017).
 - **The accent is the system tint until the icon exists.** Then the template's `AccentColor` color set in `BikeComponents/Assets.xcassets` gets a color taken from the icon, with variants for light, dark and high contrast in both, and `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor` names it. It meets the contrast rule below as text and as a filled button's background, in every variant. Views use it only as the tint, never as `Color("AccentColor")`. Choosing the values needs no ADR.
 
 ### Accessibility baseline
@@ -93,7 +93,7 @@ Every screen meets these from its first version:
   Both simulators' settings are reset afterwards (`content_size large`, `appearance light`, `increase_contrast disabled`, and `ReduceMotionEnabled` and `EnhancedBackgroundContrastEnabled` written as `false`), so the next check starts from the defaults. An agent runs the `simctl` steps and takes the screenshots, saved outside the repository. It then asks the user to run the Accessibility Inspector steps and attach the screenshots, since `gh` can't upload images. Nobody ticks a step they didn't run.
 - **VoiceOver on a device.** The simulator has no VoiceOver. Before a TestFlight build whose screens changed since the last one, the author goes through those screens with VoiceOver on a device.
 - **Review checks the code rules:** text styles, no color literals, no `.onTapGesture`, labels on icon-only controls, no glass on content, and no status shown by color alone.
-- **No automated check yet:** no XCUITest audit, no snapshot tests and no lint rule. When a linter arrives with CI (#2), these code rules are candidates for custom rules.
+- **No automated check yet:** no XCUITest audit, no snapshot tests and no lint rule. When ADR-0017's SwiftLint arrives with CI (#2), these code rules are candidates for custom rules.
 
 ### Previews
 
@@ -152,6 +152,6 @@ Previews:
 - **Easier:** screens look like the OS and get Liquid Glass, dark mode, Increase Contrast and Reduce Transparency without code; there are few style choices to review; accessibility is built into each screen from its first version.
 - **Harder:** every pull request that changes a screen runs the checklist and attaches screenshots; layouts have to work at the largest accessibility size, which takes alternate layouts; VoiceOver needs a device; nothing automated catches a regression between checklist runs.
 - **Answered for earlier ADRs.** ADR-0012: no previews, and still no UI or snapshot tests. ADR-0014: the placeholder detail is a `ContentUnavailableView`. ADR-0011: a failed load's error and retry use a `ContentUnavailableView`.
-- **The icon change** (before the first TestFlight build, #21): the author makes `BikeComponents/AppIcon.icon` in Icon Composer. The same change sets `ASSETCATALOG_COMPILER_APPICON_NAME`, fills the `AccentColor` color set from the icon, sets `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME`, checks the accent's contrast, checks that the tint reaches `BikeComponentsUI`'s views, and checks the icon on the home screen in its light, dark, tinted and clear looks.
+- **The icon change** (before the first TestFlight build, ADR-0017): the author makes `BikeComponents/AppIcon.icon` in Icon Composer. The same change sets `ASSETCATALOG_COMPILER_APPICON_NAME`, fills the `AccentColor` color set from the icon, sets `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME`, checks the accent's contrast, checks that the tint reaches `BikeComponentsUI`'s views, and checks the icon on the home screen in its light, dark, tinted and clear looks.
 - **The first screens (#4)** run the checklist first. ADR-0014's simulator checks run at the same time.
 - **Agents.** `CLAUDE.md` summarizes these rules and the checklist.
