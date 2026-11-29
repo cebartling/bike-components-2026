@@ -34,7 +34,12 @@ _check-target-settings:
     listing=$(xcrun xcodeproj setting list --project BikeComponents.xcodeproj --target BikeComponents)
     configurations=$(grep -c '^  \[' <<< "$listing" || true)
     empty=$(grep -c '^    (no build settings)$' <<< "$listing" || true)
-    if [ "$configurations" -eq 0 ] || [ "$configurations" -ne "$empty" ]; then
+    if [ "$configurations" -eq 0 ]; then
+        echo "error: found no configurations in the output of xcrun xcodeproj setting list (has its format changed?)" >&2
+        echo "$listing" >&2
+        exit 1
+    fi
+    if [ "$configurations" -ne "$empty" ]; then
         echo "error: the BikeComponents target has build settings; move them into Config/BikeComponents.xcconfig (ADR-0013)" >&2
         echo "$listing" >&2
         exit 1
