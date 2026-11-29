@@ -15,6 +15,8 @@ Early setup. The project skeleton builds, launches and tests, with no features y
 | Target platforms | iPhone and iPad ([ADR-0002](docs/adr/0002-target-platforms-and-minimum-os-versions.md)) |
 | Minimum OS versions | iOS 27.2, iPadOS 27.2: latest release only, including point releases ([ADR-0002](docs/adr/0002-target-platforms-and-minimum-os-versions.md)) |
 | Apple Developer Program | A development team, for the iCloud (CloudKit) capability and TestFlight ([ADR-0009](docs/adr/0009-sync-and-backup-with-cloudkit.md)) |
+| SwiftFormat, SwiftLint | Installed with Homebrew (`brew install swiftformat swiftlint`), for `just format` and `just lint` once CI (#2) adds them ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
+| Distribution | TestFlight only: a `vMAJOR.MINOR.PATCH` tag on `main` builds, signs and uploads a build, once the release workflow exists ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
 
 ## Build, run and test
 
