@@ -19,7 +19,7 @@ Early setup. The project skeleton builds, launches and tests, with no features y
 | blueprint | Installed with Homebrew (`brew install mustafanatur/tap/blueprint`), for `just debug-icon`, only when the app icon changes ([ADR-0021](docs/adr/0021-debug-app-icon-with-blueprint.md)) |
 | Distribution | TestFlight only: a `vMAJOR.MINOR.PATCH` tag on `main` builds, signs and uploads a build, once the release workflow exists ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
 | Audience | The public, through the App Store, with TestFlight testers before each release; App Store release mechanics are decided before the first submission ([ADR-0022](docs/adr/0022-public-app-store-audience.md)) |
-| Strava token broker | A Cloudflare Worker in `broker/` holds the Strava client secret; the app knows only its host ([ADR-0023](docs/adr/0023-strava-token-broker-on-cloudflare-workers.md)). Node.js (`brew install node`) runs its tests, Wrangler (`brew install wrangler`) deploys it, once it exists |
+| Token broker | A Cloudflare Worker in the private repository `cebartling/oauth-token-broker`, shared by the author's apps, holds the Strava client secret; the app knows only its host ([ADR-0023](docs/adr/0023-oauth-token-broker-on-cloudflare-workers.md)) |
 
 ## Build, run and test
 
@@ -34,7 +34,7 @@ The app is a thin Xcode project, `BikeComponents.xcodeproj`, with its modules in
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `just lint`, `just build` and `just test` on every pull request and push to `main`, with Xcode 27.2 on GitHub's `xcode-27` image, so a local run of the three is the same check ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)).
 
-To run the app, open `BikeComponents.xcodeproj` in Xcode, or install the built app with `xcrun simctl`. The app target's build settings live in `Config/BikeComponents.xcconfig` ([ADR-0013](docs/adr/0013-build-configuration-and-secrets.md)), and project changes are made with Apple's `xcodeproj` tool ([ADR-0015](docs/adr/0015-project-file-changes-with-xcodeproj.md)). No Strava credential is an app setting: the app's one Strava setting is the broker's host, `STRAVA_BROKER_HOST` ([ADR-0023](docs/adr/0023-strava-token-broker-on-cloudflare-workers.md)). Per-developer overrides, such as your own broker's host, go in a local, git-ignored `Config/Secrets.xcconfig`.
+To run the app, open `BikeComponents.xcodeproj` in Xcode, or install the built app with `xcrun simctl`. The app target's build settings live in `Config/BikeComponents.xcconfig` ([ADR-0013](docs/adr/0013-build-configuration-and-secrets.md)), and project changes are made with Apple's `xcodeproj` tool ([ADR-0015](docs/adr/0015-project-file-changes-with-xcodeproj.md)). No Strava credential is an app setting: the app's one broker setting is its host, `TOKEN_BROKER_HOST` ([ADR-0023](docs/adr/0023-oauth-token-broker-on-cloudflare-workers.md)). Per-developer overrides, such as your own broker's host, go in a local, git-ignored `Config/Secrets.xcconfig`.
 
 ## Documentation
 
