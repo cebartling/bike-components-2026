@@ -27,7 +27,7 @@ struct `Launch model` {
         #expect(describe(model.state) == "ready")
     }
 
-    @Test func `a launch whose start throws keeps the error`() async throws {
+    @Test func `a launch whose start throws keeps the error`() async {
         let model = LaunchModel(start: { throw OpenFailed() })
 
         await model.launch()

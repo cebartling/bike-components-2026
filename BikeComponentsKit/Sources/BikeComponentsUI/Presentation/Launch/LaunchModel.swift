@@ -13,8 +13,8 @@ public final class LaunchModel {
     public private(set) var state: State = .opening
 
     private let start: () async throws -> AppModels
-    // ADR-0008's app-wide exception: the launch runs in a task the model keeps, so the
-    // store opens once and a view going away never cancels it. Every caller awaits it.
+    /// ADR-0008's app-wide exception: the launch runs in a task the model keeps, so the
+    /// store opens once and a view going away never cancels it. Every caller awaits it.
     private var launchTask: Task<Void, Never>?
 
     public init(start: @escaping () async throws -> AppModels) {
@@ -25,7 +25,7 @@ public final class LaunchModel {
         if launchTask == nil {
             launchTask = Task {
                 do {
-                    state = .ready(try await start())
+                    state = try await .ready(start())
                 } catch {
                     state = .failed(error)
                 }
