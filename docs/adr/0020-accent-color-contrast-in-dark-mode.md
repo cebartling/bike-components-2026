@@ -46,7 +46,7 @@ The rules below take their place.
 
 ### Options considered
 
-- **Text first (chosen).** Tinted text, such as toolbar buttons, links and borderless buttons, appears on every screen. Prominent buttons are few, and their labels stay above 3:1 except with Increase Contrast on elevated surfaces.
+- **Text first (chosen).** Tinted text, such as toolbar buttons, links and borderless buttons, appears on every screen. Prominent buttons are few, and their labels stay above 3:1 except in dark mode with Increase Contrast (2.67:1, on any surface).
 - **Fill first.** 4.5:1 under the white label and on pure black. But tinted text on dark grouped cells would fall to about 3.8:1, and on elevated cells lower.
 - **A dark label on prominent fills in dark mode.** Meets both, but needs a custom button style, which ADR-0019's system-first rule argues against, and it looks unlike the rest of iOS.
 - **Measure only the base level.** Increase Contrast could then reach 3:1 under the label. Rejected: sheets are elevated, and ADR-0014 uses sheets for tasks the user starts.
