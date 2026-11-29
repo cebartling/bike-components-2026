@@ -178,6 +178,6 @@ The skeleton exists (#37): `BikeComponents.xcodeproj` (app target, `@main` and c
 
 ## Open decisions
 
-None: every ADR issue (#7 to #22) has an accepted ADR. A new architectural decision gets a new ADR first.
+No ADR issue is open: #7 to #22 each have an accepted ADR. What those ADRs defer (e.g. elevation's format and distance entry, ADR-0018; a pushed screen's sidebar refresh, ADR-0014) is decided where they say. A new architectural decision gets a new ADR first.
 
-Architecture Decision Records live in `docs/adr/` (see ADR-0001 for the conventions). ADR files are named `NNNN-kebab-case-title.md`, start from `docs/adr/template.md`, use the Nygard format, and are listed in `docs/adr/README.md`. Record each of these decisions as an ADR when it is made, then update this file and the requirements in `README.md` to match.
+Architecture Decision Records live in `docs/adr/` (see ADR-0001 for the conventions). ADR files are named `NNNN-kebab-case-title.md`, start from `docs/adr/template.md`, use the Nygard format, and are listed in `docs/adr/README.md`. Record a new decision as an ADR when it is made, then update this file and the requirements in `README.md` to match.
