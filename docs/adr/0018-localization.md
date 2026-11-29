@@ -116,7 +116,7 @@ Distance usage:
 
 - **Easier:** adding a language later; spotting a missing or misspelled key, which doesn't compile; getting plurals right; showing distances in the user's units without a setting.
 - **Harder:** every string is a catalog entry with a key and a comment, written by hand, before the code that uses it compiles. Reading a view shows keys, not the English text. The compiler accepts a localizable literal, so review has to catch one until the SwiftLint rule arrives.
-- **Answered for earlier ADRs.** ADR-0008: user-facing strings live in `BikeComponentsUI`'s catalog. ADR-0011: wording functions return generated symbols, and details aren't localized. ADR-0019: titles of icon-only buttons, accessibility labels, hints and input labels, and status words come from the catalog.
+- **Answered for earlier ADRs.** ADR-0004: the one string catalog lives in `BikeComponentsUI`'s `Resources/`, and the app target has none until it has a user-facing string. ADR-0008: user-facing strings live in `BikeComponentsUI`'s catalog. ADR-0011: wording functions return generated symbols, and details aren't localized. ADR-0019: titles of icon-only buttons, accessibility labels, hints and input labels, and status words come from the catalog.
 - **CI (#2)** adds the SwiftLint custom rule for localizable literals in `BikeComponentsUI`, with the import rules.
 - **Strava (#3)** maps meters to `Measurement<UnitLength>` and seconds to `Duration` in the adapter, and decides how `start_date_local` is read.
 - **First screens (#4)** add their strings to the catalog, write the distance helper with its test, and choose each distance's precision. The first one that shows elevation decides its format, and the first one that takes a distance decides how it is entered.
