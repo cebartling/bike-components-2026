@@ -15,6 +15,11 @@ default:
 build:
     xcodebuild build -project BikeComponents.xcodeproj -scheme BikeComponents -destination "{{simulator}}" -derivedDataPath "{{derived_data}}" -quiet
 
+# Redraw the Debug configuration's blueprint app icon from AppIcon.icon (ADR-0021).
+# Run after any change to AppIcon.icon, and commit both.
+debug-icon:
+    blueprint BikeComponents/AppIcon.icon --output BikeComponents/AppIconDebug.icon --badge DEBUG --no-open
+
 # Run every test in BikeComponentsKit on the iOS Simulator.
 test:
     @just _run-tests
