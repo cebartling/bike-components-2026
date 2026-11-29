@@ -23,7 +23,12 @@ ADR-0019 says the accent color meets WCAG 2.2 AA in every variant (light and dar
 
 ## Decision
 
-We will put text first for the accent's dark variants. This replaces only ADR-0019's sentences on how the accent is measured; the rest of ADR-0019 stands.
+We will put text first for the accent's dark variants. This replaces these sentences of ADR-0019, for the accent only. The rest of ADR-0019 stands, including the contrast rule for any other custom color, and ADR-0019's text is left as it was merged:
+
+- In "App icon and accent color": "It meets the contrast rule below as text and as a filled button's background, in every variant."
+- In "Contrast": "The accent is measured as text against the system background and the grouped backgrounds, and as a `.borderedProminent` fill against its white label. It's checked with Accessibility Inspector's color contrast calculator."
+
+The rules below take their place.
 
 - **Where it's measured:** as text against `systemBackground`, `systemGroupedBackground` and `secondarySystemGroupedBackground`, at the base and elevated levels, and as a `.borderedProminent` fill under its white label.
 - **Light variants:** 4.5:1 as text and 4.5:1 under the white label, as ADR-0019 says.
