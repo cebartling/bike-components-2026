@@ -17,7 +17,7 @@ ADR-0019 says the accent color meets WCAG 2.2 AA in every variant (light and dar
   | Dark | `#000000`, `#1C1C1E` | `#1C1C1E`, `#2C2C2E` |
   | Dark, Increase Contrast | `#000000`, `#242426` | `#242426`, `#363638` |
 
-- **The conflict in dark mode.** At 4.5:1 as text on a dark grouped cell, the accent needs luminance of at least 0.228 (`#1C1C1E`) or 0.287 (elevated `#2C2C2E`). At 4.5:1 under a white label, it needs luminance of at most 0.183. No color meets both. With Increase Contrast, text on elevated cells (`#363638`) needs at least 0.344, which also rules out 3:1 under a white label (at most 0.30). Light mode has no conflict: at most 0.159 meets both.
+- **The conflict in dark mode.** At 4.5:1 as text on a dark grouped cell, the accent needs luminance of at least 0.228 (`#1C1C1E`) or 0.289 (elevated `#2C2C2E`). At 4.5:1 under a white label, it needs luminance of at most 0.183. No color meets both. With Increase Contrast, text on elevated cells (`#363638`) needs at least 0.342, which also rules out 3:1 under a white label (at most 0.30). Light mode has no conflict: at most 0.159 meets both.
 - **Apple's own tint makes the same trade.** System blue's dark variant (`#0A84FF`) is 4.66:1 on `#1C1C1E` and 3.65:1 under a white label.
 - **Checked on the simulator.** A temporary `.borderedProminent` button in `BikeComponentsUI` has a white label in light and dark mode. Its fill matched the asset's variant exactly in all four combinations of appearance and Increase Contrast, sampled from screenshots.
 
@@ -42,7 +42,7 @@ We will put text first for the accent's dark variants. This replaces only ADR-00
 ### Options considered
 
 - **Text first (chosen).** Tinted text, such as toolbar buttons, links and borderless buttons, appears on every screen. Prominent buttons are few, and their labels stay above 3:1 except with Increase Contrast on elevated surfaces.
-- **Fill first.** 4.5:1 under the white label and on pure black. But tinted text on dark grouped cells would fall to about 3.7:1, and on elevated cells lower.
+- **Fill first.** 4.5:1 under the white label and on pure black. But tinted text on dark grouped cells would fall to about 3.8:1, and on elevated cells lower.
 - **A dark label on prominent fills in dark mode.** Meets both, but needs a custom button style, which ADR-0019's system-first rule argues against, and it looks unlike the rest of iOS.
 - **Measure only the base level.** Increase Contrast could then reach 3:1 under the label. Rejected: sheets are elevated, and ADR-0014 uses sheets for tasks the user starts.
 
