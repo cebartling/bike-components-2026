@@ -1,0 +1,7 @@
+// Build settings of the BikeComponents app target for the Debug configuration only
+// (ADR-0013, ADR-0021). Everything comes from the shared file; only settings that
+// differ from Release are set here. Edit as text, never in Xcode's Build Settings editor.
+#include "BikeComponents.xcconfig"
+
+// ADR-0021: Debug builds show the blueprint icon `just debug-icon` draws.
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDebug

@@ -42,6 +42,7 @@
       "path": "Config",
       "children": [
         { "path": "BikeComponents.xcconfig" },
+        { "path": "BikeComponents-Debug.xcconfig" },
       ],
     },
   ],
@@ -52,7 +53,7 @@
       "product": "Products/BikeComponents.app",
       "product-type": "application",
       "specialized-configurations": [
-        { "name": "Debug", "file": "Config/BikeComponents.xcconfig" },
+        { "name": "Debug", "file": "Config/BikeComponents-Debug.xcconfig" },
         { "name": "Release", "file": "Config/BikeComponents.xcconfig" },
       ],
       "build-phases": [
