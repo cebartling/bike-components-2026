@@ -56,3 +56,7 @@ The rules below take their place.
 - **Easier:** the accent reads as text on every background, in both appearances and with Increase Contrast.
 - **Harder:** in dark mode a `.borderedProminent` button's label is 3.09:1, and 2.67:1 with Increase Contrast, below ADR-0019's 4.5:1. A screen that needs a primary action to stand out in dark mode can use a bordered style or the default instead.
 - **ADR-0019:** this ADR amends its accent measurement only. `CLAUDE.md` states the amended rule.
+- **Issue #43:**
+  - Its criterion of 4.5:1 as a filled button in every variant follows ADR-0019, so it's met as this ADR states it instead.
+  - ADR-0019 said the author makes the artwork. For #43, the agent generated the chainring SVG from geometry and the author chose it. The author can refine it in Icon Composer, and any later change keeps the accent's ratios in step.
+  - The home-screen check on a device, in the light, dark, tinted and clear looks, is still due before the first TestFlight build. So far only Icon Composer's renders have been checked.
