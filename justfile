@@ -1,8 +1,11 @@
-# Build and test commands (ADR-0012). Run `just` to list them.
+# Build, test, format and lint commands (ADR-0012, ADR-0017). Run `just` to list them.
 
 # ADR-0012: identifiers reach xcodebuild as "$1", never through {{…}},
 # which would hand a raw identifier's backticks to the shell.
 set positional-arguments
+
+# ADR-0006: every xcodebuild that resolves packages passes
+# -onlyUsePackageVersionsFromResolvedFile, so builds use the committed pins.
 
 simulator := "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2"
 derived_data := justfile_directory() / ".build/DerivedData"
@@ -39,7 +42,7 @@ _check-target-settings:
 
 # Build the app for the iOS Simulator.
 build:
-    xcodebuild build -project BikeComponents.xcodeproj -scheme BikeComponents -destination "{{simulator}}" -derivedDataPath "{{derived_data}}" -quiet
+    xcodebuild build -project BikeComponents.xcodeproj -scheme BikeComponents -destination "{{simulator}}" -derivedDataPath "{{derived_data}}" -onlyUsePackageVersionsFromResolvedFile -quiet
 
 # Redraw the Debug configuration's blueprint app icon from AppIcon.icon (ADR-0021).
 # Run after any change to AppIcon.icon, and commit both.
@@ -61,7 +64,7 @@ _run-tests *filter:
     cd BikeComponentsKit
     rm -rf "{{result_bundle}}"
     rm -f "{{derived_data}}"/Build/Products/*.xctestrun
-    xcodebuild build-for-testing -scheme BikeComponentsKit -destination "{{simulator}}" -derivedDataPath "{{derived_data}}" -quiet
+    xcodebuild build-for-testing -scheme BikeComponentsKit -destination "{{simulator}}" -derivedDataPath "{{derived_data}}" -onlyUsePackageVersionsFromResolvedFile -quiet
     xctestrun=$(ls "{{derived_data}}"/Build/Products/*.xctestrun)
     # ADR-0007: Core Data's concurrency assertions are on in every test process.
     targets=$(plutil -extract TestConfigurations.0.TestTargets raw "$xctestrun")
