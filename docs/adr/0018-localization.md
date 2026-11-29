@@ -28,8 +28,9 @@ Forces at play:
   - **A lookup without the bundle misses the package's catalog, silently.** `String(localized: "greeting")` returned the key, `greeting`, while `String(localized: "greeting", bundle: .module)` and `bundle: #bundle` returned the catalog's value. With an English text as the key, the miss doesn't show, except in plurals: `String(localized: "\(1) rides")` gave "1 rides", and with `bundle: .module` it gave "1 ride". SwiftUI's `Text("…")` and `Label("…", …)` look in the main bundle by default too (SwiftUI's documentation).
   - **`xcodebuild` doesn't extract strings into the catalog.** After a command-line build, a string used only in code (`Text("…", bundle: .module)`, `String(localized: "…", bundle: .module, comment: …)`) was still missing from the `.xcstrings` file, and from the compiled table. Xcode's IDE syncs the catalog when it builds (Apple's documentation; not checked here).
   - **Generated symbols work in a package target.** For an entry added to the catalog by hand (`"extractionState" : "manual"`), the build generates a symbol: `String(localized: .greeting)` and `Text(.greeting)` resolved to the catalog's value with no `bundle:` argument. A plural entry `rideCount` (`%lld ride` / `%lld rides`) became a function, `.rideCount(_:)`, giving "1 ride" and "3 rides". `Button` (including `Button(_:systemImage:)` and `Button(_:role:)`), `Label`, `Toggle`, `TextField`, `Picker`, `DatePicker`, `LabeledContent`, `Section`, `ContentUnavailableView(_:systemImage:description:)`, `.navigationTitle`, `.alert`, `.confirmationDialog` and a toolbar button all accepted symbols, and so did `.accessibilityLabel`, `.accessibilityHint` and `.accessibilityInputLabels` given `Text(.key)`. A symbol for a key that isn't in the catalog doesn't compile.
-  - **The region decides the unit, and the UK gets miles.** 42,195 m with `.measurement(width: .abbreviated, usage: .road)`: "26 mi" for `en_US` and `en_GB`; "42 km" for `de_DE`, `en_CA`, and for `en_US` or `en_GB` with the measurement system set to metric, as the Measurement System setting does (`Locale.Components.measurementSystem`, or `@measure=metric`). `usage: .general` gave the same units. `usage: .asProvided` kept meters for every locale ("42,195 m").
+  - **The region decides the unit, and the UK gets miles.** 42,195 m with `.measurement(width: .abbreviated, usage: .road)`: "26 mi" for `en_US` and `en_GB`; "42 km" for `de_DE`, `en_CA`, and for `en_US` or `en_GB` with the measurement system set to metric, as the Measurement System setting does (`Locale.Components.measurementSystem`, or `@measure=metric`). `usage: .general` gave the same units for 42 km, but picks feet for short distances where `.road` picks miles (1,500 m: "0.93 mi" with `.road`, "4,921.3 ft" with `.general`). `usage: .asProvided` kept meters for every locale ("42,195 m").
   - **`.road` rounds.** 42,195 m showed as "26 mi" or "42 km", and 3,000 km as "1,864 mi" with `numberFormatStyle: .number.precision(.fractionLength(0))`. Precision is set through `numberFormatStyle`.
+  - **`.road` switches to small units for short distances.** 0 m showed as "0 ft" (`en_US`), "0 yd" (`en_GB`) or "0 m" (`de_DE`), and 300 m as "1,000 ft", "350 yd" or "300 m". Converting to miles (measurement system `.us` or `.uk`) or kilometers (otherwise) first, then formatting with `usage: .asProvided` and `.number.precision(.fractionLength(1))`, gave "0.0 mi", "0.2 mi", "26.2 mi" and "1,864.1 mi", or "0,3 km" and "42,2 km" for `de_DE`. Without a `numberFormatStyle`, `.asProvided` printed six decimals ("0.186411 mi").
   - **No usage fits an elevation.** 1,234 m of climbing showed as "0.77 mi" or "1.2 km" with `.road`, as "4,049 ft" or "1.2 km" with `.general`, as "48,583 in" with `.person` and as "4,048 ft, 6.7 in" with `.personHeight`. There is no `.elevation` usage.
   - **Durations follow the locale.** `Duration.seconds(5025).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))` gave "1 hr, 24 min" for `en_US`, "1 Std., 24 Min." for `de_DE` and "1 hr, 24 mins" for `en_CA`.
   - **The value types are `Sendable`.** A `Sendable`, `Hashable`, `Codable` struct holding a `Measurement<UnitLength>` and a `Duration` compiles in Swift 6 mode and crosses into a `Task`.
@@ -64,8 +65,8 @@ We will put every user-facing string in a String Catalog from the first one, wit
 
 - **Values travel as values.** A distance is a `Measurement<UnitLength>` from the Strava adapter's mapping onward: in Core, in display state and in the view. A duration is a `Duration`, and an instant is a `Date`. No `Double` of meters or seconds reaches a model. Core compares and adds measurements without caring about their units (ADR-0003).
 - **Views format, with the environment's locale.** `Text(_:format:)` and similar APIs take the locale, calendar and time zone from the environment (ADR-0008). A view that calls `formatted(_:)` passes the environment's locale itself.
-- **Distances use `usage: .road`.** Ride distances, bike and component distances, and service intervals format with `.measurement(width:usage: .road, numberFormatStyle:)`, so the unit is the one the region uses for road distances. The device's region and its Measurement System setting decide: the UK gets miles unless the setting is metric. There is no unit setting in the app, and Strava's `measurement_preference` isn't used. `.road` rounds, so each screen sets the precision it needs through `numberFormatStyle`.
-- **Elevation is undecided.** No unit usage formats a climb in feet or meters (see Context). The first screen that shows elevation decides how, probably by converting to feet or meters from the locale's measurement system and formatting with `.asProvided`. A helper holding that decision lives in `BikeComponentsUI` outside `Presentation/`, with a test.
+- **Distances are kilometers or miles, through one helper.** Ride distances, bike and component distances, and service intervals are shown in miles when the locale's measurement system is `.us` or `.uk`, and in kilometers otherwise, never in feet, yards or meters. One helper in `BikeComponentsUI`, outside `Presentation/`, converts the measurement and formats it with `usage: .asProvided` and the precision the screen passes, which it requires (`.asProvided` alone prints six decimals). It is written, with its test, by the first screen that shows a distance. The device's region and its Measurement System setting decide: the UK gets miles unless the setting is metric. There is no unit setting in the app, and Strava's `measurement_preference` isn't used.
+- **Elevation is undecided.** No unit usage formats a climb in feet or meters (see Context). The first screen that shows elevation decides how, probably by converting to feet or meters from the locale's measurement system and formatting with `.asProvided`, as the distance helper does. A helper holding that decision lives in `BikeComponentsUI` outside `Presentation/`, with a test.
 - **Durations use `Duration.UnitsFormatStyle`** (`.units(allowed:width:)`) for elapsed and moving times, or `.time(pattern:)` where a clock-style time fits.
 - **Dates use `Date.FormatStyle`** in the environment's calendar and time zone. How Strava's `start_date_local` is read stays with #3 (ADR-0011).
 - **Numbers use `.number`, `.percent` and their relatives.** No `String(format:)` and no string interpolation of a number in user-facing text.
@@ -73,7 +74,7 @@ We will put every user-facing string in a String Catalog from the first one, wit
 ### Tests
 
 - **One catalog test.** `BikeComponentsUITests` checks that generated symbols resolve to their English text. A lookup that misses the catalog returns the key, so the test fails if the catalog isn't packaged or stops being found. Each new entry doesn't need its own test, and wording isn't tested (ADR-0012).
-- **Formatting is Foundation's.** Views have no unit tests. A formatting helper that holds a decision of ours, such as the elevation conversion, is tested in `BikeComponentsUITests`.
+- **Formatting is Foundation's.** Views have no unit tests. A formatting helper that holds a decision of ours, such as the distance helper or the elevation conversion, is tested in `BikeComponentsUITests`.
 
 ### Applied to the existing code
 
@@ -100,9 +101,9 @@ Units:
 
 Distance usage:
 
-- **`.road` (chosen).** Distances on a bike are road distances, in the unit the region uses for them.
-- **`.general`.** Gave the same units here, but its choice isn't documented as being for distances travelled.
-- **`.asProvided` with our own conversion.** A rule of ours instead of the region's, for distances where the system's answer fits.
+- **Kilometers or miles from the measurement system, formatted `.asProvided` (chosen).** One unit for every distance on a bike, whatever its size, at the cost of a small helper and its test.
+- **`.road`.** The region's unit for road distances, but under about half a mile it switches to feet, yards or meters, so a new component would show "0 ft" or "0 yd".
+- **`.general`.** Picks feet for short distances too, and its choice isn't documented as being for distances travelled.
 
 ### Where this diverges from the reference project
 
@@ -116,6 +117,6 @@ Distance usage:
 - **Answered for earlier ADRs.** ADR-0008: user-facing strings live in `BikeComponentsUI`'s catalog. ADR-0011: wording functions return generated symbols, and details aren't localized. ADR-0019: titles of icon-only buttons, accessibility labels, hints and input labels, and status words come from the catalog.
 - **CI (#2)** adds the SwiftLint custom rule for localizable literals in `BikeComponentsUI`, with the import rules.
 - **Strava (#3)** maps meters to `Measurement<UnitLength>` and seconds to `Duration` in the adapter, and decides how `start_date_local` is read.
-- **First screens (#4)** add their strings to the catalog and choose each distance's precision. The first one that shows elevation decides its format.
+- **First screens (#4)** add their strings to the catalog, write the distance helper with its test, and choose each distance's precision. The first one that shows elevation decides its format.
 - **A second language** brings layout checks for longer text, such as Xcode's pseudolanguages, beside ADR-0019's Dynamic Type checks.
 - **Agents.** `CLAUDE.md` states the rules for new user-facing strings and values.
