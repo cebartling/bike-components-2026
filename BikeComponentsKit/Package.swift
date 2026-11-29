@@ -13,6 +13,8 @@ let mainActorSwiftSettings = swiftSettings + [.defaultIsolation(MainActor.self)]
 
 let package = Package(
     name: "BikeComponentsKit",
+    // ADR-0018: English is the source language of BikeComponentsUI's string catalog.
+    defaultLocalization: "en",
     // ADR-0002: the latest iOS release only, written as a string for the point release.
     platforms: [.iOS("27.2")],
     products: [

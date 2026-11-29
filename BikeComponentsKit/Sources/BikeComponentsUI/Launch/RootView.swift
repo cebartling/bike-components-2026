@@ -20,13 +20,14 @@ public struct RootView: View {
             ProgressView()
         case .ready:
             // Placeholder until the root screen arrives (ADR-0014, #4).
-            Text("Bike Components")
+            Text(.appName)
         case let .failed(error):
             // ADR-0011: a failed launch shows a fixed sentence and the error, until relaunch.
             ContentUnavailableView {
-                Label("The app couldn't open its data.", systemImage: "exclamationmark.triangle")
+                Label(.launchFailedTitle, systemImage: "exclamationmark.triangle")
             } description: {
-                Text(String(describing: error))
+                // ADR-0018: the error's description isn't localized.
+                Text(verbatim: String(describing: error))
             }
         }
     }

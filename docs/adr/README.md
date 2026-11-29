@@ -23,6 +23,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0015](0015-project-file-changes-with-xcodeproj.md) | Project file changes with Apple's `xcodeproj` tool | Accepted | 2026-11-27 |
 | [0016](0016-logging-and-diagnostics.md) | Logging and diagnostics | Accepted | 2026-11-28 |
 | [0017](0017-ci-signing-and-testflight-release.md) | CI scope, signing and TestFlight release | Accepted | 2026-11-28 |
+| [0018](0018-localization.md) | Localization | Accepted | 2026-11-28 |
 | [0019](0019-design-system-and-accessibility-baseline.md) | Design system and accessibility baseline | Accepted | 2026-11-28 |
 
 ## Adding an ADR
