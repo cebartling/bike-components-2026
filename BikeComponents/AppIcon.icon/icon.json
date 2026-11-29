@@ -1,0 +1,18 @@
+{
+  "fill" : {
+    "automatic-gradient" : "srgb:0.85098,0.28235,0.05882,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "chainring.svg",
+          "name" : "chainring"
+        }
+      ]
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}

@@ -31,6 +31,11 @@ SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 SWIFT_EMIT_LOC_STRINGS = YES
 STRING_CATALOG_GENERATE_SYMBOLS = YES
 
+// App icon and accent color (ADR-0019, ADR-0020): the Icon Composer document
+// BikeComponents/AppIcon.icon and the AccentColor set in BikeComponents/Assets.xcassets.
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
 // Info.plist: generated keys here, other keys in BikeComponents/Info.plist (ADR-0013, ADR-0014).
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_FILE = BikeComponents/Info.plist
