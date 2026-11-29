@@ -34,7 +34,7 @@ The rules below take their place.
 - **Light variants:** 4.5:1 as text and 4.5:1 under the white label, as ADR-0019 says.
 - **Dark variants:** 4.5:1 as text on every dark background. Under the white label, at least 3:1, WCAG's level for large text and controls, wherever the text rule leaves room. With Increase Contrast it can't: the label gets what remains, recorded below.
 - **High-contrast variants give text more contrast** than the normal variant on the same backgrounds. Light aims for 7:1, WCAG's AAA level.
-- **How the ratios are checked:** computed with WCAG's formula from the asset's sRGB values, which is the formula Accessibility Inspector's calculator uses, and recorded in the pull request. When the accent changes, the new ratios are computed and recorded again.
+- **How the ratios are checked:** computed with WCAG's formula from the asset's sRGB values, and recorded in the pull request. Whether Accessibility Inspector's calculator gives the same values wasn't checked here. A spot check, such as `#CC3A00` on `#F2F2F7` reading 4.51, would confirm it. When the accent changes, the new ratios are computed and recorded again.
 - **The values chosen for #43,** an orange taken from the icon's fill (hue 17°):
 
   | Variant | Color | Lowest ratio as text | Under the white label |
