@@ -1,0 +1,38 @@
+# SwiftLint owns code-quality rules and runs with --strict (ADR-0017).
+# `just lint` passes the paths explicitly, so .build/ is never scanned.
+
+# SwiftFormat owns layout. Where the two tools disagree, SwiftFormat wins.
+disabled_rules:
+  # SwiftFormat adds trailing commas to multiline collections; SwiftLint
+  # forbids them by default.
+  - trailing_comma
+
+# SwiftPM stops a target importing a package it doesn't depend on, but not a
+# system framework such as SwiftUI or SwiftData. These rules hold Core to
+# Foundation (ADR-0003) and Presentation to Foundation, Observation and Core
+# (ADR-0008). Each is an allow-list: any other module matches.
+custom_rules:
+  core_imports_only_foundation:
+    name: Core Imports
+    included: 'BikeComponentsKit/Sources/BikeComponentsCore/'
+    regex: '(?:^|;)[ \t]*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?+(?!Foundation\b)\w+'
+    message: Core imports only Foundation (ADR-0003).
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+  presentation_imports_only_foundation_observation_core:
+    name: Presentation Imports
+    included: 'BikeComponentsKit/Sources/BikeComponentsUI/Presentation/'
+    regex: '(?:^|;)[ \t]*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?+(?!(?:Foundation|Observation|BikeComponentsCore)\b)\w+'
+    message: Presentation imports only Foundation, Observation and BikeComponentsCore (ADR-0008).
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+  # ADR-0018: a string literal passed where a LocalizedStringKey is taken looks
+  # in the main bundle and fails silently. A regex only catches the names it
+  # lists, so add each API a screen starts to use; review covers the rest.
+  no_localizable_literals:
+    name: Localizable Literals
+    included: 'BikeComponentsKit/Sources/BikeComponentsUI/'
+    regex: '(?:\b(?:Text|Label|Button|LocalizedStringKey|LocalizedStringResource)|\.(?:navigationTitle|accessibilityLabel|accessibilityHint|accessibilityValue|alert|confirmationDialog|help))\(\s*#*"|\bString\(\s*localized:\s*#*"'
+    message: Use a generated catalog symbol, or Text(verbatim:) for text that isn't localized (ADR-0018).
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field]
+    severity: error
