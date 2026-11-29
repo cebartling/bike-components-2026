@@ -11,7 +11,7 @@ Debug builds from Xcode and TestFlight builds share one bundle identifier (ADR-0
 - **ADR-0006** admits a tool only through an accepted ADR, which names it, its license and how it's installed. A tool needs an OSI-approved license and must be maintained.
 - **ADR-0013** keeps every app target setting in `Config/BikeComponents.xcconfig`. It adds a per-configuration file, such as `Config/BikeComponents-Debug.xcconfig` including the shared one, only when a setting first has to differ between Debug and Release. The icon name is the first.
 - **Dependency check (2026-11-29, version 1.5.0):**
-  - **License:** MIT (`LICENSE`, and the Homebrew formula's `license "MIT"`). GitHub's license detection reports none for the repository, but the file is the standard MIT text. Its dependencies are `swift-argument-parser` (Apple, Apache-2.0) and `icon-kit` (MIT).
+  - **License:** MIT. GitHub detects it from `LICENSE`, which is the standard MIT text, and the Homebrew formula declares `license "MIT"`. Its dependencies are `swift-argument-parser` (Apple, Apache-2.0) and `icon-kit` (MIT).
   - **Source and install:** the author's tap, `brew install mustafanatur/tap/blueprint`, builds it from source with `swift build`, from the tagged release's tarball, with a SHA-256 in the formula.
   - **Maintained:** release 1.5.0 on 2026-10-29, last push 2026-11-04. It builds with Xcode 27.2 (installed on 2026-11-29).
   - **Data:** no network code. A search of the sources for `URLSession`, URL strings and analytics found only the SVG namespace URL.
