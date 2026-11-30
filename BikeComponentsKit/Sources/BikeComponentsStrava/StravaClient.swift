@@ -30,7 +30,8 @@ struct StravaClient: Sendable {
     /// What one attempt came to.
     private enum Outcome {
         case success(Data)
-        case retry
+        /// `cause` is public: a status or a `URLError` code (ADR-0016).
+        case retry(cause: String)
         case failure(SourceError)
     }
 
@@ -90,11 +91,11 @@ struct StravaClient: Sendable {
                 return (data, attempt)
             case let .failure(error):
                 throw error
-            case .retry:
+            case let .retry(cause):
                 let wait = Self.retryWaits[attempt - 1]
                 Logger.strava.notice("""
-                \(endpoint.template, privacy: .public) attempt \(attempt, privacy: .public) failed; \
-                retrying in \(String(describing: wait), privacy: .public)
+                \(endpoint.template, privacy: .public) attempt \(attempt, privacy: .public) failed with \
+                \(cause, privacy: .public); retrying in \(String(describing: wait), privacy: .public)
                 """)
                 do {
                     try await sleep(wait)
@@ -117,8 +118,21 @@ struct StravaClient: Sendable {
             """)
             return outcome(of: response, data, endpoint, attempt)
         } catch {
+            // ADR-0016's one line per request, for an attempt that got no answer.
+            Logger.strava.info("""
+            \(endpoint.template, privacy: .public) attempt \(attempt, privacy: .public): \
+            \(Self.cause(of: error), privacy: .public) in \
+            \(String(describing: ContinuousClock.now - started), privacy: .public)
+            """)
             return outcome(of: error, endpoint, attempt)
         }
+    }
+
+    /// A thrown error for details and logs: a `URLError`'s code by name and number, or the
+    /// error's type, never `String(describing:)` of the error, which can print the URL (ADR-0011).
+    private static func cause(of error: any Error) -> String {
+        guard let urlError = error as? URLError else { return "\(Swift.type(of: error))" }
+        return "URLError \(codeNames[urlError.code] ?? "code") (\(urlError.code.rawValue))"
     }
 
     private func outcome(
@@ -145,7 +159,7 @@ struct StravaClient: Sendable {
             if Task.isCancelled {
                 return .failure(failure(.cancelled, endpoint, attempt, cause: "before the retry wait"))
             }
-            return .retry
+            return .retry(cause: cause)
         }
         return .failure(unavailable(endpoint, attempt, cause: cause))
     }
@@ -155,17 +169,17 @@ struct StravaClient: Sendable {
         if Task.isCancelled {
             return .failure(failure(.cancelled, endpoint, attempt, cause: "in flight"))
         }
+        let cause = Self.cause(of: error)
         guard let urlError = error as? URLError else {
-            return .failure(unavailable(endpoint, attempt, cause: "\(Swift.type(of: error))"))
+            return .failure(unavailable(endpoint, attempt, cause: cause))
         }
-        let cause = "URLError \(Self.codeNames[urlError.code] ?? "code") (\(urlError.code.rawValue))"
         if Self.offlineCodes.contains(urlError.code) {
             return .failure(failure(.offline, endpoint, attempt, cause: cause))
         }
         // A cancelled request in a task that isn't cancelled (an invalidated session) would
         // fail again, so it isn't retried.
         if urlError.code != .cancelled, attempt <= Self.retryWaits.count {
-            return .retry
+            return .retry(cause: cause)
         }
         return .failure(unavailable(endpoint, attempt, cause: cause))
     }
