@@ -22,6 +22,19 @@ struct SummaryGear: Decodable {
         case id, name, primary, distance
     }
 
+    /// An `id` that isn't a gear ID makes the athlete unreadable, so it fails as a response
+    /// Strava sent (`unreadableResponse`) instead of as a URL we couldn't build.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        guard isGearID(id) else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: container, debugDescription: "Not a gear ID")
+        }
+        name = try container.decode(String.self, forKey: .name)
+        primary = try container.decode(Bool.self, forKey: .primary)
+        distance = try container.decode(Double.self, forKey: .distance)
+    }
+
     /// The bike, with its name, primary flag and distance from the athlete and the rest from
     /// `GET /gear/{id}`, whose documented sample has no `name`.
     func bike(details: DetailedGear) -> StravaBike {

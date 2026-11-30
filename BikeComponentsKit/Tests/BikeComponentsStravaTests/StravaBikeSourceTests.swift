@@ -91,6 +91,19 @@ struct `Strava bike source` {
         #expect(sent(transport) == ["GET /api/v3/athlete Bearer access-1"])
     }
 
+    @Test func `a bike whose ID isn't a gear ID is unreadableResponse, without gear requests`() async throws {
+        let transport = FakeHTTPTransport(answers: [
+            athleteKey: [.response(status: 200, body: Data("""
+            {"bikes": [{"id": "b1/../athlete", "primary": true, "name": "Invented", "distance": 0}]}
+            """.utf8))],
+        ])
+
+        let result = try await bikes(transport)
+
+        #expect(result == .failure(.unreadableResponse(detail: "GET /athlete: AthleteResponse at bikes[0].id")))
+        #expect(sent(transport) == ["GET /api/v3/athlete Bearer access-1"])
+    }
+
     @Test func `a failed gear request fails the bikes, without requesting the rest`() async throws {
         var answers = try answers()
         answers[firstGearKey] = [.response(status: 404)]
