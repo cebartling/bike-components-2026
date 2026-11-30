@@ -31,7 +31,7 @@ private func decision(
 struct `Sync triggers` {
     @Test(arguments: [ConnectionStatus.notConnected, .needsReconnect], [SyncTrigger.becameActive, .syncNow])
     func `a device that isn't connected never syncs`(status: ConnectionStatus, trigger: SyncTrigger) {
-        #expect(decision(trigger, status: status, lastCompletedSync: nil) == .none)
+        #expect(decision(trigger, status: status, lastCompletedSync: nil) == .skip)
     }
 
     @Test func `becoming active syncs a device that never synced`() {
@@ -43,11 +43,11 @@ struct `Sync triggers` {
     }
 
     @Test func `becoming active does nothing when the last sync is exactly 24 hours old`() {
-        #expect(decision(.becameActive, lastCompletedSync: ago(24 * hour)) == .none)
+        #expect(decision(.becameActive, lastCompletedSync: ago(24 * hour)) == .skip)
     }
 
     @Test func `becoming active does nothing after a recent sync`() {
-        #expect(decision(.becameActive, lastCompletedSync: ago(hour)) == .none)
+        #expect(decision(.becameActive, lastCompletedSync: ago(hour)) == .skip)
     }
 
     @Test func `sync now syncs even after a recent sync`() {
@@ -75,7 +75,7 @@ struct `Sync triggers` {
         let reset = now.addingTimeInterval(3 * hour)
         let paused = SyncPause(resumesAfter: reset)
 
-        #expect(decision(.becameActive, lastCompletedSync: ago(30 * hour), pause: paused) == .none)
+        #expect(decision(.becameActive, lastCompletedSync: ago(30 * hour), pause: paused) == .skip)
     }
 
     @Test func `a reset that has passed no longer blocks a sync`() {

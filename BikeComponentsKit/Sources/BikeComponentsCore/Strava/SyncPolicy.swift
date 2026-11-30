@@ -10,7 +10,8 @@ package enum SyncTrigger: Sendable, Equatable {
 
 /// What the app does about a sync trigger.
 package enum SyncDecision: Sendable, Equatable {
-    case none
+    /// Do nothing. Not `none`, which would read as `Optional.none` in a `SyncDecision?`.
+    case skip
     /// Start a new sync.
     case sync
     /// Carry on with the interrupted one.
@@ -63,9 +64,9 @@ package enum SyncPolicy {
         pause: SyncPause?,
         now: Date,
     ) -> SyncDecision {
-        guard status == .connected else { return .none }
+        guard status == .connected else { return .skip }
         if let reset = pause?.resumesAfter, reset > now {
-            return trigger == .syncNow ? .showReset(reset) : .none
+            return trigger == .syncNow ? .showReset(reset) : .skip
         }
         if let inProgress = state.inProgress, canResume(inProgress, now: now) {
             return .resume
@@ -78,7 +79,7 @@ package enum SyncPolicy {
             return .sync
         case .becameActive:
             guard let last = state.lastCompletedSync else { return .sync }
-            return now.timeIntervalSince(last) > staleAfter ? .sync : .none
+            return now.timeIntervalSince(last) > staleAfter ? .sync : .skip
         }
     }
 
