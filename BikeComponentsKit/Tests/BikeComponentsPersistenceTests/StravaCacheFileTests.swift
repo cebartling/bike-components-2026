@@ -46,7 +46,7 @@ struct `Strava cache file` {
             let loaded = try await StravaCacheFile(url: url).load()
 
             #expect(loaded == .empty)
-            #expect(!FileManager.default.fileExists(atPath: url.path()))
+            #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
     }
 
@@ -61,7 +61,7 @@ struct `Strava cache file` {
             let loaded = try await StravaCacheFile(url: url).load()
 
             #expect(loaded == .empty)
-            #expect(!FileManager.default.fileExists(atPath: url.path()))
+            #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
     }
 
@@ -86,7 +86,7 @@ struct `Strava cache file` {
             let error = await failure { () async throws(RepositoryError) in _ = try await cache.load() }
 
             #expect(storeFailedDetail(error)?.hasPrefix("Cache read: ") == true)
-            #expect(FileManager.default.fileExists(atPath: url.path()))
+            #expect(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
     }
 
@@ -110,7 +110,7 @@ struct `Strava cache file` {
 
             try await cache.deleteAll()
 
-            #expect(!FileManager.default.fileExists(atPath: url.path()))
+            #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
     }
 }
