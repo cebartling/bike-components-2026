@@ -199,6 +199,36 @@ struct `Token store` {
         #expect(refreshes(transport).count == 2)
     }
 
+    @Test func `rejecting a token a refresh has replaced leaves the stored tokens usable`() async throws {
+        let keychain = try keychain(tokens())
+        let store = try store(keychain, FakeHTTPTransport(answers: [:]))
+
+        await store.reject("access-0")
+
+        #expect(try saved(keychain) == tokens())
+        #expect(await accessToken(store) == .success("access-1"))
+    }
+
+    @Test func `a rejected mark whose write failed is kept in memory and written on a later access`() async throws {
+        let keychain = try keychain(tokens(expiresIn: 60))
+        keychain.failWrites(with: KeychainError(operation: .update, status: errSecInteractionNotAllowed))
+        let transport = FakeHTTPTransport(answers: [
+            refreshKey: [.response(status: 400, body: Data(#"{"error": "provider_rejected"}"#.utf8))],
+        ])
+        let store = try store(keychain, transport)
+
+        let first = await accessToken(store)
+        let afterFailure = try saved(keychain)
+        keychain.failWrites(with: nil)
+        let second = await accessToken(store)
+
+        #expect(first == .failure(.authorizationRejected))
+        #expect(second == .failure(.authorizationRejected))
+        #expect(afterFailure == tokens(expiresIn: 60))
+        #expect(try saved(keychain) == tokens(expiresIn: 60, rejected: true))
+        #expect(refreshes(transport).count == 1)
+    }
+
     @Test func `rotated tokens whose write failed are kept in memory and written on a later access`() async throws {
         let keychain = try keychain(tokens(expiresIn: 60))
         keychain.failWrites(with: KeychainError(operation: .update, status: errSecInteractionNotAllowed))
