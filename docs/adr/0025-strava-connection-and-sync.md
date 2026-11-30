@@ -159,7 +159,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 ### Configuration
 
 - **`StravaConfiguration(brokerHost:)`** is `public` and throws `StravaConfigurationError.brokerHostEmpty` (typed throws, `CustomStringConvertible`) for an empty or whitespace-only host. The composition root reads `TokenBrokerHost` from `Info.plist` (set to `$(TOKEN_BROKER_HOST)`) and passes it on. A failed check fails the launch (ADR-0013), and `README.md` maps the error to the setting.
-- **`TOKEN_BROKER_HOST`** stays empty in `Config/BikeComponents.xcconfig` until the broker is deployed. The launch fails with that error until then. CI never launches the app, so it isn't affected.
+- **`TOKEN_BROKER_HOST`** stays empty in `Config/BikeComponents.xcconfig` until the broker is deployed. The launch fails with that error until then. CI never launches the app, so it isn't affected. To run the app before then, for example for ADR-0019's checks of the connect sheet and sync status, a developer sets a placeholder in `Config/Secrets.xcconfig`, such as `TOKEN_BROKER_HOST = broker.invalid` (`.invalid` never resolves). The launch then succeeds and Connect fails with `unavailable`. `README.md` says so.
 
 ### Checks before the first TestFlight build
 
