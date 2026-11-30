@@ -77,6 +77,11 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - **Thrown** as `.source`: `notConnected`, `authorizationRejected` and `unreadableResponse`. The first two need the user; an unreadable page would fail again. `cancelled` is thrown as `.cancelled`, and `RepositoryError` as `.repository`.
   - `invalidCallback` and `missingScopes` come only from `connect`, never from a sync.
 - **What is shown, and when.** Cached bikes, rides and wear are shown only while `lastCompletedSync` is less than 48 hours old, whatever each item's `seenBy`. Wear is never computed from a half-refreshed mix (ADR-0024's rule against wear that could still count a ride deleted in Strava). Each item's `seenBy` (the start of the latest sync, completed or still running, that saved it) is used only by `completeSync`, to remove what a sync didn't see, and by `purge`, to drop what no sync has seen for 7 days. This refines ADR-0024's wording, which stamps items with the last *completed* sync: an interrupted sync's pages carry its own start. A Core rule decides it, and it is tested there.
+- **Refused tokens:** on `authorizationRejected`, `SyncStrava` deletes this device's cache (`StravaCache.deleteAll()`) before it throws (ADR-0024), so the rule lives and is tested in Core.
+- **`SyncPolicy`,** pure functions in Core, holds the timing rules, so `SyncModel` only applies its answers and sleeps (ADR-0012: anything with a rule goes in Core):
+  - `decide(trigger:status:state:pausedUntil:now:)` answers `.none`, `.sync`, `.resume` or `.showReset(Date)`. The trigger is `.becameActive` or `.syncNow`. It encodes the trigger rules below: the 24-hour staleness, resuming after a reset, and syncing only when `.connected`.
+  - `afterRateLimit(resetsAt:now:)` answers `.wait(until:)` for a reset at most 15 minutes away, else `.pause(resumesAfter:)`.
+  - The 24-hour resume window of step 3 is a `SyncPolicy` rule too, used by `SyncStrava`.
 - **Progress:** an `async` closure the use case calls after each saved page, with the number of rides saved so far. Strava gives no total, so progress is a count, not a fraction.
 
 ### The app-wide sync model
@@ -89,15 +94,15 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - **A disconnect jumps the queue.** It cancels a running sync or rate-limit wait, which stops between pages with its progress saved (and is about to be deleted anyway), drops pending syncs, and runs next. A reconciliation or link already running finishes first: each is one short port call and save (ADR-0009). Sync and connect requests that arrive during a disconnect are dropped, because they would run with no tokens or refill the cache being deleted.
   - **Request methods are `async`.** Each returns when the run it was combined into finishes, with that run's outcome, so callers can act on it as ADR-0008 asks. The disconnect sheet shows its confirmation; the remote-change model increments its counter after its reconciliation. A request that was dropped returns that it was dropped.
 - **State it exposes:** `activity` (`.idle`, `.syncing(ridesSaved:)`, `.waiting(until:)`, or `.paused(SourceError, resumesAfter: Date?)`, which keeps a paused outcome and a daily limit's reset time), `lastCompletedSync`, `failure` (the last `SyncError`, mapped by its screen, cleared by the next success) and `savedChanges`. `savedChanges` is a counter incremented after every saved page and every completed sync, which screens use with `.task(id:)` (ADR-0008).
-- **Triggers** (ADR-0024):
+- **Triggers** (ADR-0024), decided by `SyncPolicy.decide`:
   - `appBecameActive()` is called by the root view at launch and when `scenePhase` becomes `.active`. It purges, and reconciles bikes whether or not a sync is due (ADR-0009; with #4). Then it syncs when the last completed sync is older than 24 hours, or resumes when a sync is paused or in progress and any `resumesAfter` has passed.
   - `syncNow()` syncs, or resumes a paused sync, at once. The exception is a known reset still ahead: then it shows the reset time without a request.
   - Only `.connected` syncs. `.notConnected` and `.needsReconnect` never do.
-- **Rate limits:**
+- **Rate limits,** decided by `SyncPolicy.afterRateLimit`:
   - On `rateLimited(resetsAt:)` with a reset at most 15 minutes away, the model waits with the injected `sleep` (ADR-0011), in `.waiting(until:)`, then resumes. The wait is cancellable, and cancelled when the app leaves the foreground.
   - A later reset (the daily limit) pauses the sync with its progress saved, in `.paused(_, resumesAfter:)`, and shows when it can resume. The first trigger after the reset resumes it, even when the last completed sync is less than 24 hours old.
   - No pacing ahead of the limit. A `429` already sends a sync into the wait above, so a hit limit costs time, not data. The limit is shared by every user, though: a handful of first backfills at once will hit it. Revisit pacing when Strava raises the limits (ADR-0022), or when usage shows repeated waits (ADR-0024).
-- **Refused tokens:** an `authorizationRejected` deletes this device's cache and shows the reconnect prompt (ADR-0024).
+- **Refused tokens:** on `authorizationRejected` (the cache already deleted by `SyncStrava`), the model shows the reconnect prompt (ADR-0024).
 
 ### Connecting and disconnecting
 
