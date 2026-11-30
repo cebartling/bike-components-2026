@@ -99,7 +99,10 @@ struct `Strava bike source` {
         let result = try await bikes(transport)
 
         #expect(result == .failure(.unavailable(detail: "GET /gear/{id}: HTTP 404")))
-        #expect(sent(transport).count == 2)
+        #expect(sent(transport) == [
+            "GET /api/v3/athlete Bearer access-1",
+            "GET /api/v3/gear/b11111111 Bearer access-1",
+        ])
     }
 
     @Test func `a task cancelled during a gear request is cancelled, without requesting the rest`() async throws {
@@ -110,6 +113,9 @@ struct `Strava bike source` {
         let result = try await bikes(transport)
 
         #expect(result == .failure(.cancelled))
-        #expect(sent(transport).count == 2)
+        #expect(sent(transport) == [
+            "GET /api/v3/athlete Bearer access-1",
+            "GET /api/v3/gear/b11111111 Bearer access-1",
+        ])
     }
 }
