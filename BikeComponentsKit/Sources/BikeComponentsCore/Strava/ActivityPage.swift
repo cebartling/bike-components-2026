@@ -6,6 +6,8 @@ import Foundation
 /// so a page with no rides still moves the cursor.
 package struct ActivityPage: Sendable, Equatable {
     package let activities: [StravaActivity]
+    /// The `before` this page was requested with; `nil` for the newest page.
+    package let before: Date?
 
     /// Throws `unreadableResponse` when the page isn't sorted newest first, or holds an
     /// activity that doesn't start before the `before` it was requested with. Strava
@@ -18,6 +20,7 @@ package struct ActivityPage: Sendable, Equatable {
             throw .unreadableResponse(detail: "GET /athlete/activities: start not before the cursor")
         }
         self.activities = activities
+        self.before = before
     }
 
     /// The activities the app keeps, in page order.
@@ -37,11 +40,13 @@ package struct ActivityPage: Sendable, Equatable {
         oldestStart?.addingTimeInterval(1)
     }
 
-    /// Whether this page ends the sync: it is empty, or it holds nothing older than the
-    /// previous page's oldest start (only the overlap). A short page doesn't end it,
-    /// because Strava's `per_page` maximum is undocumented.
-    package func endsSync(previousOldestStart: Date?) -> Bool {
-        guard let previousOldestStart else { return activities.isEmpty }
-        return !activities.contains { $0.start < previousOldestStart }
+    /// Whether this page ends the sync: it is empty, or it holds only the second before its
+    /// `before`, the overlap with the previous page. It needs nothing but the page, so the first
+    /// page after a resume, which has only its saved `before`, is judged the same way. A short
+    /// page doesn't end it, because Strava's `per_page` maximum is undocumented.
+    package var endsSync: Bool {
+        guard let before else { return activities.isEmpty }
+        let overlapSecond = before.addingTimeInterval(-1)
+        return !activities.contains { $0.start < overlapSecond }
     }
 }

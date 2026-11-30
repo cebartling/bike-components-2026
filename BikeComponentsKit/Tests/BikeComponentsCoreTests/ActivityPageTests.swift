@@ -89,46 +89,50 @@ struct `Activity pages` {
     }
 }
 
+/// The cursor rule makes a page's `before` one second after the previous page's oldest start,
+/// so these use `before: at(99)` for a previous oldest start of `at(100)`.
 struct `The end of a sync` {
     @Test func `an empty page ends it`() throws {
-        let page = try ActivityPage(activities: [], before: at(50))
+        let page = try ActivityPage(activities: [], before: at(99))
 
-        #expect(page.endsSync(previousOldestStart: at(100)))
+        #expect(page.endsSync)
     }
 
     @Test func `an empty first page ends it`() throws {
         let page = try ActivityPage(activities: [], before: nil)
 
-        #expect(page.endsSync(previousOldestStart: nil))
+        #expect(page.endsSync)
     }
 
     @Test func `a first page with activities doesn't end it`() throws {
         let page = try ActivityPage(activities: [.fixture(start: at(10))], before: nil)
 
-        #expect(!page.endsSync(previousOldestStart: nil))
+        #expect(!page.endsSync)
     }
 
     @Test func `a short page with older activities doesn't end it`() throws {
         let page = try ActivityPage(activities: [.fixture(start: at(200))], before: at(99))
 
-        #expect(!page.endsSync(previousOldestStart: at(100)))
+        #expect(!page.endsSync)
     }
 
-    @Test func `a page holding only the previous oldest second ends it`() throws {
+    @Test func `a page holding only the second before its cursor ends it, with no previous page needed`() throws {
+        // The first page after a resume has only its saved `before` to go on.
         let page = try ActivityPage(
             activities: [.fixture(id: "1", start: at(100)), .fixture(id: "2", start: at(100))],
-            before: at(100).addingTimeInterval(1),
+            before: at(99),
         )
 
-        #expect(page.endsSync(previousOldestStart: at(100)))
+        #expect(page.endsSync)
+        #expect(page.nextBefore == page.before)
     }
 
     @Test func `a page that adds one older activity to the overlap doesn't end it`() throws {
         let page = try ActivityPage(
             activities: [.fixture(id: "1", start: at(100)), .fixture(id: "2", start: at(101))],
-            before: at(100).addingTimeInterval(1),
+            before: at(99),
         )
 
-        #expect(!page.endsSync(previousOldestStart: at(100)))
+        #expect(!page.endsSync)
     }
 }
