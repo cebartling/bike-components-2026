@@ -8,7 +8,7 @@ import Testing
 final class FakeHTTPTransport: HTTPTransport {
     enum Answer: Sendable {
         case response(status: Int, body: Data = Data(), headers: [String: String] = [:])
-        case failure(URLError)
+        case failure(any Error & Sendable)
         /// Cancels the calling task, then answers, as a request cancelled in flight would.
         indirect case cancellingCaller(Answer)
     }

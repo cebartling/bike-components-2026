@@ -189,4 +189,43 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
         #expect(sleep.durations == [.seconds(1)])
     }
+
+    @Test func `an error that isn't a URL error is unavailable, named by its type, and not retried`() async {
+        let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(TransportBug())]])
+
+        await #expect(throws: SourceError.unavailable(detail: "GET /athlete: TransportBug")) {
+            try await athlete(transport)
+        }
+
+        #expect(transport.requests.count == 1)
+    }
+
+    @Test func `a URL error code without a name is reported by its number after its retries`() async {
+        let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.badURL))]])
+
+        await #expect(throws: SourceError.unavailable(detail: "GET /athlete: URLError code (-1000)")) {
+            try await athlete(transport)
+        }
+
+        #expect(transport.requests.count == 3)
+    }
+
+    @Test func `a task cancelled before the first attempt sends nothing`() async throws {
+        let transport = try FakeHTTPTransport(answers: [athleteKey: [athleteBody()]])
+
+        let result = await Task { () async -> Result<AthleteResponse, SourceError> in
+            withUnsafeCurrentTask { $0?.cancel() }
+            do throws(SourceError) {
+                return try await .success(athlete(transport))
+            } catch {
+                return .failure(error)
+            }
+        }.value
+
+        #expect(throws: SourceError.cancelled) { try result.get() }
+        #expect(transport.requests.isEmpty)
+    }
 }
+
+/// An error a transport could throw that isn't a `URLError`.
+private struct TransportBug: Error {}
