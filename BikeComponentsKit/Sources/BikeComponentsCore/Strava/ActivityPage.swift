@@ -1,0 +1,47 @@
+import Foundation
+
+/// One page of activities from `RideSource`, newest first (ADR-0025).
+///
+/// The cursor and the end test use every activity on the page, before the cycling filter,
+/// so a page with no rides still moves the cursor.
+package struct ActivityPage: Sendable, Equatable {
+    package let activities: [StravaActivity]
+
+    /// Throws `unreadableResponse` when the page isn't sorted newest first, or holds an
+    /// activity that doesn't start before the `before` it was requested with. Strava
+    /// documents neither the order nor what `before` compares, so they aren't trusted.
+    package init(activities: [StravaActivity], before: Date?) throws(SourceError) {
+        for (newer, older) in zip(activities, activities.dropFirst()) where newer.start < older.start {
+            throw .unreadableResponse(detail: "GET /athlete/activities: not sorted newest first")
+        }
+        if let before, activities.contains(where: { $0.start >= before }) {
+            throw .unreadableResponse(detail: "GET /athlete/activities: start not before the cursor")
+        }
+        self.activities = activities
+    }
+
+    /// The activities the app keeps, in page order.
+    package var rides: [StravaActivity] {
+        activities.filter(\.isRide)
+    }
+
+    /// The start of the oldest activity on the page.
+    package var oldestStart: Date? {
+        activities.last?.start
+    }
+
+    /// The `before` for the next request: one second after the oldest start. A ride saved
+    /// during a sync can't shift it (page numbers would), and activities sharing that second
+    /// are fetched again, which the upsert by activity ID absorbs.
+    package var nextBefore: Date? {
+        oldestStart?.addingTimeInterval(1)
+    }
+
+    /// Whether this page ends the sync: it is empty, or it holds nothing older than the
+    /// previous page's oldest start (only the overlap). A short page doesn't end it,
+    /// because Strava's `per_page` maximum is undocumented.
+    package func endsSync(previousOldestStart: Date?) -> Bool {
+        guard let previousOldestStart else { return activities.isEmpty }
+        return !activities.contains { $0.start < previousOldestStart }
+    }
+}

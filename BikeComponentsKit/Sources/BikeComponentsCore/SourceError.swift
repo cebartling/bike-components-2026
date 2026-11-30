@@ -16,4 +16,8 @@ package enum SourceError: Error, Sendable, Equatable {
     case unreadableResponse(detail: String)
     /// The caller's task was cancelled.
     case cancelled
+    /// The sign-in callback didn't match the request (wrong `state`) or held no code (ADR-0025).
+    case invalidCallback
+    /// The user didn't grant the scopes the app needs, so reading bikes and rides would fail (ADR-0025).
+    case missingScopes
 }
