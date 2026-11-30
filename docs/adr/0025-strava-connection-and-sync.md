@@ -98,7 +98,8 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **What `connect` refuses:**
   - A callback whose `state` doesn't match, or that has no `code`: a new `SourceError.invalidCallback`.
   - `error=access_denied`: `cancelled`, which isn't shown as an error (the user chose).
-  - A `scope` without `profile:read_all` and `activity:read_all`: a new `SourceError.missingScopes`. Its wording says to connect again and leave both boxes checked. The tokens are revoked through the broker, not saved.
+  - A `scope` without `profile:read_all` and `activity:read_all`: a new `SourceError.missingScopes`. Its wording says to connect again and leave both boxes checked. The exchanged tokens are dropped unsaved, not revoked: a revoke invalidates every token the app holds for the athlete (ADR-0023), so it would also disconnect their other devices. The narrower authorization stays in Strava until the user reconnects or removes the app there, which the wording mentions.
+  - Strava may skip its prompt on the next connect (`approval_prompt=auto`, already authorized) and grant the same narrower scopes again, so the user can't fix it. Check 6 (below) covers that. If it happens, the broker's `/authorize` gains an optional `prompt=force` query, a backward-compatible `v1` addition, which the app sends after `missingScopes`.
 - **Disconnect** runs as `SyncModel` work, through a `DisconnectStrava` use case:
   1. `SourceConnection.disconnect()` (revoke, then delete tokens).
   2. `StravaCache.deleteAll()`.
@@ -151,6 +152,7 @@ The author runs these by hand on a device, against the deployed broker, without 
 3. A refused refresh (after revoking access in Strava's settings) shows the reconnect prompt. Note which status the broker passed on.
 4. A second device's connection keeps the first device's tokens working (ADR-0009's assumption).
 5. After a disconnect, including one made when the access token had expired, the app no longer appears in Strava's authorized apps.
+6. After a connection refused for missing scopes, the next connect shows Strava's prompt with the boxes to check.
 
 If one fails, this ADR is revisited.
 
