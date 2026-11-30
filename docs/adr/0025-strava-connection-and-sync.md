@@ -62,9 +62,9 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 
 ### Sync (Core)
 
-- **`SyncStrava`,** a `Sendable` struct over `BikeSource`, `RideSource`, `StravaCache` and `BikeRepository`, with `func run(now: Date, progress: …) async throws(SyncError) -> SyncOutcome`. In order:
+- **`SyncStrava`,** a `Sendable` struct over `BikeSource`, `RideSource` and `StravaCache`, with `func run(now: Date, progress: …) async throws(SyncError) -> SyncOutcome`. #4 adds `BikeRepository` to it together with step 2: no port is added before Core needs it (ADR-0003). In order:
   1. Purge data older than 7 days.
-  2. Reconcile bikes (ADR-0009), once the persistence store exists (#4).
+  2. Reconcile bikes (ADR-0009). Added by #4, with the persistence store.
   3. Resume the interrupted sync if it started less than 24 hours ago. Otherwise start a new one with `startedAt = now`.
   4. On a new sync, save the bikes with `seenBy: startedAt`.
   5. Page rides from the resume point with `pageSize` 200. After each page, keep the cycling activities (below), save them with the next resume point, and report progress. Then check for cancellation before the next page.
