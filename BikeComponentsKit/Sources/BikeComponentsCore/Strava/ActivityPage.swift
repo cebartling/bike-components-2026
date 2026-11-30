@@ -12,6 +12,10 @@ package struct ActivityPage: Sendable, Equatable {
     /// Throws `unreadableResponse` when the page isn't sorted newest first, or holds an
     /// activity that doesn't start before the `before` it was requested with. Strava
     /// documents neither the order nor what `before` compares, so they aren't trusted.
+    ///
+    /// The `detail` names the request by its endpoint template, `GET /athlete/activities`,
+    /// which ADR-0025 fixes for `RideSource`, so it reads like the Strava adapter's own details
+    /// (ADR-0011). It changes with that template.
     package init(activities: [StravaActivity], before: Date?) throws(SourceError) {
         for (newer, older) in zip(activities, activities.dropFirst()) where newer.start < older.start {
             throw .unreadableResponse(detail: "GET /athlete/activities: not sorted newest first")
