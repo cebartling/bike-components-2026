@@ -76,6 +76,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - **Paused** (resumable, progress kept): `rateLimited`, `offline` and `unavailable`.
   - **Thrown** as `.source`: `notConnected`, `authorizationRejected` and `unreadableResponse`. The first two need the user; an unreadable page would fail again. `cancelled` is thrown as `.cancelled`, and `RepositoryError` as `.repository`.
   - `invalidCallback` and `missingScopes` come only from `connect`, never from a sync.
+- **What is shown, and when.** Cached bikes, rides and wear are shown only while `lastCompletedSync` is less than 48 hours old, whatever each item's `seenBy`. Wear is never computed from a half-refreshed mix (ADR-0024's rule against wear that could still count a ride deleted in Strava). Each item's `seenBy` (the start of the latest sync, completed or still running, that saved it) is used only by `completeSync`, to remove what a sync didn't see, and by `purge`, to drop what no sync has seen for 7 days. This refines ADR-0024's wording, which stamps items with the last *completed* sync: an interrupted sync's pages carry its own start. A Core rule decides it, and it is tested there.
 - **Progress:** an `async` closure the use case calls after each saved page, with the number of rides saved so far. Strava gives no total, so progress is a count, not a fraction.
 
 ### The app-wide sync model
