@@ -4,7 +4,8 @@ import Foundation
 package enum SourceError: Error, Sendable, Equatable {
     /// This device holds no Strava tokens.
     case notConnected
-    /// Strava refused the tokens or their scopes; reconnecting fixes it.
+    /// Strava refused the stored tokens (a refused refresh, or a `401` after a refresh and retry);
+    /// reconnecting fixes it. Scopes the user didn't grant are `missingScopes`.
     case authorizationRejected
     /// A Strava rate limit was reached; requests work again after `resetsAt`.
     case rateLimited(resetsAt: Date)
