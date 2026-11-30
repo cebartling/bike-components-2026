@@ -16,8 +16,8 @@ enum StravaEndpoint: Sendable {
         }
     }
 
-    /// `nil` for a gear ID that isn't ASCII letters and digits (Strava's look like `b12345678`),
-    /// which could otherwise send the token to another path than the template names.
+    /// `nil` for an ID that isn't a gear ID (`isGearID(_:)`), which could otherwise send the
+    /// token to another path than the template names.
     var url: URL? {
         var components = URLComponents()
         components.scheme = "https"
@@ -26,7 +26,7 @@ enum StravaEndpoint: Sendable {
         case .athlete:
             components.path = "/api/v3/athlete"
         case let .gear(id):
-            guard !id.isEmpty, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
+            guard isGearID(id) else { return nil }
             components.path = "/api/v3/gear/\(id)"
         case let .activities(before, perPage):
             components.path = "/api/v3/athlete/activities"
@@ -39,4 +39,9 @@ enum StravaEndpoint: Sendable {
         }
         return components.url
     }
+}
+
+/// Whether `id` is ASCII letters and digits, as Strava's gear IDs are (`b12345678`).
+func isGearID(_ id: String) -> Bool {
+    !id.isEmpty && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
 }
