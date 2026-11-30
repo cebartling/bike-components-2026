@@ -63,13 +63,34 @@ struct `Strava client` {
             "GET /athlete/activities",
         ),
     ])
-    func `an endpoint builds its URL, and its detail names the template, never the ID or query`(
+    func `an endpoint builds its URL and names its template`(
         endpoint: StravaEndpoint,
         url: String,
         template: String,
     ) {
         #expect(endpoint.url?.absoluteString == url)
         #expect(endpoint.template == template)
+    }
+
+    @Test(arguments: [
+        (StravaEndpoint.gear(id: "b11111111"), "GET /api/v3/gear/b11111111", "GET /gear/{id}: HTTP 404"),
+        (
+            .activities(before: now, perPage: 200),
+            "GET /api/v3/athlete/activities?before=1777723650&per_page=200",
+            "GET /athlete/activities: HTTP 404",
+        ),
+    ])
+    func `a failure's detail names the template, never the ID or query`(
+        endpoint: StravaEndpoint,
+        key: String,
+        detail: String,
+    ) async {
+        let transport = FakeHTTPTransport(answers: [key: [.response(status: 404)]])
+        let client = client(transport, sleep: RecordingSleep(cancels: false))
+
+        await #expect(throws: SourceError.unavailable(detail: detail)) {
+            try await client.get(AthleteResponse.self, from: endpoint, token: "token-1")
+        }
     }
 
     @Test(arguments: [
