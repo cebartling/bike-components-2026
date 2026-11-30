@@ -67,14 +67,14 @@ struct `Activity pages` {
         }
     }
 
-    @Test(arguments: [0.0, -5.0])
+    @Test(arguments: [0.0, 5.0])
     func `an activity at or after the requested before is unreadable`(secondsAfter: Double) {
         let before = at(100)
         let unreadable = SourceError.unreadableResponse(detail: "GET /athlete/activities: start not before the cursor")
 
         #expect(throws: unreadable) {
             try ActivityPage(
-                activities: [.fixture(start: before.addingTimeInterval(-secondsAfter))],
+                activities: [.fixture(start: before.addingTimeInterval(secondsAfter))],
                 before: before,
             )
         }
