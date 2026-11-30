@@ -49,10 +49,20 @@ struct `Strava cache` {
     func `saved bikes and rides load back with the sync in progress`(implementation: CacheImplementation) async throws {
         try await withTemporaryDirectory { directory in
             let cache = implementation.make(in: directory)
-            let bikes: [StravaBike] = [.fixture(gearID: "b1"), .fixture(gearID: "b2", brand: nil, frameTypeCode: nil)]
+            // Every stored field holds a value other than its fixture default in at least one item.
+            let bikes: [StravaBike] = [
+                .fixture(gearID: "b1", description: "Invented notes"),
+                .fixture(gearID: "b2", brand: nil, model: nil, frameTypeCode: nil, isPrimary: false),
+            ]
             let rides: [StravaActivity] = [
                 .fixture(id: "1", sportType: nil, gearID: nil, timeZoneIdentifier: nil),
-                .fixture(id: "2", movingTime: .milliseconds(4_500_250)),
+                .fixture(
+                    id: "2",
+                    isTrainer: true,
+                    movingTime: .milliseconds(4_500_250),
+                    elapsedTime: .seconds(4800),
+                    elevationGain: Measurement(value: 312.5, unit: .meters),
+                ),
             ]
 
             try await cache.saveBikes(bikes, seenBy: firstSync)
