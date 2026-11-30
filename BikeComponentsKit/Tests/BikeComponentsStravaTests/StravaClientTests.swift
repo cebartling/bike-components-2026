@@ -72,6 +72,18 @@ struct `Strava client` {
         #expect(endpoint.template == template)
     }
 
+    @Test(arguments: ["", "../athlete", "b1/2", "b1?x=1", "b 1", "bé1"])
+    func `a gear ID that isn't letters and digits builds no request`(id: String) async {
+        let transport = FakeHTTPTransport(answers: [:])
+        let client = client(transport, sleep: RecordingSleep(cancels: false))
+
+        #expect(StravaEndpoint.gear(id: id).url == nil)
+        await #expect(throws: SourceError.unavailable(detail: "GET /gear/{id}: invalid URL")) {
+            try await client.get(DetailedGear.self, from: .gear(id: id), token: "token-1")
+        }
+        #expect(transport.requests.isEmpty)
+    }
+
     @Test(arguments: [
         (StravaEndpoint.gear(id: "b11111111"), "GET /api/v3/gear/b11111111", "GET /gear/{id}: HTTP 404"),
         (
