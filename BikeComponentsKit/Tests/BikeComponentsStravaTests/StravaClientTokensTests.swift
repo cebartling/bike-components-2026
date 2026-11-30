@@ -130,4 +130,42 @@ struct `Strava client with stored tokens` {
         #expect(sent(transport) == ["POST /v1/bike-components/refresh"])
         #expect(try TokenFixtures.saved(keychain) == TokenFixtures.refreshedTokens)
     }
+
+    @Test func `a cancelled caller is cancelled whatever the token store throws`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens(expiresIn: 60))
+        let transport = FakeHTTPTransport(answers: [refreshKey: [.failure(URLError(.notConnectedToInternet))]])
+
+        let failedRefresh = try await athlete(keychain, transport, cancelledFirst: true)
+        let notConnected = try await athlete(TokenFixtures.keychain(nil), transport, cancelledFirst: true)
+
+        #expect(failedRefresh.map(\.bikes.count) == .failure(.cancelled))
+        #expect(notConnected.map(\.bikes.count) == .failure(.cancelled))
+    }
+
+    @Test func `a 401 answered after the caller was cancelled is cancelled, without a refresh`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens())
+        let transport = FakeHTTPTransport(answers: [
+            athleteKey: [.cancellingCaller(.response(status: 401))],
+            refreshKey: [TokenFixtures.refreshedAnswer],
+        ])
+
+        let result = try await athlete(keychain, transport)
+
+        #expect(result.map(\.bikes.count) == .failure(.cancelled))
+        #expect(sent(transport) == ["GET /api/v3/athlete Bearer access-1"])
+        #expect(try TokenFixtures.saved(keychain) == TokenFixtures.tokens())
+    }
+
+    @Test func `a 401 on the retry after the caller was cancelled is cancelled, rejecting nothing`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens())
+        let transport = FakeHTTPTransport(answers: [
+            athleteKey: [.response(status: 401), .cancellingCaller(.response(status: 401))],
+            refreshKey: [TokenFixtures.refreshedAnswer],
+        ])
+
+        let result = try await athlete(keychain, transport)
+
+        #expect(result.map(\.bikes.count) == .failure(.cancelled))
+        #expect(try TokenFixtures.saved(keychain) == TokenFixtures.refreshedTokens)
+    }
 }
