@@ -294,4 +294,20 @@ struct `Strava sync` {
 
         #expect(await recorder.counts == [2, 3, 3])
     }
+
+    @Test func `a resumed sync's progress counts the rides it saved before the interruption`() async throws {
+        // Rides 1 and 2 were saved by the interrupted sync; "older" by the one before it, which doesn't count.
+        let startedAt = ago(hour)
+        var interrupted = StravaSnapshot.empty
+        interrupted.saveRides([.fixture(id: "older")], seenBy: ago(2 * day), resumeBefore: ago(2 * day))
+        interrupted.completeSync(startedAt: ago(2 * day))
+        interrupted.saveRides(rides(2), seenBy: startedAt, resumeBefore: start(2).addingTimeInterval(1))
+        let recorder = ProgressRecorder()
+        let sync = SyncStrava(bikes: someBikes(), rides: rideSource(rides(4)), cache: cache(interrupted))
+
+        _ = try await sync.run(now: now, progress: { await recorder.record($0) })
+
+        // Pages [2, 3, 4] and the ending [4].
+        #expect(await recorder.counts == [4, 4])
+    }
 }

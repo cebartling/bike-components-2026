@@ -34,7 +34,7 @@ package struct SyncStrava: Sendable {
     }
 
     /// Runs the sync. `progress` is called after each saved page with the number of distinct
-    /// rides this run has saved so far; Strava gives no total.
+    /// rides this sync has saved so far, a resumed sync's earlier runs included; Strava gives no total.
     ///
     /// Refused tokens delete the cache before `.source(.authorizationRejected)` is thrown (ADR-0024).
     package func run(now: Date, progress: @Sendable (Int) async -> Void) async throws(SyncError) -> SyncOutcome {
@@ -65,13 +65,15 @@ package struct SyncStrava: Sendable {
         try await repository { () async throws(RepositoryError) in
             try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now))
         }
-        let state = try await repository { () async throws(RepositoryError) in try await cache.load().state }
+        let snapshot = try await repository { () async throws(RepositoryError) in try await cache.load() }
 
         let startedAt: Date
         var before: Date?
-        if let inProgress = state.inProgress, SyncPolicy.canResume(inProgress, now: now) {
+        var savedRideIDs = Set<String>()
+        if let inProgress = snapshot.state.inProgress, SyncPolicy.canResume(inProgress, now: now) {
             startedAt = inProgress.startedAt
             before = inProgress.resumeBefore
+            savedRideIDs = Set(snapshot.rides.filter { $0.value.seenBy == startedAt }.keys)
         } else {
             startedAt = now
             let bikes = try await source { () async throws(SourceError) in try await self.bikes.bikes() }
@@ -80,7 +82,6 @@ package struct SyncStrava: Sendable {
             }
         }
 
-        var savedRideIDs = Set<String>()
         while true {
             let activities = try await source { () async throws(SourceError) in
                 try await rides.activities(before: before, pageSize: Self.pageSize)
