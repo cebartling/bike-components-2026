@@ -28,3 +28,12 @@ public protocol StravaCache: Sendable {
     /// Deletes every bike, ride and the sync state.
     func deleteAll() async throws(RepositoryError)
 }
+
+/// This device's Strava connection: its stored tokens and Strava's authorization (ADR-0025).
+public protocol SourceConnection: Sendable {
+    /// Revokes the app's authorization with Strava, keeping the stored tokens.
+    /// Throws `notConnected` when no tokens are stored.
+    func revoke() async throws(SourceError)
+    /// Deletes the stored tokens. Deleting tokens that aren't stored succeeds.
+    func deleteTokens() async throws(SourceError)
+}
