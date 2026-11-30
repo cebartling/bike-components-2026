@@ -55,8 +55,9 @@ struct `Sync triggers` {
     }
 
     @Test(arguments: [SyncTrigger.becameActive, .syncNow])
-    func `an interrupted sync is resumed, even after a recent completed one`(trigger: SyncTrigger) {
-        #expect(decision(trigger, lastCompletedSync: ago(60), inProgressStartedAt: ago(hour)) == .resume)
+    func `an interrupted sync is resumed, even when the last completed one is recent`(trigger: SyncTrigger) {
+        // A sync can only be in progress if it started after the last completed one.
+        #expect(decision(trigger, lastCompletedSync: ago(2 * hour), inProgressStartedAt: ago(hour)) == .resume)
     }
 
     @Test func `an interrupted sync that started over 24 hours ago starts again`() {
@@ -80,7 +81,7 @@ struct `Sync triggers` {
     @Test func `a reset that has passed no longer blocks a sync`() {
         let resumed = decision(
             .becameActive,
-            lastCompletedSync: ago(60),
+            lastCompletedSync: ago(2 * hour),
             inProgressStartedAt: ago(hour),
             pause: SyncPause(resumesAfter: now),
         )
