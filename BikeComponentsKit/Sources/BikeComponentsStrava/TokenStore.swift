@@ -63,7 +63,9 @@ actor TokenStore {
     }
 
     /// The refresh token to revoke the authorization with: the latest one, after any refresh in
-    /// progress, even when Strava refused the tokens (ADR-0025).
+    /// progress, even when Strava refused the tokens (ADR-0025). A refresh that starts after this
+    /// returns isn't waited for: `StravaConnection.revoke()` relies on no request running beside
+    /// a disconnect.
     func refreshTokenForRevoke() async throws(SourceError) -> String {
         await refreshFinished()
         if Task.isCancelled {
