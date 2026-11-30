@@ -28,9 +28,15 @@ let package = Package(
             dependencies: ["BikeComponentsCore"],
             swiftSettings: mainActorSwiftSettings,
         ),
+        // ADR-0012: shared fakes and builders for test targets. Not in the product.
+        .target(
+            name: "BikeComponentsTestSupport",
+            dependencies: ["BikeComponentsCore"],
+            swiftSettings: swiftSettings,
+        ),
         .testTarget(
             name: "BikeComponentsCoreTests",
-            dependencies: ["BikeComponentsCore"],
+            dependencies: ["BikeComponentsCore", "BikeComponentsTestSupport"],
             swiftSettings: swiftSettings,
         ),
         .testTarget(

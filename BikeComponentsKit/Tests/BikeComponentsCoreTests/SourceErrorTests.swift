@@ -14,6 +14,8 @@ struct `Source errors` {
         (.unavailable(detail: "GET /athlete: 503"), .unavailable(detail: "GET /athlete: 503")),
         (.unreadableResponse(detail: "Athlete.bikes"), .unreadableResponse(detail: "Athlete.bikes")),
         (.cancelled, .cancelled),
+        (.invalidCallback, .invalidCallback),
+        (.missingScopes, .missingScopes),
     ])
     func `a case with the same values is equal`(lhs: SourceError, rhs: SourceError) {
         #expect(lhs == rhs)
@@ -25,6 +27,7 @@ struct `Source errors` {
         (.unreadableResponse(detail: "Athlete.bikes"), .unreadableResponse(detail: "Gear.id")),
         (.offline, .cancelled),
         (.notConnected, .authorizationRejected),
+        (.invalidCallback, .missingScopes),
     ])
     func `different values or cases are not equal`(lhs: SourceError, rhs: SourceError) {
         #expect(lhs != rhs)
