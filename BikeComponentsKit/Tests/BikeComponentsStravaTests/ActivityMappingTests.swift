@@ -3,8 +3,11 @@ import BikeComponentsCore
 import Foundation
 import Testing
 
+/// The three activities in `activities.json`, in order.
 private func activities() throws -> [StravaActivity] {
-    try decodeResponse([SummaryActivity].self, from: Fixture.data("activities")).map(\.activity)
+    let activities = try decodeResponse([SummaryActivity].self, from: Fixture.data("activities")).map(\.activity)
+    try #require(activities.count == 3)
+    return activities
 }
 
 struct `Activity mapping` {
