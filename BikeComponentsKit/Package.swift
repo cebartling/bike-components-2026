@@ -21,7 +21,7 @@ let package = Package(
         // ADR-0004: the one product the app links; it lists every library target.
         .library(
             name: "BikeComponentsKit",
-            targets: ["BikeComponentsCore", "BikeComponentsUI", "BikeComponentsStrava"],
+            targets: ["BikeComponentsCore", "BikeComponentsUI", "BikeComponentsStrava", "BikeComponentsPersistence"],
         ),
     ],
     targets: [
@@ -34,6 +34,12 @@ let package = Package(
         // ADR-0025: the Strava adapter. Only the app target depends on it (ADR-0003).
         .target(
             name: "BikeComponentsStrava",
+            dependencies: ["BikeComponentsCore"],
+            swiftSettings: swiftSettings,
+        ),
+        // ADR-0024, ADR-0025: the Strava cache file. Only the app target depends on it (ADR-0003).
+        .target(
+            name: "BikeComponentsPersistence",
             dependencies: ["BikeComponentsCore"],
             swiftSettings: swiftSettings,
         ),
@@ -53,6 +59,12 @@ let package = Package(
             dependencies: ["BikeComponentsCore", "BikeComponentsStrava"],
             // ADR-0011: fixture JSON built from Strava's documented samples, read through Bundle.module.
             resources: [.copy("Fixtures")],
+            swiftSettings: swiftSettings,
+        ),
+        // ADR-0012: the fake cache is checked by the same tests as the file.
+        .testTarget(
+            name: "BikeComponentsPersistenceTests",
+            dependencies: ["BikeComponentsCore", "BikeComponentsPersistence", "BikeComponentsTestSupport"],
             swiftSettings: swiftSettings,
         ),
         .testTarget(

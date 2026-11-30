@@ -1,0 +1,115 @@
+import BikeComponentsCore
+import Foundation
+import os
+
+/// This device's cache of Strava data behind `StravaCache`: one JSON file (ADR-0024, ADR-0025).
+///
+/// Each write reads the file, applies `StravaSnapshot`'s rule and replaces the file atomically,
+/// so a failed write leaves the cache as it was. The actor runs one call at a time, off the
+/// caller's actor (ADR-0005). The composition root puts the file in Caches, which device
+/// backups leave out. A missing file is an empty cache; a file that doesn't decode, or has
+/// another format version, is deleted and the cache starts empty (no migrations).
+actor StravaCacheFile: StravaCache {
+    private let url: URL
+
+    init(url: URL) {
+        self.url = url
+    }
+
+    func load() throws(RepositoryError) -> StravaSnapshot {
+        try read()
+    }
+
+    func saveBikes(_ bikes: [StravaBike], seenBy: Date) throws(RepositoryError) {
+        try update("saveBikes") { $0.saveBikes(bikes, seenBy: seenBy) }
+    }
+
+    func saveRides(_ rides: [StravaActivity], seenBy: Date, resumeBefore: Date) throws(RepositoryError) {
+        try update("saveRides") { $0.saveRides(rides, seenBy: seenBy, resumeBefore: resumeBefore) }
+    }
+
+    func completeSync(startedAt: Date) throws(RepositoryError) {
+        try update("completeSync") { $0.completeSync(startedAt: startedAt) }
+    }
+
+    func purge(olderThan cutoff: Date) throws(RepositoryError) {
+        try update("purge") { $0.purge(olderThan: cutoff) }
+    }
+
+    func deleteAll() throws(RepositoryError) {
+        try remove()
+        Logger.persistence.notice("Strava cache deleted")
+    }
+
+    private func update(_ method: String, _ change: (inout StravaSnapshot) -> Void) throws(RepositoryError) {
+        let started = ContinuousClock.now
+        var snapshot = try read()
+        change(&snapshot)
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(CacheFile(snapshot))
+            try data.write(to: url, options: .atomic)
+        } catch {
+            throw failure("Cache write", error)
+        }
+        Logger.persistence.info("""
+        Strava cache \(method, privacy: .public): \(snapshot.bikes.count, privacy: .public) bikes, \
+        \(snapshot.rides.count, privacy: .public) rides, \(data.count, privacy: .public) bytes in \
+        \(String(describing: ContinuousClock.now - started), privacy: .public)
+        """)
+    }
+
+    private func read() throws(RepositoryError) -> StravaSnapshot {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch CocoaError.fileReadNoSuchFile {
+            return .empty
+        } catch {
+            throw failure("Cache read", error)
+        }
+        let decoder = JSONDecoder()
+        let version: Int
+        do {
+            version = try decoder.decode(CacheFileHeader.self, from: data).version
+        } catch {
+            return try discard(because: "doesn't decode (\(type(of: error)))")
+        }
+        guard version == CacheFile.currentVersion else {
+            return try discard(because: "has format version \(version), not \(CacheFile.currentVersion)")
+        }
+        do {
+            return try decoder.decode(CacheFile.self, from: data).snapshot
+        } catch {
+            return try discard(because: "doesn't decode (\(type(of: error)))")
+        }
+    }
+
+    /// Deletes a file the cache can't use; the next sync refills it (ADR-0024).
+    private func discard(because reason: String) throws(RepositoryError) -> StravaSnapshot {
+        try remove()
+        Logger.persistence.notice("Strava cache file \(reason, privacy: .public): deleted")
+        return .empty
+    }
+
+    private func remove() throws(RepositoryError) {
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch CocoaError.fileNoSuchFile {
+            // Already gone: a repeated delete succeeds.
+        } catch {
+            throw failure("Cache delete", error)
+        }
+    }
+
+    /// Logs the failure once, where it is mapped to `storeFailed`, and returns it (ADR-0011,
+    /// ADR-0016).
+    private func failure(_ operation: String, _ error: any Error) -> RepositoryError {
+        let nsError = error as NSError
+        Logger.persistence.error("""
+        \(operation, privacy: .public): storeFailed \(nsError.domain, privacy: .public) \
+        \(nsError.code, privacy: .public) \(error.localizedDescription, privacy: .private)
+        """)
+        return .storeFailed(detail: "\(operation): \(type(of: error)) \(error.localizedDescription)")
+    }
+}
