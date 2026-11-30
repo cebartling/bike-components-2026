@@ -46,7 +46,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **`SourceConnection`** (the connection port ADR-0003 asks for), implemented by the Strava adapter:
   - `func authorizationRequest() async -> AuthorizationRequest`: a new request each time, with `url` (the broker's `/v1/bike-components/authorize?state=…`), `callbackHost`, `callbackPath` and `state` (32 random bytes, base64url, made by the adapter).
   - `func connect(callback: URL, request: AuthorizationRequest) async throws(SourceError)`: checks that `state` matches, reads `code` and `scope`, exchanges the code through the broker and saves the tokens.
-  - `func disconnect() async throws(SourceError)`: revokes through the broker (below), then deletes the tokens.
+  - `func disconnect() async throws(SourceError)`: revokes through the broker (below), then deletes the tokens. It sends the stored refresh token, which stays valid until it is rotated: Strava revokes an access token with its refresh token and the other way round, while a stale access token would get a `200` that deauthorizes nothing. It reads the Keychain item directly, whether or not it is `rejected`.
   - `func status() async -> ConnectionStatus`: `.notConnected`, `.connected` or `.needsReconnect` (the stored tokens were refused).
 - **`BikeSource`:** `func bikes() async throws(SourceError) -> [StravaBike]`. It calls `GET /athlete`, then `GET /gear/{id}` for each bike. `StravaBike` holds `gearID`, `name`, `brand`, `model`, `frameTypeCode` (Strava's integer; #4 decides its words), `description`, `distance` and `isPrimary`.
 - **`RideSource`:** `func activities(before: Date?, pageSize: Int) async throws(SourceError) -> [StravaActivity]`. One page of every sport type, newest first, strictly before `before` (or from the newest when `nil`). `StravaActivity` holds `id` (Strava's integer as an opaque `String`, like gear IDs), `name`, `sportType` (`String?`), `isTrainer`, `gearID`, `start`, `timeZoneIdentifier`, `distance`, `movingTime`, `elapsedTime` and `elevationGain`.
@@ -105,7 +105,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   3. Clear every bike's gear ID (ADR-0024; the repository method arrives with #4).
   4. Report that the data was deleted.
 
-  If the revoke fails (`offline`, `unavailable`), the local deletion still happens, the tokens included. The confirmation then says that Strava couldn't be reached and links to Strava's settings to remove the app there. The user's deletion request is honored on the device either way.
+  If the revoke fails (`offline`, `unavailable`), the local deletion still happens, the tokens included. The confirmation then says that Strava couldn't be reached and links to Strava's settings to remove the app there. The user's deletion request is honored on the device either way. Strava answers a revoke `200` even for a token it doesn't know, so a successful revoke isn't proof either: every confirmation links to Strava's settings, and check 5 (below) confirms the revoke on a device.
 
 ### The token store
 
@@ -114,7 +114,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - It refreshes when the token expires within an hour, through the broker's `/refresh`, in a stored task its callers' cancellation doesn't reach. It saves the rotated tokens before any caller gets them.
   - `tokenAfterUnauthorized(_:)` refreshes only if the failed token is still the stored one.
 - **A refused refresh** (the broker's `provider_rejected` with a `4xx` other than `429` from `/refresh`, or Strava's API answering `401` after a refresh and retry) sets `rejected` in the item and throws `authorizationRejected`. `status()` then answers `.needsReconnect`. The tokens stay, so a disconnect can still try to revoke them. A new connection replaces the item. Other failures leave the item as it was (ADR-0011).
-- **Reading the tokens:** no item is `notConnected`. A `rejected` item is `authorizationRejected` without a request.
+- **Reading the tokens:** no item is `notConnected`. A `rejected` item is `authorizationRejected` without a request, for every request except the revoke, which reads the item itself.
 
 ### Requests and mapping
 
@@ -150,6 +150,7 @@ The author runs these by hand on a device, against the deployed broker, without 
 2. `per_page=200` returns 200 activities on a long history.
 3. A refused refresh (after revoking access in Strava's settings) shows the reconnect prompt. Note which status the broker passed on.
 4. A second device's connection keeps the first device's tokens working (ADR-0009's assumption).
+5. After a disconnect, including one made when the access token had expired, the app no longer appears in Strava's authorized apps.
 
 If one fails, this ADR is revisited.
 
