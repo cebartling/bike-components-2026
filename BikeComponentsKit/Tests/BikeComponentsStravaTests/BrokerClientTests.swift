@@ -56,6 +56,15 @@ struct BrokerFailure: Sendable {
         self.init(route, status, body: body, .unavailable(detail: "\(route.key): \(cause)"), headers: [:])
     }
 
+    /// The broker's own `429` with a `Retry-After` that isn't 1 to 86,400 whole seconds: the
+    /// reset falls back to the next quarter hour.
+    static func unusableRetryAfter(_ value: String) -> BrokerFailure {
+        BrokerFailure(
+            .refresh, 429, code: "rate_limited", .rateLimited(resetsAt: nextQuarterHour),
+            headers: ["Retry-After": value],
+        )
+    }
+
     private init(_ route: BrokerRoute, _ status: Int, body: String, _ error: SourceError, headers: [String: String]) {
         self.route = route
         self.status = status
@@ -127,6 +136,13 @@ struct `Broker client` {
             .refresh, 429, code: "rate_limited", .rateLimited(resetsAt: now + 60), headers: ["Retry-After": "60"],
         ),
         BrokerFailure(.refresh, 429, code: "rate_limited", .rateLimited(resetsAt: nextQuarterHour)),
+        .unusableRetryAfter("nan"),
+        .unusableRetryAfter("inf"),
+        .unusableRetryAfter("-5"),
+        .unusableRetryAfter("0"),
+        .unusableRetryAfter("1e3"),
+        .unusableRetryAfter("86401"),
+        .unusableRetryAfter("Wed, 21 Oct 2026 07:28:00 GMT"),
         BrokerFailure(.refresh, 400, code: "rate_limited", unavailable: "HTTP 400 rate_limited"),
         BrokerFailure(.refresh, 500, code: "provider_rejected", unavailable: "HTTP 500 provider_rejected"),
         BrokerFailure(.refresh, 502, code: "provider_unavailable", unavailable: "HTTP 502 provider_unavailable"),

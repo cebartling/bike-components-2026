@@ -61,11 +61,20 @@ extension StravaClient {
         case ("provider_rejected"?, 400 ..< 500):
             return .failure(failure(.authorizationRejected, call, attempt, cause: cause))
         case ("rate_limited"?, 429):
-            let retryAfter = response.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0) }
-            let resetsAt = retryAfter.map { now().addingTimeInterval($0) } ?? rateLimitReset(of: response, now: now())
+            let resetsAt = retryAfter(response).map { now().addingTimeInterval($0) }
+                ?? rateLimitReset(of: response, now: now())
             return .failure(failure(.rateLimited(resetsAt: resetsAt), call, attempt, cause: cause))
         default:
             return .failure(unavailable(call, attempt, cause: cause))
         }
+    }
+
+    /// `Retry-After` as whole seconds, at most a day. Anything else (an HTTP date, `nan`, a
+    /// negative or huge value) is `nil`, so no reset date is ever non-finite or absurd.
+    private func retryAfter(_ response: HTTPURLResponse) -> TimeInterval? {
+        guard let value = response.value(forHTTPHeaderField: "Retry-After").flatMap({ Int($0) }),
+              (1 ... 86400).contains(value)
+        else { return nil }
+        return TimeInterval(value)
     }
 }
