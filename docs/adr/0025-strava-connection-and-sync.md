@@ -72,7 +72,10 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **The cursor is `before`, not `page`.** The next `before` is one second after the oldest start on the page. So a ride saved during the sync can't shift a page, and a ride sharing that second is fetched twice, which the upsert by activity ID absorbs. It is computed in Core and tested there.
 - **Cycling filter:** an activity is a ride when its `sportType` is one of the eight cycling types above. An activity with no `sportType` is not a ride. `sportType` and `isTrainer` are kept for later wear rules (#3: trainer rides wear drivetrains, not tyres). Rides with no `gearID` are kept, shown as unassigned (#3).
 - **`SyncError`:** `.source(SourceError)`, `.repository(RepositoryError)` and `.cancelled` (the between-pages check). A `cancelled` from a port is passed on inside `.source`, and models treat both as no error (ADR-0011).
-- **`SyncOutcome`:** `.completed(at:)`, or `.paused(SourceError)` when a sync stops with its progress saved. A paused sync's next run resumes it.
+- **`SyncOutcome`:** `.completed(at:)`, or `.paused(SourceError)` when a sync stops with its progress saved and can resume. A paused sync's next run resumes it. Per case:
+  - **Paused** (resumable, progress kept): `rateLimited`, `offline` and `unavailable`.
+  - **Thrown** as `.source`: `notConnected`, `authorizationRejected` and `unreadableResponse`. The first two need the user; an unreadable page would fail again. `cancelled` is thrown as `.cancelled`, and `RepositoryError` as `.repository`.
+  - `invalidCallback` and `missingScopes` come only from `connect`, never from a sync.
 - **Progress:** an `async` closure the use case calls after each saved page, with the number of rides saved so far. Strava gives no total, so progress is a count, not a fraction.
 
 ### The app-wide sync model
@@ -84,11 +87,14 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - **Pending kinds run in a fixed order:** disconnect, then reconciliation, then bike linking, then sync.
   - **A disconnect jumps the queue.** It cancels a running sync or rate-limit wait, which stops between pages with its progress saved (and is about to be deleted anyway), drops pending syncs, and runs next. A reconciliation or link already running finishes first: each is one short port call and save (ADR-0009). Sync and connect requests that arrive during a disconnect are dropped, because they would run with no tokens or refill the cache being deleted.
   - **Request methods are `async`.** Each returns when the run it was combined into finishes, with that run's outcome, so callers can act on it as ADR-0008 asks. The disconnect sheet shows its confirmation; the remote-change model increments its counter after its reconciliation. A request that was dropped returns that it was dropped.
-- **State it exposes:** `activity` (`.idle`, `.syncing(ridesSaved:)` or `.waiting(until:)`), `lastCompletedSync`, `failure` (the last `SyncError`, mapped by its screen, cleared by the next success) and `savedChanges`. `savedChanges` is a counter incremented after every saved page and every completed sync, which screens use with `.task(id:)` (ADR-0008).
-- **Triggers** (ADR-0024): `appBecameActive()`, called by the root view at launch and on `scenePhase` becoming `.active`, purges, then syncs if connected and the last completed sync is older than 24 hours. `syncNow()` always syncs. Neither runs while not connected.
+- **State it exposes:** `activity` (`.idle`, `.syncing(ridesSaved:)`, `.waiting(until:)`, or `.paused(SourceError, resumesAfter: Date?)`, which keeps a paused outcome and a daily limit's reset time), `lastCompletedSync`, `failure` (the last `SyncError`, mapped by its screen, cleared by the next success) and `savedChanges`. `savedChanges` is a counter incremented after every saved page and every completed sync, which screens use with `.task(id:)` (ADR-0008).
+- **Triggers** (ADR-0024):
+  - `appBecameActive()` is called by the root view at launch and when `scenePhase` becomes `.active`. It purges, and reconciles bikes whether or not a sync is due (ADR-0009; with #4). Then it syncs when the last completed sync is older than 24 hours, or resumes when a sync is paused or in progress and any `resumesAfter` has passed.
+  - `syncNow()` syncs, or resumes a paused sync, at once. The exception is a known reset still ahead: then it shows the reset time without a request.
+  - Only `.connected` syncs. `.notConnected` and `.needsReconnect` never do.
 - **Rate limits:**
   - On `rateLimited(resetsAt:)` with a reset at most 15 minutes away, the model waits with the injected `sleep` (ADR-0011), in `.waiting(until:)`, then resumes. The wait is cancellable, and cancelled when the app leaves the foreground.
-  - A later reset (the daily limit) pauses the sync with its progress saved and shows when it can resume. The next trigger after the reset resumes it.
+  - A later reset (the daily limit) pauses the sync with its progress saved, in `.paused(_, resumesAfter:)`, and shows when it can resume. The first trigger after the reset resumes it, even when the last completed sync is less than 24 hours old.
   - No pacing ahead of the limit: a sync of a few dozen requests stays far below 100 per 15 minutes. Revisit with real usage (ADR-0024).
 - **Refused tokens:** an `authorizationRejected` deletes this device's cache and shows the reconnect prompt (ADR-0024).
 
