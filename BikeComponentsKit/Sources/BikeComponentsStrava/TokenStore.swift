@@ -51,6 +51,17 @@ actor TokenStore {
         return try await refresh(tokens).accessToken
     }
 
+    /// Strava's API answered `401` to `accessToken` after a refresh and retry: marks the stored
+    /// tokens rejected, unless a refresh has replaced them since (ADR-0025).
+    func reject(_ accessToken: String) {
+        // A failed read was logged where it was mapped; the request is rejected either way.
+        guard refreshTask == nil, var tokens = try? storedTokens(), tokens.accessToken == accessToken else {
+            return
+        }
+        tokens.rejected = true
+        save(tokens)
+    }
+
     private func refresh(_ tokens: StoredTokens) async throws(SourceError) -> StoredTokens {
         let task = Task { await self.performRefresh(tokens) }
         refreshTask = task

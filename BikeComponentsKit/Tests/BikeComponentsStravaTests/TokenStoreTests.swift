@@ -4,59 +4,30 @@ import Foundation
 import Security
 import Testing
 
-private let now = Date(timeIntervalSince1970: 1_777_723_650) // 2026-05-02T12:07:30Z
-private let refreshKey = "POST /v1/bike-components/refresh"
-private let scopes = ["read", "profile:read_all", "activity:read_all"]
+private let now = TokenFixtures.now
+private let refreshKey = TokenFixtures.refreshKey
+private let scopes = TokenFixtures.scopes
+private let refreshedTokens = TokenFixtures.refreshedTokens
+private let refreshedAnswer = TokenFixtures.refreshedAnswer
 
-private func tokens(
-    access: String = "access-1",
-    refresh: String = "refresh-1",
-    expiresIn: TimeInterval = 6 * 3600,
-    rejected: Bool = false,
-) -> StoredTokens {
-    StoredTokens(
-        accessToken: access,
-        refreshToken: refresh,
-        expiresAt: now.addingTimeInterval(expiresIn),
-        scopes: scopes,
-        rejected: rejected,
-    )
+private func tokens(expiresIn: TimeInterval = 6 * 3600, rejected: Bool = false) -> StoredTokens {
+    TokenFixtures.tokens(expiresIn: expiresIn, rejected: rejected)
 }
 
-/// What the store saves after the broker's `refreshedAnswer`: `/refresh` returns no scope, so
-/// the stored scopes stay.
-private let refreshedTokens = tokens(access: "access-2", refresh: "refresh-2")
-
-private let refreshedAnswer = FakeHTTPTransport.Answer.response(
-    status: 200,
-    body: Data("""
-    {"access_token": "access-2", "refresh_token": "refresh-2", "expires_at": \(Int(now.timeIntervalSince1970) + 21600)}
-    """.utf8),
-)
-
 private func keychain(_ tokens: StoredTokens?) throws -> FakeTokenKeychain {
-    try FakeTokenKeychain(data: tokens?.encoded())
+    try TokenFixtures.keychain(tokens)
 }
 
 private func store(_ keychain: FakeTokenKeychain, _ transport: FakeHTTPTransport) throws -> TokenStore {
-    try TokenStore(
-        keychain: keychain,
-        client: StravaClient(
-            transport: transport,
-            configuration: StravaConfiguration(brokerHost: "broker.invalid"),
-            now: { now },
-            sleep: { _ in },
-        ),
-        now: { now },
-    )
+    try TokenFixtures.store(keychain, TokenFixtures.client(transport))
 }
 
 private func saved(_ keychain: FakeTokenKeychain) throws -> StoredTokens? {
-    try keychain.data.map(StoredTokens.init(decoding:))
+    try TokenFixtures.saved(keychain)
 }
 
 private func refreshes(_ transport: FakeHTTPTransport) -> [URLRequest] {
-    transport.requests.filter { $0.url?.path() == "/v1/bike-components/refresh" }
+    TokenFixtures.refreshes(transport)
 }
 
 private func accessToken(_ store: TokenStore) async -> Result<String, SourceError> {
