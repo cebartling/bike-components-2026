@@ -15,6 +15,17 @@ private func client(_ transport: FakeHTTPTransport, sleep: RecordingSleep) throw
     )
 }
 
+/// Runs a refresh in its own task, so a fake can cancel it without cancelling the test.
+private func refreshInTask(_ client: StravaClient) async -> Result<TokenResponse, SourceError> {
+    await Task { () async -> Result<TokenResponse, SourceError> in
+        do throws(SourceError) {
+            return try await .success(client.refresh(refreshToken: "invented-refresh"))
+        } catch {
+            return .failure(error)
+        }
+    }.value
+}
+
 private func json(_ text: String) -> Data {
     Data(text.utf8)
 }
@@ -188,6 +199,30 @@ struct `Broker client` {
 
         #expect(transport.requests.count == 1)
         #expect(sleep.durations.isEmpty)
+    }
+
+    @Test func `a refresh cancelled in flight is cancelled and not retried`() async throws {
+        let answer = FakeHTTPTransport.Answer.cancellingCaller(.failure(URLError(.cancelled)))
+        let transport = FakeHTTPTransport(answers: [BrokerRoute.refresh.key: [answer]])
+        let sleep = RecordingSleep(cancels: false)
+
+        let result = try await refreshInTask(client(transport, sleep: sleep))
+
+        #expect(throws: SourceError.cancelled) { try result.get() }
+        #expect(transport.requests.count == 1)
+        #expect(sleep.durations.isEmpty)
+    }
+
+    /// A rotated refresh token that arrives after its caller was cancelled must still reach the
+    /// token store, which saves it (ADR-0011).
+    @Test func `tokens that arrive after the task was cancelled are still returned`() async throws {
+        let transport = FakeHTTPTransport(answers: [
+            BrokerRoute.refresh.key: [.cancellingCaller(.response(status: 200, body: tokens))],
+        ])
+
+        let result = try await refreshInTask(client(transport, sleep: RecordingSleep(cancels: false)))
+
+        #expect(try result.get().refreshToken == "invented-refresh-2")
     }
 
     @Test func `being offline is offline`() async throws {
