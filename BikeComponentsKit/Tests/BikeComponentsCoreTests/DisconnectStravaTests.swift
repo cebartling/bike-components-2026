@@ -103,4 +103,16 @@ struct `Disconnecting Strava` {
 
         #expect(cache.snapshot == .empty)
     }
+
+    @Test func `a cancelled token deletion keeps the tokens after the cache is deleted`() async throws {
+        let connection = connection(failures: [.deleteTokens: .cancelled])
+        let cache = filledCache()
+
+        await #expect(throws: DisconnectError.source(.cancelled)) {
+            try await disconnect(connection, cache)
+        }
+
+        #expect(connection.hasTokens)
+        #expect(cache.snapshot == .empty)
+    }
 }

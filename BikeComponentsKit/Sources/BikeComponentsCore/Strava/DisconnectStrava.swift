@@ -1,7 +1,8 @@
 /// Why a disconnect stopped before deleting everything; the tokens are still stored, so it
 /// can run again (ADR-0025).
 package enum DisconnectError: Error, Sendable, Equatable {
-    /// Deleting the tokens failed, or the revoke was cancelled before anything was deleted.
+    /// The revoke was cancelled, or deleting the tokens failed (`cancelled` too, when the task
+    /// was cancelled). The tokens are still stored; the cache may already be deleted.
     case source(SourceError)
     case repository(RepositoryError)
 }
@@ -27,7 +28,8 @@ package struct DisconnectStrava: Sendable {
     }
 
     /// A failed revoke doesn't stop the local deletion: the user's request is honored on the
-    /// device either way. A cancelled one deletes nothing.
+    /// device either way. A cancelled revoke deletes nothing; a cancelled token deletion comes
+    /// after the cache is deleted, so `.source(.cancelled)` doesn't mean nothing was deleted.
     package func run() async throws(DisconnectError) -> DisconnectOutcome {
         var outcome = DisconnectOutcome.revoked
         do {
