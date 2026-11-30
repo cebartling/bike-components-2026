@@ -96,7 +96,7 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **Rate limits:**
   - On `rateLimited(resetsAt:)` with a reset at most 15 minutes away, the model waits with the injected `sleep` (ADR-0011), in `.waiting(until:)`, then resumes. The wait is cancellable, and cancelled when the app leaves the foreground.
   - A later reset (the daily limit) pauses the sync with its progress saved, in `.paused(_, resumesAfter:)`, and shows when it can resume. The first trigger after the reset resumes it, even when the last completed sync is less than 24 hours old.
-  - No pacing ahead of the limit: a sync of a few dozen requests stays far below 100 per 15 minutes. Revisit with real usage (ADR-0024).
+  - No pacing ahead of the limit. A `429` already sends a sync into the wait above, so a hit limit costs time, not data. The limit is shared by every user, though: a handful of first backfills at once will hit it. Revisit pacing when Strava raises the limits (ADR-0022), or when usage shows repeated waits (ADR-0024).
 - **Refused tokens:** an `authorizationRejected` deletes this device's cache and shows the reconnect prompt (ADR-0024).
 
 ### Connecting and disconnecting
@@ -187,7 +187,7 @@ Rate limits:
 
 - **Wait out a reset within 15 minutes; pause for a daily one (chosen).** A first backfill that hits the 15-minute limit finishes on its own.
 - **Always stop and report.** Simpler, but the user would retry by hand every 15 minutes.
-- **Pace requests ahead of the limit.** Unneeded at a few dozen requests a sync.
+- **Pace requests ahead of the limit.** The limit is shared by every user, so one device can't pace for all of them. The wait already absorbs a hit limit.
 
 `start_date_local`:
 
