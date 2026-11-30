@@ -14,7 +14,7 @@ private func decision(
     status: ConnectionStatus = .connected,
     lastCompletedSync: Date? = nil,
     inProgressStartedAt: Date? = nil,
-    pausedUntil: Date? = nil,
+    pause: SyncPause? = nil,
 ) -> SyncDecision {
     SyncPolicy.decide(
         trigger: trigger,
@@ -23,7 +23,7 @@ private func decision(
             lastCompletedSync: lastCompletedSync,
             inProgress: inProgressStartedAt.map { SyncState.InProgress(startedAt: $0, resumeBefore: nil) },
         ),
-        pausedUntil: pausedUntil,
+        pause: pause,
         now: now,
     )
 }
@@ -65,14 +65,16 @@ struct `Sync triggers` {
 
     @Test func `sync now shows a known reset that is still ahead, without a request`() {
         let reset = now.addingTimeInterval(3 * hour)
+        let paused = SyncPause(resumesAfter: reset)
 
-        #expect(decision(.syncNow, inProgressStartedAt: ago(hour), pausedUntil: reset) == .showReset(reset))
+        #expect(decision(.syncNow, inProgressStartedAt: ago(hour), pause: paused) == .showReset(reset))
     }
 
     @Test func `becoming active does nothing while a known reset is ahead`() {
         let reset = now.addingTimeInterval(3 * hour)
+        let paused = SyncPause(resumesAfter: reset)
 
-        #expect(decision(.becameActive, lastCompletedSync: ago(30 * hour), pausedUntil: reset) == .none)
+        #expect(decision(.becameActive, lastCompletedSync: ago(30 * hour), pause: paused) == .none)
     }
 
     @Test func `a reset that has passed no longer blocks a sync`() {
@@ -80,12 +82,36 @@ struct `Sync triggers` {
             .becameActive,
             lastCompletedSync: ago(60),
             inProgressStartedAt: ago(hour),
-            pausedUntil: now,
+            pause: SyncPause(resumesAfter: now),
         )
-        let started = decision(.becameActive, lastCompletedSync: ago(30 * hour), pausedUntil: ago(60))
+        let passed = SyncPause(resumesAfter: ago(60))
+        let started = decision(.becameActive, lastCompletedSync: ago(30 * hour), pause: passed)
 
         #expect(resumed == .resume)
         #expect(started == .sync)
+    }
+
+    @Test func `a paused sync that saved nothing starts again once its reset has passed, after a recent sync`() {
+        // A Sync now hit the daily limit before its first save, so there is no inProgress.
+        let paused = SyncPause(resumesAfter: ago(60))
+
+        #expect(decision(.becameActive, lastCompletedSync: ago(2 * hour), pause: paused) == .sync)
+    }
+
+    @Test func `a pause with no reset carries on when the app becomes active`() {
+        // Offline or unavailable: nothing to wait for.
+        let paused = SyncPause(resumesAfter: nil)
+
+        let started = decision(.becameActive, lastCompletedSync: ago(2 * hour), pause: paused)
+        let resumed = decision(
+            .becameActive,
+            lastCompletedSync: ago(2 * hour),
+            inProgressStartedAt: ago(hour),
+            pause: paused,
+        )
+
+        #expect(started == .sync)
+        #expect(resumed == .resume)
     }
 }
 

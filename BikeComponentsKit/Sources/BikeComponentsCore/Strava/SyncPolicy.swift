@@ -19,6 +19,17 @@ package enum SyncDecision: Sendable, Equatable {
     case showReset(Date)
 }
 
+/// A sync that stopped with `.paused` and hasn't carried on yet. It may have saved nothing,
+/// so the cache has no `inProgress` for it.
+package struct SyncPause: Sendable, Equatable {
+    /// When a daily rate limit resets; `nil` for a pause with nothing to wait for (offline, unavailable).
+    package let resumesAfter: Date?
+
+    package init(resumesAfter: Date?) {
+        self.resumesAfter = resumesAfter
+    }
+}
+
 /// What a sync does after Strava answers `429`.
 package enum RateLimitDecision: Sendable, Equatable {
     /// Wait until `until`, then carry on.
@@ -42,21 +53,25 @@ package enum SyncPolicy {
         now.timeIntervalSince(inProgress.startedAt) < resumeWindow
     }
 
-    /// What to do when `trigger` fires. Only a connected device syncs. `pausedUntil` is the
-    /// reset time of a sync paused by a daily limit.
+    /// What to do when `trigger` fires. Only a connected device syncs. `pause` is a sync that
+    /// stopped with `.paused`: while its reset is ahead nothing is requested, and once it has
+    /// passed (or there is none) the sync carries on, whatever the 24-hour rule says.
     package static func decide(
         trigger: SyncTrigger,
         status: ConnectionStatus,
         state: SyncState,
-        pausedUntil: Date?,
+        pause: SyncPause?,
         now: Date,
     ) -> SyncDecision {
         guard status == .connected else { return .none }
-        if let pausedUntil, pausedUntil > now {
-            return trigger == .syncNow ? .showReset(pausedUntil) : .none
+        if let reset = pause?.resumesAfter, reset > now {
+            return trigger == .syncNow ? .showReset(reset) : .none
         }
         if let inProgress = state.inProgress, canResume(inProgress, now: now) {
             return .resume
+        }
+        if pause != nil {
+            return .sync
         }
         switch trigger {
         case .syncNow:
