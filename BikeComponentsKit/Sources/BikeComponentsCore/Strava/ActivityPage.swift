@@ -41,8 +41,11 @@ package struct ActivityPage: Sendable, Equatable {
     /// that all starts in one second wouldn't move the cursor, so the next page would hold only
     /// that second, end the sync, and leave older activities unfetched. At 200 a page it can't
     /// happen in practice, so it isn't handled.
+    ///
+    /// It is whole epoch seconds, as Strava's `before` is, so the bound the page is checked
+    /// against is the one Strava applies.
     package var nextBefore: Date? {
-        oldestStart?.addingTimeInterval(1)
+        oldestStart.map { Date(timeIntervalSince1970: $0.timeIntervalSince1970.rounded(.down) + 1) }
     }
 
     /// Whether this page ends the sync: it is empty, or it holds only the second before its

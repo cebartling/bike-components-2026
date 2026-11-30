@@ -19,6 +19,16 @@ struct `Activity pages` {
         #expect(page.nextBefore == at(70).addingTimeInterval(1))
     }
 
+    @Test func `the next cursor is whole seconds, even after a fractional start`() throws {
+        // Strava's `before` is whole epoch seconds.
+        let page = try ActivityPage(
+            activities: [.fixture(start: Date(timeIntervalSince1970: 1_700_000_000.6))],
+            before: nil,
+        )
+
+        #expect(page.nextBefore == Date(timeIntervalSince1970: 1_700_000_001))
+    }
+
     @Test func `an empty page has no next cursor`() throws {
         let page = try ActivityPage(activities: [], before: nil)
 
