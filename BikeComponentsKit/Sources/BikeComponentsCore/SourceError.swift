@@ -1,7 +1,7 @@
 import Foundation
 
 /// Why a call to a Strava port failed (ADR-0011).
-package enum SourceError: Error, Sendable, Equatable {
+public enum SourceError: Error, Sendable, Equatable {
     /// This device holds no Strava tokens.
     case notConnected
     /// Strava refused the stored tokens (a refused refresh, or a `401` after a refresh and retry);
