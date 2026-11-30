@@ -66,6 +66,11 @@ actor TokenStore {
     /// progress, even when Strava refused the tokens (ADR-0025).
     func refreshTokenForRevoke() async throws(SourceError) -> String {
         await refreshFinished()
+        if Task.isCancelled {
+            let template = BrokerEndpoint.revoke(token: "").template
+            Logger.strava.info("\(template, privacy: .public): cancelled before reading the tokens")
+            throw .cancelled
+        }
         return try storedTokens().refreshToken
     }
 
