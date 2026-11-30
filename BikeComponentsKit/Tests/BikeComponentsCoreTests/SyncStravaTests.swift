@@ -179,6 +179,20 @@ struct `Strava sync` {
         #expect(cache.snapshot.state == SyncState(lastCompletedSync: startedAt, inProgress: nil))
     }
 
+    @Test func `a sync interrupted before its first page resumes from the newest ride, not the bikes`() async throws {
+        let startedAt = ago(hour)
+        var interrupted = StravaSnapshot.empty
+        interrupted.saveBikes([.fixture(gearID: "b1")], seenBy: startedAt)
+        let bikes = FakeBikeSource(bikes: [.fixture(gearID: "b1")])
+        let rides = rideSource(rides(2))
+
+        let outcome = try await run(bikes: bikes, rides: rides, cache: cache(interrupted))
+
+        #expect(outcome == .completed(startedAt: startedAt))
+        #expect(bikes.callCount == 0)
+        #expect(rides.requests.first?.before == nil)
+    }
+
     @Test func `an interrupted sync 24 hours old starts again`() async throws {
         var interrupted = StravaSnapshot.empty
         interrupted.saveRides(rides(2), seenBy: ago(24 * hour), resumeBefore: start(2).addingTimeInterval(1))
