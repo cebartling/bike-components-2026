@@ -48,6 +48,13 @@ package enum SyncPolicy {
     private static let resumeWindow: TimeInterval = 24 * 3600
     /// ADR-0025: a reset up to 15 minutes ahead is waited out; a later one (the daily limit) pauses.
     private static let longestWait: TimeInterval = 15 * 60
+    /// ADR-0024: Strava data no sync has seen for 7 days is deleted.
+    private static let keepFor: TimeInterval = 7 * 24 * 3600
+
+    /// The cutoff for `StravaCache.purge(olderThan:)`.
+    package static func purgeCutoff(now: Date) -> Date {
+        now.addingTimeInterval(-keepFor)
+    }
 
     /// Whether an interrupted sync is still young enough to resume. An older one starts again.
     package static func canResume(_ inProgress: SyncState.InProgress, now: Date) -> Bool {
