@@ -36,10 +36,13 @@ private func cache(
     FakeStravaCache(snapshot: snapshot, failures: failures)
 }
 
-private let someBikes = FakeBikeSource(bikes: [.fixture(gearID: "b1")])
+/// A new fake per call: tests share no mutable state (ADR-0012).
+private func someBikes() -> FakeBikeSource {
+    FakeBikeSource(bikes: [.fixture(gearID: "b1")])
+}
 
 private func run(
-    bikes: FakeBikeSource = someBikes,
+    bikes: FakeBikeSource = someBikes(),
     rides: FakeRideSource,
     cache: FakeStravaCache,
 ) async throws(SyncError) -> SyncOutcome {
@@ -248,7 +251,7 @@ struct `Strava sync` {
     @Test func `cancelling stops the sync between pages with the page saved`() async {
         let rides = rideSource(rides(3), pageSizeCap: 1, interruptions: [1: .cancelCaller])
         let cache = cache()
-        let sync = SyncStrava(bikes: someBikes, rides: rides, cache: cache)
+        let sync = SyncStrava(bikes: someBikes(), rides: rides, cache: cache)
 
         // Its own task, so only the sync is cancelled. The closure doesn't throw (ADR-0011).
         let result = await Task { () -> Result<SyncOutcome, SyncError> in
@@ -285,7 +288,7 @@ struct `Strava sync` {
     @Test func `progress reports the distinct rides saved after each page`() async throws {
         // Pages [1, 2], [2, 3] and the ending [3]: each re-fetches the previous page's last second.
         let recorder = ProgressRecorder()
-        let sync = SyncStrava(bikes: someBikes, rides: rideSource(rides(3), pageSizeCap: 2), cache: cache())
+        let sync = SyncStrava(bikes: someBikes(), rides: rideSource(rides(3), pageSizeCap: 2), cache: cache())
 
         _ = try await sync.run(now: now, progress: { await recorder.record($0) })
 
