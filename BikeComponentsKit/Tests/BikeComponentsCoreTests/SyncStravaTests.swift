@@ -127,11 +127,14 @@ struct `Strava sync` {
     }
 
     @Test func `data no sync has seen for 7 days is purged first, even when the sync pauses`() async throws {
+        // "stale" was last seen by a sync that completed 8 days ago; "recent" by one 2 days ago
+        // that never completed, so neither is removed before the run.
         var earlier = StravaSnapshot.empty
         earlier.saveRides([.fixture(id: "stale")], seenBy: ago(8 * day), resumeBefore: ago(8 * day))
+        earlier.completeSync(startedAt: ago(8 * day))
         earlier.saveRides([.fixture(id: "recent")], seenBy: ago(2 * day), resumeBefore: ago(2 * day))
-        earlier.completeSync(startedAt: ago(2 * day))
         let cache = cache(earlier)
+        try #require(cache.snapshot.rides.keys.sorted() == ["recent", "stale"])
 
         let outcome = try await run(bikes: FakeBikeSource(failingWith: .offline), rides: rideSource([]), cache: cache)
 
