@@ -96,6 +96,20 @@ struct `Strava sync` {
         #expect(cache.snapshot.rides.keys.sorted() == ["1", "2", "3", "4", "5"])
     }
 
+    @Test func `the oldest rides are saved when a page boundary splits their second`() async throws {
+        // The second page holds only the last second of the first, so it ends the sync, and "b" is new on it.
+        let activities: [StravaActivity] = [
+            .fixture(id: "1", start: start(1)),
+            .fixture(id: "a", start: start(2)),
+            .fixture(id: "b", start: start(2)),
+        ]
+        let cache = cache()
+
+        _ = try await run(rides: rideSource(activities, pageSizeCap: 2), cache: cache)
+
+        #expect(cache.snapshot.rides.keys.sorted() == ["1", "a", "b"])
+    }
+
     @Test func `only cycling activities are kept, and the others still move the cursor`() async throws {
         let activities: [StravaActivity] = [
             .fixture(id: "1", sportType: "Ride", start: start(1)),
@@ -269,12 +283,12 @@ struct `Strava sync` {
     }
 
     @Test func `progress reports the distinct rides saved after each page`() async throws {
-        // A page re-fetches the previous page's last second, so ride 2 arrives twice.
+        // Pages [1, 2], [2, 3] and the ending [3]: each re-fetches the previous page's last second.
         let recorder = ProgressRecorder()
         let sync = SyncStrava(bikes: someBikes, rides: rideSource(rides(3), pageSizeCap: 2), cache: cache())
 
         _ = try await sync.run(now: now, progress: { await recorder.record($0) })
 
-        #expect(await recorder.counts == [2, 3])
+        #expect(await recorder.counts == [2, 3, 3])
     }
 }

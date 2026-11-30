@@ -86,13 +86,18 @@ package struct SyncStrava: Sendable {
                 try await rides.activities(before: before, pageSize: Self.pageSize)
             }
             let page = try source { () throws(SourceError) in try ActivityPage(activities: activities, before: before) }
-            guard !page.endsSync, let nextBefore = page.nextBefore else { break }
+            guard let nextBefore = page.nextBefore else { break }
 
+            // The page that ends the sync is saved too: it repeats the previous page's last
+            // second, which may hold rides the previous page was cut off before.
             try await repository { () async throws(RepositoryError) in
                 try await cache.saveRides(page.rides, seenBy: startedAt, resumeBefore: nextBefore)
             }
             savedRideIDs.formUnion(page.rides.map(\.id))
             await progress(savedRideIDs.count)
+            if page.endsSync {
+                break
+            }
             before = nextBefore
             if Task.isCancelled {
                 throw .cancelled
