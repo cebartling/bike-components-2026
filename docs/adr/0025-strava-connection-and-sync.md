@@ -113,14 +113,25 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **The token actor** (`TokenStore`) owns the item through an internal `TokenKeychain` protocol (Security calls in the real one; an in-memory fake in the adapter's tests, ADR-0012). It follows ADR-0011:
   - It refreshes when the token expires within an hour, through the broker's `/refresh`, in a stored task its callers' cancellation doesn't reach. It saves the rotated tokens before any caller gets them.
   - `tokenAfterUnauthorized(_:)` refreshes only if the failed token is still the stored one.
-- **A refused refresh** (the broker passing a `4xx` other than `429`, or a `401` after refresh and retry) sets `rejected` in the item and throws `authorizationRejected`. `status()` then answers `.needsReconnect`. The tokens stay, so a disconnect can still try to revoke them. A new connection replaces the item. Other failures leave the item as it was (ADR-0011).
+- **A refused refresh** (the broker's `provider_rejected` with a `4xx` other than `429` from `/refresh`, or Strava's API answering `401` after a refresh and retry) sets `rejected` in the item and throws `authorizationRejected`. `status()` then answers `.needsReconnect`. The tokens stay, so a disconnect can still try to revoke them. A new connection replaces the item. Other failures leave the item as it was (ADR-0011).
 - **Reading the tokens:** no item is `notConnected`. A `rejected` item is `authorizationRejected` without a request.
 
 ### Requests and mapping
 
 - **Hosts:** API requests go to `https://www.strava.com/api/v3` with the bearer token. Token requests go to `https://<TOKEN_BROKER_HOST>/v1/bike-components/…`. Both go through one `HTTPTransport` and one client (ADR-0011).
 - **Endpoint templates** for logs and `detail` (ADR-0016): `GET /athlete`, `GET /gear/{id}`, `GET /athlete/activities`, `POST /v1/bike-components/token`, `POST /v1/bike-components/refresh` and `POST /v1/bike-components/revoke`. Queries are never logged.
-- **The broker's own answers** map like Strava's (ADR-0011): its `429 rate_limited` is `rateLimited(resetsAt:)`, a minute later (its `Retry-After`). `502` is `unavailable`, retried only for `GET`s, so never for the broker's `POST`s. `500 app_not_configured`, `404`, `405` and `413` are `unavailable(detail:)` naming the status.
+- **The broker's answers map by their `error` code, then their status** (the broker's ADR-0002). The broker's own `4xx` share statuses with Strava's passed-through refusals, so the status alone can't tell them apart, and only Strava's refusals may reject tokens. Each row has a test:
+
+  | Broker answer | Case |
+  | --- | --- |
+  | `provider_rejected` with `429` | `rateLimited(resetsAt:)` at the next quarter hour (no usage headers reach the app: ADR-0011's rule without them) |
+  | `provider_rejected` with another `4xx`, from `/refresh` | `authorizationRejected`, which sets `rejected` (below) |
+  | `provider_rejected` with another `4xx`, from `/token` | `authorizationRejected`, with nothing saved (Strava refused the code) |
+  | `rate_limited` (`429`) | `rateLimited(resetsAt:)` at `now` plus its `Retry-After` |
+  | `provider_unavailable` (`502`) | `unavailable(detail:)`, never retried (the broker's routes are `POST`s) |
+  | `bad_request`, `not_found`, `method_not_allowed`, `payload_too_large`, `app_not_configured`, or a body with no known `error` | `unavailable(detail:)` naming the status and the code. Never sets `rejected`, so a broker misdeploy or a client bug can't mark every device's tokens refused. |
+
+  Revoke's answers are under "Connecting and disconnecting".
 - **Dates:** `start_date` decodes as `Date` (`.iso8601`). `start_date_local` isn't decoded at all. `timezone` is read for the IANA identifier after its closing parenthesis, kept only if `TimeZone(identifier:)` accepts it. A ride's start is shown in its own time zone, falling back to the environment's.
 - **Distances and durations:** meters to `Measurement<UnitLength>` (`.meters`), seconds to `Duration.seconds` (ADR-0018).
 - **DTOs** follow ADR-0011: explicit `CodingKeys`, optional only where Strava omits or nulls a field. `gear_id`, `timezone`, `brand_name`, `model_name`, `frame_type` and `description` are optional. So is `sport_type`, so a missing one skips the activity instead of failing its page.
