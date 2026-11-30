@@ -6,14 +6,19 @@ import Testing
 private let now = Date(timeIntervalSince1970: 1_777_723_650) // 2026-05-02T12:07:30Z
 private let athleteKey = "GET /api/v3/athlete"
 
-private func client(_ transport: FakeHTTPTransport, sleep: RecordingSleep) -> StravaClient {
-    StravaClient(transport: transport, now: { now }, sleep: { try await sleep.sleep($0) })
+private func client(_ transport: FakeHTTPTransport, sleep: RecordingSleep) throws -> StravaClient {
+    try StravaClient(
+        transport: transport,
+        configuration: StravaConfiguration(brokerHost: "broker.invalid"),
+        now: { now },
+        sleep: { try await sleep.sleep($0) },
+    )
 }
 
 private func athlete(
     _ transport: FakeHTTPTransport,
     sleep: RecordingSleep = RecordingSleep(cancels: false),
-) async throws(SourceError) -> AthleteResponse {
+) async throws -> AthleteResponse {
     try await client(transport, sleep: sleep).get(AthleteResponse.self, from: .athlete, token: "token-1")
 }
 
@@ -21,10 +26,15 @@ private func athlete(
 private func athleteInTask(
     _ transport: FakeHTTPTransport,
     sleep: RecordingSleep = RecordingSleep(cancels: false),
-) async -> Result<AthleteResponse, SourceError> {
-    await Task { () async -> Result<AthleteResponse, SourceError> in
+    cancelledFirst: Bool = false,
+) async throws -> Result<AthleteResponse, SourceError> {
+    let client = try client(transport, sleep: sleep)
+    return await Task { () async -> Result<AthleteResponse, SourceError> in
+        if cancelledFirst {
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
         do throws(SourceError) {
-            return try await .success(athlete(transport, sleep: sleep))
+            return try await .success(client.get(AthleteResponse.self, from: .athlete, token: "token-1"))
         } catch {
             return .failure(error)
         }
@@ -73,9 +83,9 @@ struct `Strava client` {
     }
 
     @Test(arguments: ["", "../athlete", "b1/2", "b1?x=1", "b 1", "bé1"])
-    func `a gear ID that isn't letters and digits builds no request`(id: String) async {
+    func `a gear ID that isn't letters and digits builds no request`(id: String) async throws {
         let transport = FakeHTTPTransport(answers: [:])
-        let client = client(transport, sleep: RecordingSleep(cancels: false))
+        let client = try client(transport, sleep: RecordingSleep(cancels: false))
 
         #expect(StravaEndpoint.gear(id: id).url == nil)
         await #expect(throws: SourceError.unavailable(detail: "GET /gear/{id}: invalid URL")) {
@@ -96,9 +106,9 @@ struct `Strava client` {
         endpoint: StravaEndpoint,
         key: String,
         detail: String,
-    ) async {
+    ) async throws {
         let transport = FakeHTTPTransport(answers: [key: [.response(status: 404)]])
-        let client = client(transport, sleep: RecordingSleep(cancels: false))
+        let client = try client(transport, sleep: RecordingSleep(cancels: false))
 
         await #expect(throws: SourceError.unavailable(detail: detail)) {
             try await client.get(AthleteResponse.self, from: endpoint, token: "token-1")
@@ -113,7 +123,10 @@ struct `Strava client` {
         (501, .unavailable(detail: "GET /athlete: HTTP 501")),
         (429, .rateLimited(resetsAt: Date(timeIntervalSince1970: 1_777_724_100))),
     ])
-    func `a status that isn't retried maps to its case after one request`(status: Int, error: SourceError) async {
+    func `a status that isn't retried maps to its case after one request`(
+        status: Int,
+        error: SourceError,
+    ) async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: status)]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -126,7 +139,7 @@ struct `Strava client` {
     }
 
     @Test(arguments: [500, 502, 503, 504])
-    func `a server error is retried twice, after 1 and 2 seconds, then reported`(status: Int) async {
+    func `a server error is retried twice, after 1 and 2 seconds, then reported`(status: Int) async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: status)]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -149,7 +162,7 @@ struct `Strava client` {
         #expect(sleep.durations == [.seconds(1)])
     }
 
-    @Test func `a transient network error is retried twice, then reported by code name and number`() async {
+    @Test func `a transient network error is retried twice, then reported by code name and number`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.timedOut))]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -162,7 +175,7 @@ struct `Strava client` {
     }
 
     @Test(arguments: [URLError.Code.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff])
-    func `being offline is reported at once`(code: URLError.Code) async {
+    func `being offline is reported at once`(code: URLError.Code) async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(code))]])
 
         await #expect(throws: SourceError.offline) {
@@ -172,7 +185,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a cancelled URL error while the task isn't cancelled is unavailable and not retried`() async {
+    @Test func `a cancelled URL error while the task isn't cancelled is unavailable and not retried`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.cancelled))]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: URLError cancelled (-999)")) {
@@ -182,7 +195,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a body that doesn't decode names the endpoint and is not retried`() async {
+    @Test func `a body that doesn't decode names the endpoint and is not retried`() async throws {
         let noBikes = Data(#"{"id": 1}"#.utf8)
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: 200, body: noBikes)]])
 
@@ -193,27 +206,27 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a request cancelled in flight is cancelled, not a network error`() async {
+    @Test func `a request cancelled in flight is cancelled, not a network error`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.cancellingCaller(.failure(URLError(.cancelled)))]])
 
-        let result = await athleteInTask(transport)
+        let result = try await athleteInTask(transport)
 
         #expect(throws: SourceError.cancelled) { try result.get() }
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a task cancelled before a retry neither waits nor sends a further request`() async {
+    @Test func `a task cancelled before a retry neither waits nor sends a further request`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.cancellingCaller(.response(status: 503))]])
         let sleep = RecordingSleep(cancels: false)
 
-        let result = await athleteInTask(transport, sleep: sleep)
+        let result = try await athleteInTask(transport, sleep: sleep)
 
         #expect(throws: SourceError.cancelled) { try result.get() }
         #expect(transport.requests.count == 1)
         #expect(sleep.durations.isEmpty)
     }
 
-    @Test func `a retry wait that is cancelled is cancelled`() async {
+    @Test func `a retry wait that is cancelled is cancelled`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: 503)]])
         let sleep = RecordingSleep(cancels: true)
 
@@ -225,7 +238,7 @@ struct `Strava client` {
         #expect(sleep.durations == [.seconds(1)])
     }
 
-    @Test func `an error that isn't a URL error is unavailable, named by its type, and not retried`() async {
+    @Test func `an error that isn't a URL error is unavailable, named by its type, and not retried`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(TransportBug())]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: TransportBug")) {
@@ -235,7 +248,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a URL error code without a name is reported by its number after its retries`() async {
+    @Test func `a URL error code without a name is reported by its number after its retries`() async throws {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.badURL))]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: URLError code (-1000)")) {
@@ -248,14 +261,7 @@ struct `Strava client` {
     @Test func `a task cancelled before the first attempt sends nothing`() async throws {
         let transport = try FakeHTTPTransport(answers: [athleteKey: [athleteBody()]])
 
-        let result = await Task { () async -> Result<AthleteResponse, SourceError> in
-            withUnsafeCurrentTask { $0?.cancel() }
-            do throws(SourceError) {
-                return try await .success(athlete(transport))
-            } catch {
-                return .failure(error)
-            }
-        }.value
+        let result = try await athleteInTask(transport, cancelledFirst: true)
 
         #expect(throws: SourceError.cancelled) { try result.get() }
         #expect(transport.requests.isEmpty)
