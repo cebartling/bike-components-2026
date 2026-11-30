@@ -3,7 +3,7 @@ import Foundation
 /// One activity Strava returned, of any sport type (ADR-0025).
 ///
 /// `RideSource` hands these over unfiltered; `isRide` decides which ones the app keeps.
-package struct StravaActivity: Sendable, Equatable {
+public struct StravaActivity: Sendable, Equatable {
     /// Strava's activity ID, kept as an opaque string like gear IDs.
     package let id: String
     package let name: String
