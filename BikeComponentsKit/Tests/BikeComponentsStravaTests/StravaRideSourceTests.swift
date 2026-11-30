@@ -3,7 +3,8 @@ import BikeComponentsCore
 import Foundation
 import Testing
 
-private let before = Date(timeIntervalSince1970: 1_777_723_650) // 2026-05-02T12:07:30Z
+/// One second after the newest start in `activities.json`, as Core's cursor would be.
+private let before = Date(timeIntervalSince1970: 1_777_724_110) // 2026-05-02T12:15:10Z
 
 /// Reads one page with stored tokens.
 private func activities(
@@ -26,7 +27,7 @@ private func activities(
 struct `Strava ride source` {
     @Test func `a page is requested before its cursor, and every activity on it is mapped`() async throws {
         let transport = try FakeHTTPTransport(answers: [
-            "GET /api/v3/athlete/activities?before=1777723650&per_page=200": [
+            "GET /api/v3/athlete/activities?before=1777724110&per_page=200": [
                 .response(status: 200, body: Fixture.data("activities")),
             ],
         ])
