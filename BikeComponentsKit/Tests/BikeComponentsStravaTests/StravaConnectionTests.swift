@@ -174,6 +174,24 @@ struct `Strava connection` {
         #expect(await accessToken(tokens) == .success("access-1"))
     }
 
+    @Test func `a failed delete keeps unsaved rotated tokens, so a retried disconnect revokes them`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens(expiresIn: 60))
+        keychain.failWrites(with: KeychainError(operation: .update, status: errSecInteractionNotAllowed))
+        keychain.failDeletes(with: deleteFailure)
+        let transport = FakeHTTPTransport(answers: [
+            refreshKey: [TokenFixtures.refreshedAnswer],
+            revokeKey: [revoked],
+        ])
+        let (connection, tokens) = try connection(keychain, transport)
+        _ = try await tokens.accessToken()
+
+        let result = await failure { () async throws(SourceError) in try await connection.deleteTokens() }
+        try await connection.revoke()
+
+        #expect(result == .unavailable(detail: "Keychain delete: errSecInteractionNotAllowed (-25308)"))
+        #expect(try revokeBodies(transport) == [["token": "refresh-2"]])
+    }
+
     @Test func `a cancelled delete is cancelled and keeps the tokens`() async throws {
         let keychain = try TokenFixtures.keychain(TokenFixtures.tokens())
         let (connection, _) = try connection(keychain, FakeHTTPTransport(answers: [:]))
