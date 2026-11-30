@@ -19,7 +19,10 @@ let package = Package(
     platforms: [.iOS("27.2")],
     products: [
         // ADR-0004: the one product the app links; it lists every library target.
-        .library(name: "BikeComponentsKit", targets: ["BikeComponentsCore", "BikeComponentsUI"]),
+        .library(
+            name: "BikeComponentsKit",
+            targets: ["BikeComponentsCore", "BikeComponentsUI", "BikeComponentsStrava"],
+        ),
     ],
     targets: [
         .target(name: "BikeComponentsCore", swiftSettings: swiftSettings),
@@ -27,6 +30,12 @@ let package = Package(
             name: "BikeComponentsUI",
             dependencies: ["BikeComponentsCore"],
             swiftSettings: mainActorSwiftSettings,
+        ),
+        // ADR-0025: the Strava adapter. Only the app target depends on it (ADR-0003).
+        .target(
+            name: "BikeComponentsStrava",
+            dependencies: ["BikeComponentsCore"],
+            swiftSettings: swiftSettings,
         ),
         // ADR-0012: shared fakes and builders for test targets. Not in the product.
         .target(
@@ -37,6 +46,13 @@ let package = Package(
         .testTarget(
             name: "BikeComponentsCoreTests",
             dependencies: ["BikeComponentsCore", "BikeComponentsTestSupport"],
+            swiftSettings: swiftSettings,
+        ),
+        .testTarget(
+            name: "BikeComponentsStravaTests",
+            dependencies: ["BikeComponentsCore", "BikeComponentsStrava"],
+            // ADR-0011: fixture JSON built from Strava's documented samples, read through Bundle.module.
+            resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings,
         ),
         .testTarget(

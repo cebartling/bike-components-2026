@@ -1,0 +1,42 @@
+{
+  "id": 9876543,
+  "username": "invented_rider",
+  "resource_state": 3,
+  "firstname": "Invented",
+  "lastname": "Rider",
+  "city": "Testville",
+  "state": "Nowhere",
+  "country": "Atlantis",
+  "sex": "F",
+  "premium": true,
+  "created_at": "2020-01-02T03:04:05Z",
+  "updated_at": "2026-01-02T03:04:05Z",
+  "bikes": [
+    {
+      "id": "b11111111",
+      "primary": true,
+      "name": "Gravel Machine",
+      "resource_state": 2,
+      "distance": 12345.6
+    },
+    {
+      "id": "b22222222",
+      "primary": false,
+      "name": "Old Commuter",
+      "resource_state": 2,
+      "distance": 0
+    }
+  ],
+  "shoes": [
+    {
+      "id": "g33333333",
+      "primary": true,
+      "name": "Trail Shoes",
+      "resource_state": 2,
+      "distance": 4321
+    }
+  ],
+  "clubs": [],
+  "ftp": null,
+  "weight": 0
+}
