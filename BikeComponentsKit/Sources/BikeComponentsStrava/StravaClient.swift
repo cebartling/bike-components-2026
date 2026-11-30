@@ -140,6 +140,11 @@ struct StravaClient: Sendable {
             return .failure(failure(.rateLimited(resetsAt: resetsAt), endpoint, attempt, cause: cause))
         }
         if Self.retriedStatuses.contains(status), attempt <= Self.retryWaits.count {
+            // A thrown error checks cancellation first; an answer that arrived anyway does here,
+            // so a cancelled task neither waits nor logs a retry.
+            if Task.isCancelled {
+                return .failure(failure(.cancelled, endpoint, attempt, cause: "before the retry wait"))
+            }
             return .retry
         }
         return .failure(unavailable(endpoint, attempt, cause: cause))

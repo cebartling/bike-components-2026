@@ -190,13 +190,15 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a task cancelled before a retry sends no further request`() async {
+    @Test func `a task cancelled before a retry neither waits nor sends a further request`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.cancellingCaller(.response(status: 503))]])
+        let sleep = RecordingSleep(cancels: false)
 
-        let result = await athleteInTask(transport)
+        let result = await athleteInTask(transport, sleep: sleep)
 
         #expect(throws: SourceError.cancelled) { try result.get() }
         #expect(transport.requests.count == 1)
+        #expect(sleep.durations.isEmpty)
     }
 
     @Test func `a retry wait that is cancelled is cancelled`() async {
