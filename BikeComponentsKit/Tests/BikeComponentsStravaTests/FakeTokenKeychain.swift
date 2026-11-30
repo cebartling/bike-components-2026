@@ -2,12 +2,13 @@
 import Foundation
 import Synchronization
 
-/// An in-memory `TokenKeychain` that can be told to fail its reads or writes (ADR-0012).
+/// An in-memory `TokenKeychain` that can be told to fail its reads, writes or deletes (ADR-0012).
 final class FakeTokenKeychain: TokenKeychain {
     private struct State {
         var data: Data?
         var readError: KeychainError?
         var writeError: KeychainError?
+        var deleteError: KeychainError?
         var writes = 0
     }
 
@@ -37,6 +38,11 @@ final class FakeTokenKeychain: TokenKeychain {
         state.withLock { $0.writeError = error }
     }
 
+    /// Makes every later delete throw `error`, or stops failing deletes when `nil`.
+    func failDeletes(with error: KeychainError?) {
+        state.withLock { $0.deleteError = error }
+    }
+
     func read() throws(KeychainError) -> Data? {
         let (data, error) = state.withLock { ($0.data, $0.readError) }
         if let error {
@@ -52,6 +58,18 @@ final class FakeTokenKeychain: TokenKeychain {
                 state.data = data
             }
             return state.writeError
+        }
+        if let error {
+            throw error
+        }
+    }
+
+    func delete() throws(KeychainError) {
+        let error = state.withLock { state -> KeychainError? in
+            if state.deleteError == nil {
+                state.data = nil
+            }
+            return state.deleteError
         }
         if let error {
             throw error

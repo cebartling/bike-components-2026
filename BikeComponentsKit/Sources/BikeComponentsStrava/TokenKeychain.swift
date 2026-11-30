@@ -8,12 +8,14 @@ protocol TokenKeychain: Sendable {
     func read() throws(KeychainError) -> Data?
     /// Updates the item, or adds it when there is none, so the tokens are saved together.
     func write(_ data: Data) throws(KeychainError)
+    /// Deletes the item. Deleting a missing item succeeds.
+    func delete() throws(KeychainError)
 }
 
 /// A Keychain call that failed: the operation and its `OSStatus` (ADR-0025).
 struct KeychainError: Error, Equatable {
     enum Operation: String, Sendable {
-        case read, update, add
+        case read, update, add, delete
     }
 
     let operation: Operation
@@ -80,6 +82,13 @@ struct SystemTokenKeychain: TokenKeychain {
             guard status == errSecSuccess else { throw KeychainError(operation: .add, status: status) }
         default:
             throw KeychainError(operation: .update, status: updated)
+        }
+    }
+
+    func delete() throws(KeychainError) {
+        let status = SecItemDelete(item as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeychainError(operation: .delete, status: status)
         }
     }
 }

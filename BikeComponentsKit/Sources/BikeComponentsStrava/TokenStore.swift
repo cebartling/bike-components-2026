@@ -62,6 +62,44 @@ actor TokenStore {
         save(tokens)
     }
 
+    /// The refresh token to revoke the authorization with: the latest one, after any refresh in
+    /// progress, even when Strava refused the tokens (ADR-0025). A refresh that starts after this
+    /// returns isn't waited for: `StravaConnection.revoke()` relies on no request running beside
+    /// a disconnect.
+    func refreshTokenForRevoke() async throws(SourceError) -> String {
+        await refreshFinished()
+        if Task.isCancelled {
+            let template = BrokerEndpoint.revoke(token: "").template
+            Logger.strava.info("\(template, privacy: .public): cancelled before reading the tokens")
+            throw .cancelled
+        }
+        return try storedTokens().refreshToken
+    }
+
+    /// Deletes the tokens, in memory and in the Keychain. Waits for any refresh in progress
+    /// first, so it can't write them back. Deleting tokens that aren't stored succeeds.
+    func deleteTokens() async throws(SourceError) {
+        await refreshFinished()
+        if Task.isCancelled {
+            Logger.strava.info("Keychain delete: cancelled, the tokens are kept")
+            throw .cancelled
+        }
+        do {
+            try keychain.delete()
+        } catch {
+            Logger.strava.error("\(error.cause, privacy: .public): unavailable")
+            throw .unavailable(detail: error.cause)
+        }
+        unsaved = nil
+        Logger.strava.notice("Strava tokens deleted")
+    }
+
+    private func refreshFinished() async {
+        while let refreshTask {
+            _ = await refreshTask.value
+        }
+    }
+
     private func refresh(_ tokens: StoredTokens) async throws(SourceError) -> StoredTokens {
         let task = Task { await self.performRefresh(tokens) }
         refreshTask = task

@@ -6,6 +6,7 @@ import Foundation
 enum TokenFixtures {
     static let now = Date(timeIntervalSince1970: 1_777_723_650) // 2026-05-02T12:07:30Z
     static let refreshKey = "POST /v1/bike-components/refresh"
+    static let revokeKey = "POST /v1/bike-components/revoke"
     static let scopes = ["read", "profile:read_all", "activity:read_all"]
 
     static func tokens(
