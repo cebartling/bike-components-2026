@@ -36,6 +36,11 @@ package struct ActivityPage: Sendable, Equatable {
     /// The `before` for the next request: one second after the oldest start. A ride saved
     /// during a sync can't shift it (page numbers would), and activities sharing that second
     /// are fetched again, which the upsert by activity ID absorbs.
+    ///
+    /// This relies on fewer than a page's worth of activities sharing one second. A full page
+    /// that all starts in one second wouldn't move the cursor, so the next page would hold only
+    /// that second, end the sync, and leave older activities unfetched. At 200 a page it can't
+    /// happen in practice, so it isn't handled.
     package var nextBefore: Date? {
         oldestStart?.addingTimeInterval(1)
     }
