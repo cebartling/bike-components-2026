@@ -46,7 +46,8 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
 - **`SourceConnection`** (the connection port ADR-0003 asks for), implemented by the Strava adapter:
   - `func authorizationRequest() async -> AuthorizationRequest`: a new request each time, with `url` (the broker's `/v1/bike-components/authorize?state=…`), `callbackHost`, `callbackPath` and `state` (32 random bytes, base64url, made by the adapter).
   - `func connect(callback: URL, request: AuthorizationRequest) async throws(SourceError)`: checks that `state` matches, reads `code` and `scope`, exchanges the code through the broker and saves the tokens.
-  - `func disconnect() async throws(SourceError)`: revokes through the broker (below), then deletes the tokens. It sends the stored refresh token, which stays valid until it is rotated: Strava revokes an access token with its refresh token and the other way round, while a stale access token would get a `200` that deauthorizes nothing. It reads the Keychain item directly, whether or not it is `rejected`.
+  - `func revoke() async throws(SourceError)`: revokes the authorization through the broker, keeping the tokens (disconnect deletes them last, below). It sends the stored refresh token, which stays valid until it is rotated: Strava revokes an access token with its refresh token and the other way round, while a stale access token would get a `200` that deauthorizes nothing. It reads the Keychain item directly, whether or not it is `rejected`.
+  - `func deleteTokens() async throws(SourceError)`: deletes the Keychain item. Deleting a missing item succeeds, so a retried disconnect can run it again.
   - `func status() async -> ConnectionStatus`: `.notConnected`, `.connected` or `.needsReconnect` (the stored tokens were refused).
 - **`BikeSource`:** `func bikes() async throws(SourceError) -> [StravaBike]`. It calls `GET /athlete`, then `GET /gear/{id}` for each bike. `StravaBike` holds `gearID`, `name`, `brand`, `model`, `frameTypeCode` (Strava's integer; #4 decides its words), `description`, `distance` and `isPrimary`.
 - **`RideSource`:** `func activities(before: Date?, pageSize: Int) async throws(SourceError) -> [StravaActivity]`. One page of every sport type, newest first, strictly before `before` (or from the newest when `nil`). `StravaActivity` holds `id` (Strava's integer as an opaque `String`, like gear IDs), `name`, `sportType` (`String?`), `isTrainer`, `gearID`, `start`, `timeZoneIdentifier`, `distance`, `movingTime`, `elapsedTime` and `elevationGain`.
@@ -104,12 +105,13 @@ Every type below is a `Sendable` value type in `BikeComponentsCore`. Distances a
   - A `scope` without `profile:read_all` and `activity:read_all`: a new `SourceError.missingScopes`. Its wording says to connect again and leave both boxes checked. The exchanged tokens are dropped unsaved, not revoked: a revoke invalidates every token the app holds for the athlete (ADR-0023), so it would also disconnect their other devices. The narrower authorization stays in Strava until the user reconnects or removes the app there, which the wording mentions.
   - Strava may skip its prompt on the next connect (`approval_prompt=auto`, already authorized) and grant the same narrower scopes again, so the user can't fix it. Check 6 (below) covers that. If it happens, the broker's `/authorize` gains an optional `prompt=force` query, a backward-compatible `v1` addition, which the app sends after `missingScopes`.
 - **Disconnect** runs as `SyncModel` work, through a `DisconnectStrava` use case:
-  1. `SourceConnection.disconnect()` (revoke, then delete tokens).
+  1. `SourceConnection.revoke()`.
   2. `StravaCache.deleteAll()`.
   3. Clear every bike's gear ID (ADR-0024; the repository method arrives with #4).
-  4. Report that the data was deleted.
+  4. `SourceConnection.deleteTokens()`, last.
+  5. Report that the data was deleted.
 
-  If the revoke fails (`offline`, `unavailable`), the local deletion still happens, the tokens included. The confirmation then says that Strava couldn't be reached and links to Strava's settings to remove the app there. The user's deletion request is honored on the device either way. Strava answers a revoke `200` even for a token it doesn't know, so a successful revoke isn't proof either: every confirmation links to Strava's settings, and check 5 (below) confirms the revoke on a device.
+  Every step can be run again. A failure in steps 2 to 4 (a `RepositoryError` or a Keychain error) stops the disconnect with the tokens still stored, so the app stays connected and Disconnect stays available. The user sees that the deletion didn't finish and can try again. No confirmation is shown until every step has succeeded. If the revoke fails (`offline`, `unavailable`), the local deletion still happens, the tokens included. The confirmation then says that Strava couldn't be reached and links to Strava's settings to remove the app there. The user's deletion request is honored on the device either way. Strava answers a revoke `200` even for a token it doesn't know, so a successful revoke isn't proof either: every confirmation links to Strava's settings, and check 5 (below) confirms the revoke on a device.
 
 ### The token store
 
