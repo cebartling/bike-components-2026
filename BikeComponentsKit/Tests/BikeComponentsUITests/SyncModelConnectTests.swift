@@ -1,0 +1,121 @@
+import BikeComponentsCore
+import BikeComponentsTestSupport
+@testable import BikeComponentsUI
+import Foundation
+import Testing
+
+/// Rides paged two at a time, so a sync takes three requests; `hook` runs on the second.
+private func rides(hookOnSecondRequest hook: @escaping @Sendable () async -> Void) -> FakeRideSource {
+    FakeRideSource(activities: someRides(3), pageSizeCap: 2, interruptions: [2: .run(hook)])
+}
+
+struct `Sync model connecting` {
+    @Test func `a connect saves the tokens, then a sync follows`() async {
+        var fakes = Fakes()
+        fakes.connection = FakeSourceConnection(status: .notConnected, failures: [:])
+        // A recent sync, so becoming active alone wouldn't sync.
+        fakes.cache = cache(lastSynced: hour)
+        let model = fakes.model()
+
+        let outcome = await model.connect(callback: callback, request: FakeSourceConnection.request)
+        // Returns once the sync the connect asked for has run.
+        await model.appBecameActive()
+
+        #expect(outcome == .connected)
+        #expect(fakes.connection.calls == [.connect])
+        #expect(await fakes.connection.status() == .connected)
+        #expect(fakes.bikes.callCount == 1)
+        #expect(model.lastCompletedSync == now)
+    }
+
+    @Test func `a refused connect asks for no sync`() async {
+        var fakes = Fakes()
+        fakes.connection = FakeSourceConnection(status: .notConnected, failures: [.connect: .missingScopes])
+        let model = fakes.model()
+
+        let outcome = await model.connect(callback: callback, request: FakeSourceConnection.request)
+
+        #expect(outcome == .failed(.missingScopes))
+        #expect(fakes.bikes.callCount == 0)
+        #expect(model.activity == .idle)
+    }
+
+    @Test func `connecting again clears the refused tokens' failure`() async {
+        var fakes = Fakes()
+        fakes.rides = FakeRideSource(
+            activities: someRides(3),
+            pageSizeCap: nil,
+            // The syncs after the connect pause, which leaves `failure` as it was.
+            interruptions: [1: .fail(.authorizationRejected), 2: .fail(.offline), 3: .fail(.offline)],
+        )
+        let model = fakes.model()
+        await model.appBecameActive()
+        #expect(model.failure == .source(.authorizationRejected))
+
+        let outcome = await model.connect(callback: callback, request: FakeSourceConnection.request)
+        // Returns once the sync the connect asked for has run (or a resume after it).
+        await model.syncNow()
+
+        #expect(outcome == .connected)
+        #expect(model.failure == nil)
+    }
+
+    @Test func `a connect during a sync runs after it, and asks for another`() async {
+        var fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.rides = rides(hookOnSecondRequest: {
+            guard let model = await box.model else { return }
+            await later.make([.connect], on: model)
+        })
+        let model = fakes.model()
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+        // Returns once the sync the connect asked for has run.
+        await model.appBecameActive()
+
+        #expect(later.connects == [.connected])
+        #expect(fakes.connection.calls == [.connect])
+        #expect(fakes.bikes.callCount == 2)
+    }
+
+    @Test func `a connect asked for during a disconnect is dropped`() async {
+        let fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.connection.whileRevoking {
+            guard let model = await box.model else { return }
+            await later.make([.connect], on: model)
+        }
+        let model = fakes.model()
+        box.model = model
+
+        let result = await model.disconnect()
+        await later.finished()
+
+        #expect(result == .success(.revoked))
+        #expect(later.connects == [.dropped])
+        #expect(fakes.connection.calls == [.revoke, .deleteTokens])
+    }
+
+    @Test func `a disconnect drops a connect waiting behind a sync`() async {
+        var fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.rides = rides(hookOnSecondRequest: {
+            guard let model = await box.model else { return }
+            await later.make([.connect, .disconnect], on: model)
+        })
+        let model = fakes.model()
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+
+        #expect(later.connects == [.dropped])
+        #expect(later.disconnects == [.success(.revoked)])
+        #expect(fakes.connection.calls == [.revoke, .deleteTokens])
+    }
+}

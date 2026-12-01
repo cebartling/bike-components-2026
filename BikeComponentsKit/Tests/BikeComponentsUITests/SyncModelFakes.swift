@@ -11,6 +11,9 @@ import Testing
 let now = Date(timeIntervalSince1970: 1_700_000_000)
 let hour: TimeInterval = 3600
 
+/// A sign-in's callback. The fake connection connects whatever it holds.
+let callback = URL(string: "https://broker.invalid/v1/bike-components/callback?state=invented-state&code=invented")!
+
 func ago(_ seconds: TimeInterval) -> Date {
     now.addingTimeInterval(-seconds)
 }
@@ -73,11 +76,13 @@ final class WaitCounter {
 /// Requests a test makes while the model is busy, and waits for later.
 final class LaterRequests {
     enum Request {
-        case becomeActive, syncNow, disconnect
+        case becomeActive, syncNow, disconnect, connect
     }
 
     /// What each `.disconnect` request returned, in the order they returned.
     private(set) var disconnects: [Result<DisconnectOutcome, DisconnectError>] = []
+    /// What each `.connect` request returned, in the order they returned.
+    private(set) var connects: [ConnectOutcome] = []
     private var tasks: [Task<Void, Never>] = []
     private var arrived = 0
     private var allArrived: CheckedContinuation<Void, Never>?
@@ -97,6 +102,8 @@ final class LaterRequests {
                     await model.syncNow()
                 case .disconnect:
                     await disconnects.append(model.disconnect())
+                case .connect:
+                    await connects.append(model.connect(callback: callback, request: FakeSourceConnection.request))
                 }
             })
         }
