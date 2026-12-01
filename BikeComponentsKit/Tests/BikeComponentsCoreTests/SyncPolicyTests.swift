@@ -78,6 +78,23 @@ struct `Sync triggers` {
         #expect(decision(.becameActive, lastCompletedSync: ago(30 * hour), pause: paused) == .skip)
     }
 
+    /// A wait cancelled by leaving the foreground left a pause whose reset is near: it is waited
+    /// out again, whatever the trigger, up to the same 15 minutes as `afterRateLimit`.
+    @Test(arguments: [SyncTrigger.becameActive, .syncNow], [60.0, 15 * 60.0])
+    func `a known reset within 15 minutes is waited out again`(trigger: SyncTrigger, secondsAhead: TimeInterval) {
+        let reset = now.addingTimeInterval(secondsAhead)
+        let paused = SyncPause(resumesAfter: reset)
+
+        #expect(decision(trigger, lastCompletedSync: ago(hour), pause: paused) == .wait(until: reset))
+    }
+
+    @Test(arguments: [ConnectionStatus.notConnected, .needsReconnect])
+    func `a device that isn't connected doesn't wait for a near reset`(status: ConnectionStatus) {
+        let paused = SyncPause(resumesAfter: now.addingTimeInterval(60))
+
+        #expect(decision(.syncNow, status: status, pause: paused) == .skip)
+    }
+
     @Test func `a reset that has passed no longer blocks a sync`() {
         let resumed = decision(
             .becameActive,

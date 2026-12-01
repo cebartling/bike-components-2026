@@ -1,0 +1,142 @@
+import BikeComponentsCore
+import BikeComponentsTestSupport
+@testable import BikeComponentsUI
+import Foundation
+import Synchronization
+import Testing
+
+// Fakes and helpers for `SyncModelTests.swift`.
+
+/// The fixed date the sync model's tests run at.
+let now = Date(timeIntervalSince1970: 1_700_000_000)
+let hour: TimeInterval = 3600
+
+func ago(_ seconds: TimeInterval) -> Date {
+    now.addingTimeInterval(-seconds)
+}
+
+/// `count` rides numbered from 1, a minute apart, newest first.
+func someRides(_ count: Int) -> [StravaActivity] {
+    (1 ... count).map { .fixture(id: "\($0)", start: ago(60 * Double($0))) }
+}
+
+/// A cache whose last sync completed `age` ago.
+func cache(lastSynced age: TimeInterval) -> FakeStravaCache {
+    var snapshot = StravaSnapshot.empty
+    snapshot.completeSync(startedAt: ago(age))
+    return FakeStravaCache(snapshot: snapshot, failures: [:])
+}
+
+/// The model's current date, which a test moves.
+final class Clock {
+    var date = now
+}
+
+/// Records each wait and returns at once (ADR-0012).
+final class RecordingSleep: Sendable {
+    private let recorded = Mutex<[Duration]>([])
+
+    var durations: [Duration] {
+        recorded.withLock { $0 }
+    }
+
+    func sleep(_ duration: Duration) async throws {
+        recorded.withLock { $0.append(duration) }
+    }
+}
+
+/// Holds the model for a sleep that has to reach it, built before the model is.
+final class ModelBox {
+    var model: SyncModel?
+}
+
+/// What a fake saw the model showing.
+final class ActivityLog {
+    private(set) var activities: [SyncModel.Activity] = []
+
+    func note(_ activity: SyncModel.Activity?) {
+        activities.append(contentsOf: activity.map { [$0] } ?? [])
+    }
+}
+
+/// Counts the waits a test's sleep is asked for.
+final class WaitCounter {
+    private(set) var count = 0
+
+    /// Counts this wait and returns its number, from 1.
+    func next() -> Int {
+        count += 1
+        return count
+    }
+}
+
+/// Requests a test makes while the model is busy, and waits for later.
+final class LaterRequests {
+    private var tasks: [Task<Void, Never>] = []
+    private var arrived = 0
+    private var allArrived: CheckedContinuation<Void, Never>?
+
+    /// Becomes active and asks to sync twice, each in its own task, and returns once all three
+    /// are queued in the model. Each task notes its arrival just before its request, which joins
+    /// the model's queue before the task first suspends; the main actor runs nothing in between,
+    /// so the third arrival means all three are queued. No yield, sleep or poll (ADR-0012).
+    func make(on model: SyncModel) async {
+        tasks.append(Task { arrive(); await model.appBecameActive() })
+        tasks.append(Task { arrive(); await model.syncNow() })
+        tasks.append(Task { arrive(); await model.syncNow() })
+        // The tasks can't start before this suspends, so the continuation is in place first.
+        await withCheckedContinuation { allArrived = $0 }
+    }
+
+    func finished() async {
+        for task in tasks {
+            await task.value
+        }
+    }
+
+    private func arrive() {
+        arrived += 1
+        if arrived == tasks.count {
+            allArrived?.resume()
+            allArrived = nil
+        }
+    }
+}
+
+/// The fakes behind one model, new for each test (ADR-0012).
+struct Fakes {
+    var connection = FakeSourceConnection(status: .connected, failures: [:])
+    var bikes = FakeBikeSource(bikes: [.fixture(gearID: "b1")])
+    var rides = FakeRideSource(activities: someRides(3), pageSizeCap: nil, interruptions: [:])
+    var cache = FakeStravaCache(snapshot: .empty, failures: [:])
+
+    func model(
+        clock: Clock = Clock(),
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
+            Issue.record("Unexpected wait of \(duration)")
+        },
+    ) -> SyncModel {
+        SyncModel(
+            connection: connection,
+            bikes: bikes,
+            rides: rides,
+            cache: cache,
+            now: { clock.date },
+            sleep: sleep,
+        )
+    }
+
+    /// Rides that answer `429` resetting at `reset` on the first request, then page normally.
+    static func rateLimitedRides(resettingAt reset: Date) -> FakeRideSource {
+        FakeRideSource(
+            activities: someRides(3),
+            pageSizeCap: nil,
+            interruptions: [1: .fail(.rateLimited(resetsAt: reset))],
+        )
+    }
+
+    /// Every saved page and the completed sync, as `savedChanges` counts them.
+    var savedChanges: Int {
+        cache.calls.filter { $0 == .saveRides || $0 == .completeSync }.count
+    }
+}

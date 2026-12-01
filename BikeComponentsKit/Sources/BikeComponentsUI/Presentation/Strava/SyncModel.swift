@@ -1,0 +1,248 @@
+import BikeComponentsCore
+import Foundation
+import Observation
+
+/// Runs the Strava sync for the whole app (ADR-0025). Built once by the composition root and
+/// kept in `AppModels`. Core's `SyncPolicy` decides when to sync; this model applies it.
+///
+/// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
+/// time, and requests that arrive meanwhile combine into one run after it. Disconnecting joins
+/// it with its first caller, reconciliation and bike linking with #4.
+@Observable
+public final class SyncModel {
+    /// What the sync is doing, for the sync status a screen shows.
+    enum Activity: Equatable {
+        case idle
+        case syncing(ridesSaved: Int)
+        /// Waiting out a rate limit that resets at `until`.
+        case waiting(until: Date)
+        /// Stopped with its progress saved; the next trigger after `resumesAfter` carries on.
+        case paused(SourceError, resumesAfter: Date?)
+    }
+
+    private(set) var activity = Activity.idle
+    /// When the last completed sync started, as the cache records it.
+    private(set) var lastCompletedSync: Date?
+    /// Why the last sync failed, cleared by the next one that completes. Never a cancellation.
+    private(set) var failure: SyncError?
+    /// Incremented after every saved page, completed sync and deleted cache, so screens showing
+    /// Strava data reload with `.task(id:)` (ADR-0008).
+    private(set) var savedChanges = 0
+
+    private let connection: any SourceConnection
+    private let cache: any StravaCache
+    private let sync: SyncStrava
+    private let now: () -> Date
+    private let sleep: @Sendable (Duration) async throws -> Void
+    /// A sync that stopped with `.paused` and hasn't carried on yet.
+    private var pause: SyncPause?
+    /// The `failure` a cache read set, which the next successful read clears.
+    private var readFailure: SyncError?
+    /// The rides the current run has reported saved, shown again when it carries on after a wait.
+    private var ridesSaved = 0
+    /// Whether the app is in the foreground, where alone a rate-limit wait runs (ADR-0025). The
+    /// model is built while the app launches in the foreground.
+    private var inForeground = true
+    /// The work running now, so leaving the foreground can cancel a rate-limit wait.
+    private var running: Task<Void, Never>?
+    /// The run waiting for `running` to end, which later requests join (ADR-0025).
+    private var queued: (run: Task<Void, Never>, trigger: SyncTrigger)?
+
+    public init(
+        connection: any SourceConnection,
+        bikes: any BikeSource,
+        rides: any RideSource,
+        cache: any StravaCache,
+        now: @escaping () -> Date,
+        sleep: @escaping @Sendable (Duration) async throws -> Void,
+    ) {
+        self.connection = connection
+        self.cache = cache
+        sync = SyncStrava(bikes: bikes, rides: rides, cache: cache)
+        self.now = now
+        self.sleep = sleep
+    }
+
+    /// At launch and whenever the app becomes active: purges, then syncs when one is due.
+    func appBecameActive() async {
+        inForeground = true
+        await request(.becameActive)
+    }
+
+    /// The user asked for a sync: syncs at once, unless a known rate limit reset is still ahead.
+    func syncNow() async {
+        await request(.syncNow)
+    }
+
+    /// Leaving the foreground cancels a rate-limit wait (ADR-0025); the sync pauses until the
+    /// reset. A sync between requests carries on.
+    func appLeftForeground() {
+        inForeground = false
+        if case .waiting = activity {
+            running?.cancel()
+        }
+    }
+
+    /// Returns when the run this request joined has ended.
+    private func request(_ trigger: SyncTrigger) async {
+        if let queued {
+            // A sync asked for outranks a check on becoming active.
+            if trigger == .syncNow {
+                self.queued?.trigger = .syncNow
+            }
+            await queued.run.value
+            return
+        }
+        guard let running else {
+            await start(trigger)
+            return
+        }
+        // ADR-0008's app-wide exception, as in `start`: waits for the running work, then runs
+        // the combined requests.
+        let run = Task {
+            await running.value
+            let combined = queued?.trigger ?? trigger
+            queued = nil
+            await start(combined)
+        }
+        queued = (run, trigger)
+        await run.value
+    }
+
+    private func start(_ trigger: SyncTrigger) async {
+        // ADR-0008's app-wide exception: the work runs in a task the model keeps, so a screen
+        // going away never cancels a sync, and leaving the foreground can cancel a wait.
+        let task = Task { await perform(trigger) }
+        running = task
+        await task.value
+        // A queued run may have started already, in its own `start`.
+        if running == task {
+            running = nil
+        }
+    }
+
+    private func perform(_ trigger: SyncTrigger) async {
+        let state: SyncState
+        do throws(RepositoryError) {
+            if trigger == .becameActive {
+                try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now()))
+            }
+            state = try await cache.load().state
+        } catch {
+            failure = .repository(error)
+            readFailure = failure
+            return
+        }
+        if let readFailure, failure == readFailure {
+            failure = nil
+        }
+        readFailure = nil
+        lastCompletedSync = state.lastCompletedSync
+        let status = await connection.status()
+        switch SyncPolicy.decide(trigger: trigger, status: status, state: state, pause: pause, now: now()) {
+        case .skip, .showReset:
+            // A known reset is already in `activity`, from the pause that set it.
+            return
+        case .sync, .resume:
+            await run()
+        case let .wait(until):
+            // A paused sync whose reset is now near: a wait cancelled by leaving the foreground,
+            // or a daily reset that has come within 15 minutes.
+            if await waitOut(until, reason: .rateLimited(resetsAt: until)) {
+                await run()
+            }
+        }
+    }
+
+    /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome. A rate
+    /// limit that resets soon is waited out, then the sync carries on (`SyncPolicy.afterRateLimit`).
+    private func run() async {
+        // A paused sync carries on now; `paused(_:resumesAfter:)` records it again if it stops.
+        pause = nil
+        ridesSaved = 0
+        while true {
+            activity = .syncing(ridesSaved: ridesSaved)
+            let outcome: SyncOutcome
+            do throws(SyncError) {
+                outcome = try await sync.run(now: now()) { ridesSaved in
+                    await self.savedPage(ridesSaved: ridesSaved)
+                }
+            } catch {
+                activity = .idle
+                keep(error)
+                return
+            }
+            switch outcome {
+            case let .completed(startedAt):
+                lastCompletedSync = startedAt
+                failure = nil
+                savedChanges += 1
+                activity = .idle
+                return
+            case let .paused(reason):
+                guard case let .rateLimited(resetsAt) = reason else {
+                    paused(reason, resumesAfter: nil)
+                    return
+                }
+                switch SyncPolicy.afterRateLimit(resetsAt: resetsAt, now: now()) {
+                case let .pause(resumesAfter):
+                    paused(reason, resumesAfter: resumesAfter)
+                    return
+                case let .wait(until):
+                    guard await waitOut(until, reason: reason) else {
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    /// Waits until `until` in `.waiting`, and answers whether the sync carries on. Leaving the
+    /// foreground cancels the wait, or lands just after it ended: the sync then pauses until
+    /// `until` for `reason`. So does a wait that would start in the background, such as a request
+    /// queued behind a wait that leaving the foreground cancelled.
+    private func waitOut(_ until: Date, reason: SourceError) async -> Bool {
+        guard inForeground else {
+            paused(reason, resumesAfter: until)
+            return false
+        }
+        activity = .waiting(until: until)
+        let left: Bool
+        do {
+            try await sleep(.seconds(max(0, until.timeIntervalSince(now()))))
+            left = Task.isCancelled
+        } catch {
+            left = true
+        }
+        if left {
+            paused(reason, resumesAfter: until)
+        }
+        return !left
+    }
+
+    private func paused(_ reason: SourceError, resumesAfter: Date?) {
+        pause = SyncPause(resumesAfter: resumesAfter)
+        activity = .paused(reason, resumesAfter: resumesAfter)
+    }
+
+    private func savedPage(ridesSaved: Int) {
+        self.ridesSaved = ridesSaved
+        activity = .syncing(ridesSaved: ridesSaved)
+        savedChanges += 1
+    }
+
+    /// A cancellation is no failure (ADR-0011). Refused tokens deleted the cache (ADR-0024), so
+    /// screens reload to show that a sync is needed.
+    private func keep(_ error: SyncError) {
+        switch error {
+        case .cancelled, .source(.cancelled):
+            return
+        case .source(.authorizationRejected):
+            lastCompletedSync = nil
+            savedChanges += 1
+        case .source, .repository:
+            break
+        }
+        failure = error
+    }
+}

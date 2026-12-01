@@ -69,7 +69,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BikeComponentsUITests",
-            dependencies: ["BikeComponentsUI"],
+            dependencies: ["BikeComponentsCore", "BikeComponentsUI", "BikeComponentsTestSupport"],
             swiftSettings: mainActorSwiftSettings,
         ),
     ],

@@ -36,4 +36,6 @@ public protocol SourceConnection: Sendable {
     func revoke() async throws(SourceError)
     /// Deletes the stored tokens. Deleting tokens that aren't stored succeeds.
     func deleteTokens() async throws(SourceError)
+    /// Whether this device can read Strava, from the stored tokens alone (no request).
+    func status() async -> ConnectionStatus
 }

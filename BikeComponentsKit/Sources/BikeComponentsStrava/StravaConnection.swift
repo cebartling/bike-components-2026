@@ -2,7 +2,7 @@ import BikeComponentsCore
 import os
 
 /// This device's Strava connection: its stored tokens and Strava's authorization (ADR-0025).
-/// `authorizationRequest()`, `connect` and `status()` join when their first caller does.
+/// `authorizationRequest()` and `connect` join when their first caller does.
 struct StravaConnection: SourceConnection {
     let tokens: TokenStore
     let client: StravaClient
@@ -21,5 +21,9 @@ struct StravaConnection: SourceConnection {
 
     func deleteTokens() async throws(SourceError) {
         try await tokens.deleteTokens()
+    }
+
+    func status() async -> ConnectionStatus {
+        await tokens.status()
     }
 }
