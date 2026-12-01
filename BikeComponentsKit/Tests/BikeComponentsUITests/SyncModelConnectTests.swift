@@ -40,17 +40,18 @@ struct `Sync model connecting` {
         #expect(model.activity == .idle)
     }
 
-    @Test func `connecting again clears the refused tokens' failure`() async {
+    @Test(arguments: [SourceError.authorizationRejected, .notConnected])
+    func `connecting again clears a failure that said the tokens were refused or gone`(error: SourceError) async {
         var fakes = Fakes()
         fakes.rides = FakeRideSource(
             activities: someRides(3),
             pageSizeCap: nil,
             // The syncs after the connect pause, which leaves `failure` as it was.
-            interruptions: [1: .fail(.authorizationRejected), 2: .fail(.offline), 3: .fail(.offline)],
+            interruptions: [1: .fail(error), 2: .fail(.offline), 3: .fail(.offline)],
         )
         let model = fakes.model()
         await model.appBecameActive()
-        #expect(model.failure == .source(.authorizationRejected))
+        #expect(model.failure == .source(error))
 
         let outcome = await model.connect(callback: callback, request: FakeSourceConnection.request)
         // Returns once the sync the connect asked for has run (or a resume after it).
