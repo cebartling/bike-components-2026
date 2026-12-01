@@ -295,6 +295,21 @@ struct `Sync model` {
         #expect(model.failure == nil)
     }
 
+    @Test func `leaving the foreground as a wait ends still pauses until the reset`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(600)
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        let box = ModelBox()
+        // The wait is over, but the cancel lands before the sync carries on.
+        let model = fakes.model(sleep: { _ in await box.model?.appLeftForeground() })
+        box.model = model
+
+        await model.appBecameActive()
+
+        #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(fakes.rides.requests.count == 1)
+    }
+
     @Test func `requests during a sync wait for it, then run once, combined`() async {
         var fakes = Fakes()
         fakes.rides = Fakes.rateLimitedRides(resettingAt: now.addingTimeInterval(600))

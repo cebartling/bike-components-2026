@@ -168,10 +168,15 @@ public final class SyncModel {
                     return
                 case let .wait(until):
                     activity = .waiting(until: until)
+                    // Leaving the foreground cancels the wait, or lands just after it ended.
+                    let left: Bool
                     do {
                         try await sleep(.seconds(max(0, until.timeIntervalSince(now()))))
+                        left = Task.isCancelled
                     } catch {
-                        // Cancelled: the app left the foreground.
+                        left = true
+                    }
+                    if left {
                         paused(reason, resumesAfter: until)
                         return
                     }
