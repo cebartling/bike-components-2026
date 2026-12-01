@@ -7,7 +7,8 @@ import Observation
 ///
 /// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
 /// time, and requests of the same kind that arrive meanwhile combine into one run after it. A
-/// disconnect runs first (ADR-0025). Reconciliation and bike linking join with #4.
+/// disconnect runs first (ADR-0025), then connects, then a sync. Reconciliation and bike linking
+/// join with #4.
 @Observable
 public final class SyncModel {
     /// What the sync is doing, for the sync status a screen shows.
@@ -18,6 +19,13 @@ public final class SyncModel {
         case waiting(until: Date)
         /// Stopped with its progress saved; the next trigger after `resumesAfter` carries on.
         case paused(SourceError, resumesAfter: Date?)
+    }
+
+    /// A connect waiting for the work before it.
+    private struct PendingConnect {
+        let callback: URL
+        let request: AuthorizationRequest
+        let waiter: CheckedContinuation<ConnectOutcome, Never>
     }
 
     private(set) var activity = Activity.idle
@@ -52,6 +60,8 @@ public final class SyncModel {
     /// Disconnect requests waiting to run, and then those that joined the one running.
     private var pendingDisconnect: [CheckedContinuation<DisconnectResult, Never>]?
     private var disconnecting: [CheckedContinuation<DisconnectResult, Never>]?
+    /// Connects waiting to run, in the order asked. Each callback is its own, so they never combine.
+    private var pendingConnects: [PendingConnect] = []
     /// Runs the waiting work, one piece at a time; `nil` when there is none.
     private var worker: Task<Void, Never>?
 
@@ -95,7 +105,8 @@ public final class SyncModel {
 
     /// Disconnects this device from Strava (ADR-0025), and returns how it ended. It stops a sync
     /// or rate-limit wait that is running (its saved progress stays, about to be deleted), drops
-    /// the syncs waiting, and runs next. A disconnect asked for while one waits or runs joins it.
+    /// the syncs and connects waiting, and runs next. A connect already running finishes first.
+    /// A disconnect asked for while one waits or runs joins it.
     func disconnect() async -> DisconnectResult {
         await withCheckedContinuation { waiter in
             if disconnecting != nil {
@@ -105,7 +116,23 @@ public final class SyncModel {
             pendingDisconnect = (pendingDisconnect ?? []) + [waiter]
             pendingSync?.waiters.forEach { $0.resume() }
             pendingSync = nil
+            pendingConnects.forEach { $0.waiter.resume(returning: .dropped) }
+            pendingConnects = []
             running?.cancel()
+            startWorker()
+        }
+    }
+
+    /// Connects this device with the sign-in's callback (ADR-0025), after the work before it,
+    /// and on success asks for a sync without waiting for it. Dropped while a disconnect waits or
+    /// runs: its token deletion would undo the connect, or the connect its disconnect. A running
+    /// sync finishes first, a rate-limit wait too, so the sheet is offered only when not `.connected`.
+    func connect(callback: URL, request: AuthorizationRequest) async -> ConnectOutcome {
+        guard pendingDisconnect == nil, disconnecting == nil else {
+            return .dropped
+        }
+        return await withCheckedContinuation { waiter in
+            pendingConnects.append(PendingConnect(callback: callback, request: request, waiter: waiter))
             startWorker()
         }
     }
@@ -118,17 +145,24 @@ public final class SyncModel {
             return
         }
         await withCheckedContinuation { waiter in
-            if var pending = pendingSync {
-                // A sync asked for outranks a check on becoming active.
-                if trigger == .syncNow {
-                    pending.trigger = .syncNow
-                }
-                pending.waiters.append(waiter)
-                pendingSync = pending
-            } else {
-                pendingSync = (trigger, [waiter])
-            }
+            enqueueSync(trigger, waiter: waiter)
             startWorker()
+        }
+    }
+
+    /// Adds a sync to the one waiting, or makes it the one waiting. `waiter` is `nil` when no
+    /// caller waits for the run.
+    private func enqueueSync(_ trigger: SyncTrigger, waiter: CheckedContinuation<Void, Never>?) {
+        let waiters = waiter.map { [$0] } ?? []
+        if var pending = pendingSync {
+            // A sync asked for outranks a check on becoming active.
+            if trigger == .syncNow {
+                pending.trigger = .syncNow
+            }
+            pending.waiters += waiters
+            pendingSync = pending
+        } else {
+            pendingSync = (trigger, waiters)
         }
     }
 
@@ -141,7 +175,7 @@ public final class SyncModel {
         worker = Task { await work() }
     }
 
-    /// Runs the waiting work, a disconnect before a sync, until none is left.
+    /// Runs the waiting work, a disconnect before a connect before a sync, until none is left.
     private func work() async {
         while true {
             if let waiters = pendingDisconnect {
@@ -151,6 +185,9 @@ public final class SyncModel {
                 let joined = disconnecting ?? []
                 disconnecting = nil
                 joined.forEach { $0.resume(returning: result) }
+            } else if !pendingConnects.isEmpty {
+                let pending = pendingConnects.removeFirst()
+                await pending.waiter.resume(returning: runConnect(callback: pending.callback, request: pending.request))
             } else if let pending = pendingSync {
                 pendingSync = nil
                 // A task of its own, so leaving the foreground or a disconnect cancels the sync
@@ -165,6 +202,26 @@ public final class SyncModel {
                 return
             }
         }
+    }
+
+    /// Runs `SourceConnection.connect`, then asks for a sync that nobody waits for, so the connect
+    /// sheet closes at once (ADR-0025).
+    private func runConnect(callback: URL, request: AuthorizationRequest) async -> ConnectOutcome {
+        do throws(SourceError) {
+            try await connection.connect(callback: callback, request: request)
+        } catch {
+            return .failed(error)
+        }
+        // New tokens: a failure that said the old ones were refused or gone no longer holds, and
+        // the reconnect prompt it shows goes away (ADR-0024).
+        if failure == .source(.authorizationRejected) || failure == .source(.notConnected) {
+            failure = nil
+        }
+        // A disconnect asked for while this connect ran drops the sync, as it drops any other.
+        if pendingDisconnect == nil {
+            enqueueSync(.syncNow, waiter: nil)
+        }
+        return .connected
     }
 
     /// Runs `DisconnectStrava`. Whatever it deleted, a later sync starts from the cache as it now

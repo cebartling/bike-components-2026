@@ -25,6 +25,7 @@ package final class FakeSourceConnection: SourceConnection {
     private let state: Mutex<State>
     private let failures: [Method: SourceError]
     private let revoking = Mutex<(@Sendable () async -> Void)?>(nil)
+    private let connecting = Mutex<(@Sendable () async -> Void)?>(nil)
 
     package init(status: ConnectionStatus, failures: [Method: SourceError]) {
         state = Mutex(State(status: status))
@@ -46,12 +47,20 @@ package final class FakeSourceConnection: SourceConnection {
         revoking.withLock { $0 = action }
     }
 
+    /// Runs `action` at the start of every `connect`, so a test can act while a connect runs.
+    package func whileConnecting(_ action: @escaping @Sendable () async -> Void) {
+        connecting.withLock { $0 = action }
+    }
+
     package func authorizationRequest() async -> AuthorizationRequest {
         Self.request
     }
 
     /// Connects whatever the callback holds: the adapter's callback rules are tested there.
     package func connect(callback _: URL, request _: AuthorizationRequest) async throws(SourceError) {
+        if let action = connecting.withLock({ $0 }) {
+            await action()
+        }
         try perform(.connect) { $0.status = .connected }
     }
 
