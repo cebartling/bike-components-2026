@@ -38,6 +38,8 @@ public final class SyncModel {
     private var pause: SyncPause?
     /// The `failure` a cache read set, which the next successful read clears.
     private var readFailure: SyncError?
+    /// The rides the current run has reported saved, shown again when it carries on after a wait.
+    private var ridesSaved = 0
     /// The work running now, so leaving the foreground can cancel a rate-limit wait.
     private var running: Task<Void, Never>?
     /// The run waiting for `running` to end, which later requests join (ADR-0025).
@@ -151,8 +153,9 @@ public final class SyncModel {
     private func run() async {
         // A paused sync carries on now; `paused(_:resumesAfter:)` records it again if it stops.
         pause = nil
+        ridesSaved = 0
         while true {
-            activity = .syncing(ridesSaved: 0)
+            activity = .syncing(ridesSaved: ridesSaved)
             let outcome: SyncOutcome
             do throws(SyncError) {
                 outcome = try await sync.run(now: now()) { ridesSaved in
@@ -212,6 +215,7 @@ public final class SyncModel {
     }
 
     private func savedPage(ridesSaved: Int) {
+        self.ridesSaved = ridesSaved
         activity = .syncing(ridesSaved: ridesSaved)
         savedChanges += 1
     }

@@ -22,6 +22,8 @@ package final class FakeRideSource: RideSource {
         case fail(SourceError)
         /// Cancels the calling task, then answers: a really cancelled task (ADR-0012).
         case cancelCaller
+        /// Runs `action`, then answers: lets a test look at its caller in the middle of a sync.
+        case run(@Sendable () async -> Void)
     }
 
     private let stored: [StravaActivity]
@@ -52,6 +54,8 @@ package final class FakeRideSource: RideSource {
             throw error
         case .cancelCaller:
             withUnsafeCurrentTask { $0?.cancel() }
+        case let .run(action):
+            await action()
         case nil:
             break
         }
