@@ -83,6 +83,11 @@ private func granted(_ request: AuthorizationRequest) throws -> URL {
     ])
 }
 
+/// The `state` a denied sign-in's callback carries.
+enum DeniedState: CaseIterable, Sendable {
+    case matching, another, absent
+}
+
 /// The body of each token request, in order.
 private func tokenBodies(_ transport: FakeHTTPTransport) throws -> [[String: String]] {
     try transport.requests
@@ -208,15 +213,19 @@ struct `Connecting to Strava` {
         #expect(transport.requests.isEmpty)
     }
 
-    @Test func `a sign-in the user denied is cancelled, without a request`() async throws {
+    /// Whatever `state` comes with it: a denial saves nothing, so it isn't an error.
+    @Test(arguments: DeniedState.allCases)
+    func `a sign-in the user denied is cancelled, without a request`(state: DeniedState) async throws {
         let keychain = try TokenFixtures.keychain(TokenFixtures.tokens(rejected: true))
         let transport = FakeHTTPTransport(answers: [:])
         let (connection, _) = try connection(keychain, transport)
         let request = await connection.authorizationRequest()
-        let url = try callback([
-            URLQueryItem(name: "state", value: request.state),
-            URLQueryItem(name: "error", value: "access_denied"),
-        ])
+        let stateItem: [URLQueryItem] = switch state {
+        case .matching: [URLQueryItem(name: "state", value: request.state)]
+        case .another: [URLQueryItem(name: "state", value: "another-state")]
+        case .absent: []
+        }
+        let url = try callback(stateItem + [URLQueryItem(name: "error", value: "access_denied")])
 
         let result = await failure { () async throws(SourceError) in
             try await connection.connect(callback: url, request: request)
