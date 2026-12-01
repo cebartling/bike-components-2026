@@ -15,6 +15,7 @@ package final class FakeSourceConnection: SourceConnection {
 
     private let state: Mutex<State>
     private let failures: [Method: SourceError]
+    private let revoking = Mutex<(@Sendable () async -> Void)?>(nil)
 
     package init(status: ConnectionStatus, failures: [Method: SourceError]) {
         state = Mutex(State(status: status))
@@ -31,7 +32,15 @@ package final class FakeSourceConnection: SourceConnection {
         state.withLock { $0.calls }
     }
 
+    /// Runs `action` at the start of every `revoke()`, so a test can act while a disconnect runs.
+    package func whileRevoking(_ action: @escaping @Sendable () async -> Void) {
+        revoking.withLock { $0 = action }
+    }
+
     package func revoke() async throws(SourceError) {
+        if let action = revoking.withLock({ $0 }) {
+            await action()
+        }
         try perform(.revoke) { (state: inout State) throws(SourceError) in
             if state.status == .notConnected {
                 throw .notConnected

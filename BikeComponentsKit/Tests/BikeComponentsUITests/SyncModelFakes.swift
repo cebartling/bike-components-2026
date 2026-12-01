@@ -73,9 +73,11 @@ final class WaitCounter {
 /// Requests a test makes while the model is busy, and waits for later.
 final class LaterRequests {
     enum Request {
-        case becomeActive, syncNow
+        case becomeActive, syncNow, disconnect
     }
 
+    /// What each `.disconnect` request returned, in the order they returned.
+    private(set) var disconnects: [Result<DisconnectOutcome, DisconnectError>] = []
     private var tasks: [Task<Void, Never>] = []
     private var arrived = 0
     private var allArrived: CheckedContinuation<Void, Never>?
@@ -93,6 +95,8 @@ final class LaterRequests {
                     await model.appBecameActive()
                 case .syncNow:
                     await model.syncNow()
+                case .disconnect:
+                    await disconnects.append(model.disconnect())
                 }
             })
         }

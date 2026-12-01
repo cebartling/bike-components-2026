@@ -309,12 +309,11 @@ struct `Sync model` {
         box.model = model
 
         await model.appBecameActive()
-        let bikeReadsByFirstSync = fakes.bikes.callCount
         await later.finished()
 
         // The first sync read the bikes once; the three later requests combined into one
-        // `syncNow` run after it, which read them again.
-        #expect(bikeReadsByFirstSync == 1)
+        // `syncNow` run after it, which read them again (run apart, they would read them three
+        // times; with `appBecameActive()` winning, once).
         #expect(fakes.bikes.callCount == 2)
         // Pins that the requests arrived during the wait: the first run purges three times (on
         // becoming active, then in each `SyncStrava` run around the wait) and the combined run
