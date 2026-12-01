@@ -241,6 +241,22 @@ struct `Sync model` {
         #expect(fakes.bikes.callCount == 0)
     }
 
+    @Test func `a failed cache read's failure clears once a read succeeds`() async {
+        var fakes = Fakes()
+        // Only becoming active purges, so `syncNow` reads the cache without failing; a device
+        // that isn't connected then skips the sync, so nothing completes to clear the failure.
+        fakes.connection = FakeSourceConnection(status: .notConnected, failures: [:])
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.purge: .storeFailed(detail: "invented")])
+        let model = fakes.model()
+
+        await model.appBecameActive()
+        let failure = model.failure
+        await model.syncNow()
+
+        #expect(failure == .repository(.storeFailed(detail: "invented")))
+        #expect(model.failure == nil)
+    }
+
     @Test func `a rate limit that resets within 15 minutes is waited out, then the sync carries on`() async {
         var fakes = Fakes()
         fakes.rides = Fakes.rateLimitedRides(resettingAt: now.addingTimeInterval(600))

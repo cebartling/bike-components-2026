@@ -36,6 +36,8 @@ public final class SyncModel {
     private let sleep: @Sendable (Duration) async throws -> Void
     /// A sync that stopped with `.paused` and hasn't carried on yet.
     private var pause: SyncPause?
+    /// The `failure` a cache read set, which the next successful read clears.
+    private var readFailure: SyncError?
     /// The work running now, so leaving the foreground can cancel a rate-limit wait.
     private var running: Task<Void, Never>?
     /// The run waiting for `running` to end, which later requests join (ADR-0025).
@@ -121,8 +123,13 @@ public final class SyncModel {
             state = try await cache.load().state
         } catch {
             failure = .repository(error)
+            readFailure = failure
             return
         }
+        if let readFailure, failure == readFailure {
+            failure = nil
+        }
+        readFailure = nil
         lastCompletedSync = state.lastCompletedSync
         let status = await connection.status()
         switch SyncPolicy.decide(trigger: trigger, status: status, state: state, pause: pause, now: now()) {
