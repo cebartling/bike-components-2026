@@ -88,6 +88,11 @@ enum DeniedState: CaseIterable, Sendable {
     case matching, another, absent
 }
 
+/// What a cancelled connect's callback holds: it is `cancelled` before any of it is checked.
+enum CancelledCallback: CaseIterable, Sendable {
+    case granted, anotherState, missingScopes
+}
+
 /// The body of each token request, in order.
 private func tokenBodies(_ transport: FakeHTTPTransport) throws -> [[String: String]] {
     try transport.requests
@@ -172,6 +177,46 @@ struct `Connecting to Strava` {
 
         #expect(result == nil)
         #expect(try TokenFixtures.saved(keychain) == connectedTokens)
+    }
+
+    @Test(arguments: CancelledCallback.allCases)
+    func `a cancelled connect is cancelled, without a request, whatever the callback holds`(
+        held: CancelledCallback,
+    ) async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens(rejected: true))
+        let transport = FakeHTTPTransport(answers: [tokenKey: [exchanged]])
+        let (connection, _) = try connection(keychain, transport)
+        let request = await connection.authorizationRequest()
+        let url = try callback([
+            URLQueryItem(name: "state", value: held == .anotherState ? "another-state" : request.state),
+            URLQueryItem(name: "code", value: "invented-code"),
+            URLQueryItem(name: "scope", value: held == .missingScopes ? "read" : grantedScopes),
+        ])
+
+        let result = await failure(cancelledFirst: true) { () async throws(SourceError) in
+            try await connection.connect(callback: url, request: request)
+        }
+
+        #expect(result == .cancelled)
+        #expect(transport.requests.isEmpty)
+        #expect(try TokenFixtures.saved(keychain) == TokenFixtures.tokens(rejected: true))
+    }
+
+    @Test func `a failed Keychain write after the caller is cancelled is cancelled`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens(rejected: true))
+        keychain.failWrites(with: KeychainError(operation: .update, status: errSecInteractionNotAllowed))
+        let transport = FakeHTTPTransport(answers: [tokenKey: [.cancellingCaller(exchanged)]])
+        let (connection, _) = try connection(keychain, transport)
+        let request = await connection.authorizationRequest()
+        let url = try granted(request)
+
+        let result = await failure { () async throws(SourceError) in
+            try await connection.connect(callback: url, request: request)
+        }
+        keychain.failWrites(with: nil)
+
+        #expect(result == .cancelled)
+        #expect(try TokenFixtures.saved(keychain) == TokenFixtures.tokens(rejected: true))
     }
 
     @Test(arguments: [

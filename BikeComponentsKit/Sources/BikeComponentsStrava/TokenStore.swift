@@ -96,14 +96,18 @@ actor TokenStore {
 
     /// Replaces the stored tokens, unsaved ones included, with a new connection's (ADR-0025).
     /// Waits for any refresh in progress first, so it can't write the old tokens back. Saves even
-    /// when the caller is cancelled: the code is spent. A failed write is `unavailable` and leaves
-    /// the stored tokens as they were.
+    /// when the caller is cancelled: the code is spent. A failed write is `unavailable` (`cancelled`
+    /// when the caller is, ADR-0011) and leaves the stored tokens as they were.
     func replaceTokens(with new: StoredTokens) async throws(SourceError) {
         await refreshFinished()
         do {
             try keychain.write(new.encoded())
         } catch {
             let cause = Self.writeCause(error)
+            if Task.isCancelled {
+                Logger.strava.info("\(cause, privacy: .public): cancelled, the new tokens aren't saved")
+                throw .cancelled
+            }
             Logger.strava.error("\(cause, privacy: .public): unavailable, the new tokens aren't saved")
             throw .unavailable(detail: cause)
         }

@@ -28,6 +28,11 @@ struct StravaConnection: SourceConnection {
 
     /// Never logs the callback, its code or its state (ADR-0016).
     func connect(callback: URL, request: AuthorizationRequest) async throws(SourceError) {
+        // ADR-0011: anything thrown while cancelled is `cancelled`, so check before the callback.
+        if Task.isCancelled {
+            Logger.strava.info("Strava sign-in: cancelled before reading the callback")
+            throw .cancelled
+        }
         let query = Self.queryValues(of: callback)
         // Checked before `state`: nothing is saved either way, and a denial is the user's choice,
         // not an error, whether or not Strava returns the state with it.
