@@ -29,7 +29,8 @@ public struct StravaSnapshot: Sendable, Equatable {
         state: SyncState(lastCompletedSync: nil, inProgress: nil),
     )
 
-    private init(bikes: [String: Cached<StravaBike>], rides: [String: Cached<StravaActivity>], state: SyncState) {
+    /// A snapshot as a cache stored it, for an implementation that reads it back.
+    package init(bikes: [String: Cached<StravaBike>], rides: [String: Cached<StravaActivity>], state: SyncState) {
         self.bikes = bikes
         self.rides = rides
         self.state = state
