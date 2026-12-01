@@ -36,17 +36,24 @@ struct `Connect Strava model` {
         #expect(model.failure == nil)
     }
 
-    @Test func `a callback connects, and the sheet closes`() async {
-        let model = makeModel(fakes)
+    @Test func `a callback connects, the sheet closes, and a sync follows`() async {
+        var fakes = fakes
+        // A recent sync, so becoming active alone wouldn't sync.
+        fakes.cache = cache(lastSynced: hour)
+        let syncModel = fakes.model()
+        let model = ConnectStravaModel(connection: fakes.connection, syncModel: syncModel)
         let request = await model.authorizationRequest()
 
         let closes = await model.connect(.callback(callback), request: request)
+        // Returns once the sync the connect asked for has run, so nothing outlives the test.
+        await syncModel.appBecameActive()
 
         #expect(closes)
         #expect(fakes.connection.calls == [.connect])
         #expect(await fakes.connection.status() == .connected)
         #expect(model.failure == nil)
         #expect(!model.isConnecting)
+        #expect(fakes.bikes.callCount == 1)
     }
 
     @Test func `a cancelled sign-in stays open with no failure`() async {
