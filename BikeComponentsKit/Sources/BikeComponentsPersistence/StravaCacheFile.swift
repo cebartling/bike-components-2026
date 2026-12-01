@@ -69,20 +69,26 @@ actor StravaCacheFile: StravaCache {
             throw failure("Cache read", error)
         }
         let decoder = JSONDecoder()
-        let version: Int
+        let file: CacheFile
         do {
-            version = try decoder.decode(CacheFileHeader.self, from: data).version
+            file = try decoder.decode(CacheFile.self, from: data)
         } catch {
+            // Only for a file the cache can't read: its version alone tells another format from a
+            // damaged file. A file without a readable version is simply damaged.
+            let version = try? decoder.decode(CacheFileHeader.self, from: data).version
+            if let version, version != CacheFile.currentVersion {
+                return try discard(because: Self.otherVersion(version))
+            }
             return try discard(because: "doesn't decode (\(type(of: error)))")
         }
-        guard version == CacheFile.currentVersion else {
-            return try discard(because: "has format version \(version), not \(CacheFile.currentVersion)")
+        guard file.version == CacheFile.currentVersion else {
+            return try discard(because: Self.otherVersion(file.version))
         }
-        do {
-            return try decoder.decode(CacheFile.self, from: data).snapshot
-        } catch {
-            return try discard(because: "doesn't decode (\(type(of: error)))")
-        }
+        return file.snapshot
+    }
+
+    private static func otherVersion(_ version: Int) -> String {
+        "has format version \(version), not \(CacheFile.currentVersion)"
     }
 
     /// Deletes a file the cache can't use; the next sync refills it (ADR-0024).
