@@ -14,13 +14,14 @@ public struct BikeMerge: Sendable, Equatable {
 
     /// One merge per gear ID that more than one bike holds, ordered by winner. The winner is
     /// the smallest `UUID`, so every device picks the same one and two devices reconciling at
-    /// once converge. Bikes without a gear ID never match.
+    /// once converge. Bikes without a gear ID never match, and a `UUID` listed twice is one
+    /// bike, so a winner is never among its own losers.
     package static func merges(in bikes: [Bike]) -> [BikeMerge] {
         let byGearID = Dictionary(grouping: bikes.filter { $0.gearID != nil }, by: \.gearID)
         return byGearID.values
-            .filter { $0.count > 1 }
-            .map { duplicates in
-                let ids = duplicates.map(\.id).sorted()
+            .compactMap { duplicates in
+                let ids = Set(duplicates.map(\.id)).sorted()
+                guard ids.count > 1 else { return nil }
                 return BikeMerge(winner: ids[0], losers: Array(ids.dropFirst()))
             }
             .sorted { $0.winner < $1.winner }
