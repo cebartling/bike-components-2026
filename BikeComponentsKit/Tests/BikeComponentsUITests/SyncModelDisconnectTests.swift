@@ -60,6 +60,23 @@ struct `Sync model disconnecting` {
         #expect(model.activity == .idle)
     }
 
+    @Test func `a disconnect whose deletion fails keeps a pause, so its reset still holds`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(5 * hour)
+        let failed = RepositoryError.storeFailed(detail: "Cache delete: invented")
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.deleteAll: failed])
+        let model = fakes.model()
+        await model.appBecameActive()
+
+        let result = await model.disconnect()
+        await model.syncNow()
+
+        #expect(result == .failure(.repository(failed)))
+        #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(fakes.rides.requests.count == 1)
+    }
+
     @Test func `a disconnect during a sync stops it, then runs`() async {
         var fakes = Fakes()
         let box = ModelBox()

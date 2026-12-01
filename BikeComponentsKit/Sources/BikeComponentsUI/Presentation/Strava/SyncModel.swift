@@ -176,10 +176,19 @@ public final class SyncModel {
         } catch {
             result = .failure(error)
         }
-        pause = nil
-        activity = .idle
-        if case .success = result {
+        switch result {
+        case .success:
+            pause = nil
+            activity = .idle
             failure = nil
+        case .failure(.source):
+            // Deleting the tokens failed, after the cache was deleted. (A cancelled revoke, which
+            // deletes nothing, can't happen here: nothing cancels the worker.)
+            pause = nil
+            activity = .idle
+        case .failure(.repository):
+            // The cache and tokens are as they were, a pause and its reset included.
+            break
         }
         await reloadLastCompletedSync()
         savedChanges += 1
