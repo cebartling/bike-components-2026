@@ -96,14 +96,15 @@ actor TokenStore {
 
     /// Whether this device is connected, from the stored tokens (ADR-0025). Tokens the Keychain
     /// can't read count as connected: the next request reports why, and Disconnect stays offered.
+    /// Logs nothing: it is no failure, and a request reports an unreadable item once (ADR-0016).
     func status() -> ConnectionStatus {
-        do {
-            return try storedTokens().rejected ? .needsReconnect : .connected
-        } catch .notConnected {
-            return .notConnected
-        } catch {
-            // `storedTokens()` logged the failure where it mapped it.
-            return .connected
+        switch readStoredTokens() {
+        case let .tokens(tokens):
+            tokens.rejected ? .needsReconnect : .connected
+        case .none:
+            .notConnected
+        case .unreadable:
+            .connected
         }
     }
 
@@ -156,28 +157,47 @@ actor TokenStore {
         return tokens
     }
 
-    /// The unsaved tokens, written again first, or else the Keychain item's.
+    /// The unsaved tokens, written again first, or else the Keychain item's. Logs the failure
+    /// where it maps it (ADR-0016).
     private func storedTokens() throws(SourceError) -> StoredTokens {
+        switch readStoredTokens() {
+        case let .tokens(tokens):
+            tokens
+        case .none:
+            Logger.strava.notice("Strava tokens: notConnected, no Keychain item")
+            throw .notConnected
+        case let .unreadable(cause):
+            Logger.strava.error("\(cause, privacy: .public): unavailable")
+            throw .unavailable(detail: cause)
+        }
+    }
+
+    /// What reading the stored tokens found, before anything is logged or thrown.
+    private enum StoredRead {
+        case tokens(StoredTokens)
+        case none
+        /// `cause` names the operation and why, like `Keychain read: errSecInteractionNotAllowed (-25308)`.
+        case unreadable(cause: String)
+    }
+
+    private func readStoredTokens() -> StoredRead {
         if let unsaved {
             save(unsaved)
-            return unsaved
+            return .tokens(unsaved)
         }
         let data: Data?
         do {
             data = try keychain.read()
         } catch {
-            Logger.strava.error("\(error.cause, privacy: .public): unavailable")
-            throw .unavailable(detail: error.cause)
+            return .unreadable(cause: error.cause)
         }
         guard let data else {
-            Logger.strava.notice("Strava tokens: notConnected, no Keychain item")
-            throw .notConnected
+            return .none
         }
         do {
-            return try StoredTokens(decoding: data)
+            return try .tokens(StoredTokens(decoding: data))
         } catch {
-            Logger.strava.error("Keychain read: unavailable, the item doesn't decode")
-            throw .unavailable(detail: "Keychain read: the item doesn't decode")
+            return .unreadable(cause: "Keychain read: the item doesn't decode")
         }
     }
 
