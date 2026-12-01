@@ -30,6 +30,9 @@ final class ConnectStravaModel {
     }
 
     /// The sign-in for the view's web authentication session. Clears the last failure.
+    ///
+    /// The view calls `connect(_:request:)` exactly once after each call, with every way the
+    /// session can end mapped to a `ConnectResult`: only that clears `isConnecting`.
     func authorizationRequest() async -> AuthorizationRequest {
         failure = nil
         isConnecting = true
