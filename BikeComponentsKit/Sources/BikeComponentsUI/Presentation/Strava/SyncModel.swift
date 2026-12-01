@@ -138,6 +138,11 @@ public final class SyncModel {
             return
         case .sync, .resume:
             await run()
+        case let .wait(until):
+            // The sync paused when leaving the foreground cancelled its wait.
+            if await waitOut(until, reason: .rateLimited(resetsAt: until)) {
+                await run()
+            }
         }
     }
 
@@ -175,22 +180,30 @@ public final class SyncModel {
                     paused(reason, resumesAfter: resumesAfter)
                     return
                 case let .wait(until):
-                    activity = .waiting(until: until)
-                    // Leaving the foreground cancels the wait, or lands just after it ended.
-                    let left: Bool
-                    do {
-                        try await sleep(.seconds(max(0, until.timeIntervalSince(now()))))
-                        left = Task.isCancelled
-                    } catch {
-                        left = true
-                    }
-                    if left {
-                        paused(reason, resumesAfter: until)
+                    guard await waitOut(until, reason: reason) else {
                         return
                     }
                 }
             }
         }
+    }
+
+    /// Waits until `until` in `.waiting`, and answers whether the sync carries on. Leaving the
+    /// foreground cancels the wait, or lands just after it ended: the sync then pauses until
+    /// `until` for `reason`.
+    private func waitOut(_ until: Date, reason: SourceError) async -> Bool {
+        activity = .waiting(until: until)
+        let left: Bool
+        do {
+            try await sleep(.seconds(max(0, until.timeIntervalSince(now()))))
+            left = Task.isCancelled
+        } catch {
+            left = true
+        }
+        if left {
+            paused(reason, resumesAfter: until)
+        }
+        return !left
     }
 
     private func paused(_ reason: SourceError, resumesAfter: Date?) {

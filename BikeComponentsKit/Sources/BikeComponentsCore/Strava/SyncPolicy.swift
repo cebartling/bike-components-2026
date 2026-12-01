@@ -18,6 +18,8 @@ package enum SyncDecision: Sendable, Equatable {
     case resume
     /// Show the time a known rate limit resets, without a request.
     case showReset(Date)
+    /// Wait for a known rate limit reset that is near, then carry on.
+    case wait(until: Date)
 }
 
 /// A sync that stopped with `.paused` and hasn't carried on yet. It may have saved nothing,
@@ -62,8 +64,10 @@ package enum SyncPolicy {
     }
 
     /// What to do when `trigger` fires. Only a connected device syncs. `pause` is a sync that
-    /// stopped with `.paused`: while its reset is ahead nothing is requested, and once it has
-    /// passed (or there is none) the sync carries on, whatever the 24-hour rule says.
+    /// stopped with `.paused`: while its reset is ahead nothing is requested, a reset within the
+    /// 15 minutes `afterRateLimit` waits for is waited out again (a wait cancelled by leaving the
+    /// foreground), and once it has passed (or there is none) the sync carries on, whatever the
+    /// 24-hour rule says.
     package static func decide(
         trigger: SyncTrigger,
         status: ConnectionStatus,
@@ -73,6 +77,9 @@ package enum SyncPolicy {
     ) -> SyncDecision {
         guard status == .connected else { return .skip }
         if let reset = pause?.resumesAfter, reset > now {
+            if case .wait = afterRateLimit(resetsAt: reset, now: now) {
+                return .wait(until: reset)
+            }
             return trigger == .syncNow ? .showReset(reset) : .skip
         }
         if let inProgress = state.inProgress, canResume(inProgress, now: now) {

@@ -47,6 +47,17 @@ private final class ModelBox {
     var model: SyncModel?
 }
 
+/// Counts the waits a test's sleep is asked for.
+private final class WaitCounter {
+    private(set) var count = 0
+
+    /// Counts this wait and returns its number, from 1.
+    func next() -> Int {
+        count += 1
+        return count
+    }
+}
+
 /// Requests a test makes while the model is busy, and waits for later.
 private final class LaterRequests {
     private var tasks: [Task<Void, Never>] = []
@@ -324,6 +335,31 @@ struct `Sync model` {
 
         #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
         #expect(fakes.rides.requests.count == 1)
+    }
+
+    @Test func `becoming active again before a near reset waits again, then carries on`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(600)
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        let box = ModelBox()
+        let waits = WaitCounter()
+        // The first wait is cancelled by leaving the foreground; the second runs out.
+        let model = fakes.model(sleep: { _ in
+            if await waits.next() == 1 {
+                await box.model?.appLeftForeground()
+                try Task.checkCancellation()
+            }
+        })
+        box.model = model
+
+        await model.appBecameActive()
+        let paused = model.activity
+        await model.appBecameActive()
+
+        #expect(paused == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(waits.count == 2)
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == now)
     }
 
     @Test func `requests during a sync wait for it, then run once, combined`() async {
