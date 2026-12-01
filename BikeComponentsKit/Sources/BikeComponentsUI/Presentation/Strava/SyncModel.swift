@@ -146,7 +146,8 @@ public final class SyncModel {
         case .sync, .resume:
             await run()
         case let .wait(until):
-            // The sync paused when leaving the foreground cancelled its wait.
+            // A paused sync whose reset is now near: a wait cancelled by leaving the foreground,
+            // or a daily reset that has come within 15 minutes.
             if await waitOut(until, reason: .rateLimited(resetsAt: until)) {
                 await run()
             }

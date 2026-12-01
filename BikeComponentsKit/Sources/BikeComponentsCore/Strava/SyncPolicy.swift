@@ -25,7 +25,8 @@ package enum SyncDecision: Sendable, Equatable {
 /// A sync that stopped with `.paused` and hasn't carried on yet. It may have saved nothing,
 /// so the cache has no `inProgress` for it.
 package struct SyncPause: Sendable, Equatable {
-    /// When a daily rate limit resets; `nil` for a pause with nothing to wait for (offline, unavailable).
+    /// When the rate limit resets: a daily limit, or a near reset whose wait was cancelled by
+    /// leaving the foreground. `nil` for a pause with nothing to wait for (offline, unavailable).
     package let resumesAfter: Date?
 
     package init(resumesAfter: Date?) {
