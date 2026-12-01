@@ -40,6 +40,21 @@ enum BrokerEndpoint: Sendable {
     }
 }
 
+/// The sign-in's routes, which the web authentication session opens and returns from (ADR-0023).
+extension BrokerEndpoint {
+    static let callbackPath = "/v1/\(app)/callback"
+
+    /// `GET /v1/bike-components/authorize?state=…`. `nil` only for a host that can't be a URL's host.
+    static func authorizeURL(host: String, state: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        components.path = "/v1/\(app)/authorize"
+        components.queryItems = [URLQueryItem(name: "state", value: state)]
+        return components.url
+    }
+}
+
 /// The broker's answer to `/token` and `/refresh` (ADR-0023). `scope` comes only from `/token`,
 /// when Strava returns it.
 struct TokenResponse: Decodable {

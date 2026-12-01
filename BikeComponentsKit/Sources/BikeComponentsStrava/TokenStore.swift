@@ -94,6 +94,22 @@ actor TokenStore {
         Logger.strava.notice("Strava tokens deleted")
     }
 
+    /// Replaces the stored tokens, unsaved ones included, with a new connection's (ADR-0025).
+    /// Waits for any refresh in progress first, so it can't write the old tokens back. Saves even
+    /// when the caller is cancelled: the code is spent. A failed write is `unavailable` and leaves
+    /// the stored tokens as they were.
+    func replaceTokens(with new: StoredTokens) async throws(SourceError) {
+        await refreshFinished()
+        do {
+            try keychain.write(new.encoded())
+        } catch {
+            let cause = Self.writeCause(error)
+            Logger.strava.error("\(cause, privacy: .public): unavailable, the new tokens aren't saved")
+            throw .unavailable(detail: cause)
+        }
+        unsaved = nil
+    }
+
     /// Whether this device is connected, from the stored tokens (ADR-0025). Tokens the Keychain
     /// can't read count as connected: the next request reports why, and Disconnect stays offered.
     /// Logs nothing: it is no failure, and a request reports an unreadable item once (ADR-0016).
@@ -209,12 +225,17 @@ actor TokenStore {
             unsaved = nil
         } catch {
             if unsaved == nil {
-                let cause = (error as? KeychainError)?.cause ?? "Encoding the tokens: \(type(of: error))"
+                let cause = Self.writeCause(error)
                 Logger.strava.error("""
                 \(cause, privacy: .public): the tokens are kept in memory and written again on each access
                 """)
             }
             unsaved = tokens
         }
+    }
+
+    /// Why writing the tokens failed: the Keychain's operation and `OSStatus`, or the encoding.
+    private static func writeCause(_ error: any Error) -> String {
+        (error as? KeychainError)?.cause ?? "Encoding the tokens: \(type(of: error))"
     }
 }
