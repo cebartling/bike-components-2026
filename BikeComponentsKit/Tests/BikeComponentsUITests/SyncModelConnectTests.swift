@@ -100,6 +100,32 @@ struct `Sync model connecting` {
         #expect(fakes.connection.calls == [.revoke, .deleteTokens])
     }
 
+    @Test func `a disconnect asked for during a connect runs after it, and drops its sync`() async {
+        var fakes = Fakes()
+        fakes.connection = FakeSourceConnection(status: .notConnected, failures: [:])
+        // The deletion fails, so the tokens the connect saved stay: a sync would run if asked for.
+        let failed = RepositoryError.storeFailed(detail: "Cache delete: invented")
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.deleteAll: failed])
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.connection.whileConnecting {
+            guard let model = await box.model else { return }
+            await later.make([.disconnect], on: model)
+        }
+        let model = fakes.model()
+        box.model = model
+
+        let outcome = await model.connect(callback: callback, request: FakeSourceConnection.request)
+        await later.finished()
+        await model.syncNow()
+
+        #expect(outcome == .connected)
+        #expect(later.disconnects == [.failure(.repository(failed))])
+        #expect(fakes.connection.calls == [.connect, .revoke])
+        // Only the `syncNow()` above synced: the connect's own sync was dropped.
+        #expect(fakes.bikes.callCount == 1)
+    }
+
     @Test func `a disconnect drops a connect waiting behind a sync`() async {
         var fakes = Fakes()
         let box = ModelBox()
