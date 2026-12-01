@@ -82,6 +82,48 @@ struct `Sync model connecting` {
         #expect(fakes.bikes.callCount == 2)
     }
 
+    @Test func `connects waiting behind a sync each run, then one sync follows`() async {
+        var fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.rides = rides(hookOnSecondRequest: {
+            guard let model = await box.model else { return }
+            await later.make([.connect, .connect], on: model)
+        })
+        let model = fakes.model()
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+        // Returns once the sync the connects asked for has run.
+        await model.appBecameActive()
+
+        #expect(later.connects == [.connected, .connected])
+        #expect(fakes.connection.calls == [.connect, .connect])
+        // The first sync, then one for both connects.
+        #expect(fakes.bikes.callCount == 2)
+    }
+
+    @Test func `a connect's sync joins a check on becoming active, and syncs as asked for`() async {
+        var fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        fakes.rides = rides(hookOnSecondRequest: {
+            guard let model = await box.model else { return }
+            await later.make([.becomeActive, .connect], on: model)
+        })
+        let model = fakes.model()
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+
+        #expect(later.connects == [.connected])
+        // The first sync completed just now, so becoming active alone wouldn't sync: the one sync
+        // after it is the connect's, combined with the check.
+        #expect(fakes.bikes.callCount == 2)
+    }
+
     @Test func `a connect asked for during a disconnect is dropped`() async {
         let fakes = Fakes()
         let box = ModelBox()
