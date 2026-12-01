@@ -79,7 +79,7 @@ actor StravaCacheFile: StravaCache {
             if let version, version != CacheFile.currentVersion {
                 return try discard(because: Self.otherVersion(version))
             }
-            return try discard(because: "doesn't decode (\(type(of: error)))")
+            return try discard(because: "doesn't decode (\(Self.decodingFailure(error)))")
         }
         guard file.version == CacheFile.currentVersion else {
             return try discard(because: Self.otherVersion(file.version))
@@ -89,6 +89,29 @@ actor StravaCacheFile: StravaCache {
 
     private static func otherVersion(_ version: Int) -> String {
         "has format version \(version), not \(CacheFile.currentVersion)"
+    }
+
+    /// Where decoding stopped, like `DecodingError at rides[3].meters`: keys and indexes only,
+    /// never a value (ADR-0016). At the current version this usually means a stored field changed
+    /// without raising `CacheFile.currentVersion`.
+    private static func decodingFailure(_ error: any Error) -> String {
+        guard let error = error as? DecodingError else { return "\(type(of: error))" }
+        let path: [any CodingKey] = switch error {
+        case let .keyNotFound(key, context):
+            context.codingPath + [key]
+        case let .typeMismatch(_, context), let .valueNotFound(_, context), let .dataCorrupted(context):
+            context.codingPath
+        @unknown default:
+            []
+        }
+        let described = path.reduce(into: "") { result, key in
+            if let index = key.intValue {
+                result += "[\(index)]"
+            } else {
+                result += result.isEmpty ? key.stringValue : ".\(key.stringValue)"
+            }
+        }
+        return described.isEmpty ? "DecodingError" : "DecodingError at \(described)"
     }
 
     /// Deletes a file the cache can't use; the next sync refills it (ADR-0024).
