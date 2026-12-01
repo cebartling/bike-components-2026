@@ -4,6 +4,10 @@ import Observation
 
 /// Runs the Strava sync for the whole app (ADR-0025). Built once by the composition root and
 /// kept in `AppModels`. Core's `SyncPolicy` decides when to sync; this model applies it.
+///
+/// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
+/// time, and requests that arrive meanwhile combine into one run after it. Disconnecting joins
+/// it with its first caller, reconciliation and bike linking with #4.
 @Observable
 public final class SyncModel {
     /// What the sync is doing, for the sync status a screen shows.
@@ -33,7 +37,9 @@ public final class SyncModel {
     /// A sync that stopped with `.paused` and hasn't carried on yet.
     private var pause: SyncPause?
     /// The work running now, so leaving the foreground can cancel a rate-limit wait.
-    private var work: Task<Void, Never>?
+    private var running: Task<Void, Never>?
+    /// The run waiting for `running` to end, which later requests join (ADR-0025).
+    private var queued: (run: Task<Void, Never>, trigger: SyncTrigger)?
 
     public init(
         connection: any SourceConnection,
@@ -64,16 +70,46 @@ public final class SyncModel {
     /// reset. A sync between requests carries on.
     func appLeftForeground() {
         if case .waiting = activity {
-            work?.cancel()
+            running?.cancel()
         }
     }
 
+    /// Returns when the run this request joined has ended.
     private func request(_ trigger: SyncTrigger) async {
+        if let queued {
+            // A sync asked for outranks a check on becoming active.
+            if trigger == .syncNow {
+                self.queued?.trigger = .syncNow
+            }
+            await queued.run.value
+            return
+        }
+        guard let running else {
+            await start(trigger)
+            return
+        }
+        // ADR-0008's app-wide exception, as in `start`: waits for the running work, then runs
+        // the combined requests.
+        let run = Task {
+            await running.value
+            let combined = queued?.trigger ?? trigger
+            queued = nil
+            await start(combined)
+        }
+        queued = (run, trigger)
+        await run.value
+    }
+
+    private func start(_ trigger: SyncTrigger) async {
         // ADR-0008's app-wide exception: the work runs in a task the model keeps, so a screen
         // going away never cancels a sync, and leaving the foreground can cancel a wait.
         let task = Task { await perform(trigger) }
-        work = task
+        running = task
         await task.value
+        // A queued run may have started already, in its own `start`.
+        if running == task {
+            running = nil
+        }
     }
 
     private func perform(_ trigger: SyncTrigger) async {

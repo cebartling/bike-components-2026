@@ -47,6 +47,26 @@ private final class ModelBox {
     var model: SyncModel?
 }
 
+/// Requests a test makes while the model is busy, and waits for later.
+private final class LaterRequests {
+    private var tasks: [Task<Void, Never>] = []
+
+    /// Becomes active and asks to sync twice, each in its own task, and lets each reach the
+    /// model before returning.
+    func make(on model: SyncModel) async {
+        tasks.append(Task { await model.appBecameActive() })
+        tasks.append(Task { await model.syncNow() })
+        tasks.append(Task { await model.syncNow() })
+        await Task.yield()
+    }
+
+    func finished() async {
+        for task in tasks {
+            await task.value
+        }
+    }
+}
+
 /// The fakes behind one model, new for each test (ADR-0012).
 private struct Fakes {
     var connection = FakeSourceConnection(status: .connected, failures: [:])
@@ -273,5 +293,28 @@ struct `Sync model` {
         #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
         #expect(fakes.rides.requests.count == 1)
         #expect(model.failure == nil)
+    }
+
+    @Test func `requests during a sync wait for it, then run once, combined`() async {
+        var fakes = Fakes()
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: now.addingTimeInterval(600))
+        let box = ModelBox()
+        let later = LaterRequests()
+        let model = fakes.model(sleep: { _ in
+            guard let model = await box.model else { return }
+            await later.make(on: model)
+        })
+        box.model = model
+
+        await model.appBecameActive()
+        let bikeReadsByFirstSync = fakes.bikes.callCount
+        await later.finished()
+
+        // The first sync read the bikes once; the three later requests combined into one
+        // `syncNow` run after it, which read them again.
+        #expect(bikeReadsByFirstSync == 1)
+        #expect(fakes.bikes.callCount == 2)
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == now)
     }
 }
