@@ -38,10 +38,12 @@ struct `Strava cache file` {
         }
     }
 
-    @Test func `a file that doesn't decode is deleted, and the cache is empty`() async throws {
+    /// Not JSON at all, and the current version with a body that doesn't decode.
+    @Test(arguments: ["not a cache", #"{"version": 1}"#])
+    func `a file that doesn't decode is deleted, and the cache is empty`(contents: String) async throws {
         try await withTemporaryDirectory { directory in
             let url = fileURL(in: directory)
-            try Data("not a cache".utf8).write(to: url)
+            try Data(contents.utf8).write(to: url)
 
             let loaded = try await StravaCacheFile(url: url).load()
 
