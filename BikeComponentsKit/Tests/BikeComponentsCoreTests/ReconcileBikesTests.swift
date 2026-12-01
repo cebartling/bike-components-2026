@@ -37,6 +37,7 @@ struct `Bike merges` {
         [bike(1, "b1"), bike(1, "b1")],
         [bike(1, "b1"), bike(2, "b2")],
         [bike(1, nil), bike(2, nil)],
+        [bike(1, ""), bike(2, "")],
         [bike(1, "b1"), bike(2, nil)],
         [],
     ])

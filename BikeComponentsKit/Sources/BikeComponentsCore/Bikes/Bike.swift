@@ -9,8 +9,9 @@ public struct Bike: Sendable, Equatable {
     /// restores after duplicates arrive from another device (ADR-0009).
     package let gearID: String?
 
+    /// An empty `gearID` is stored as `nil`, so an empty value never links bikes to each other.
     package init(id: UUID, gearID: String?) {
         self.id = id
-        self.gearID = gearID
+        self.gearID = gearID?.isEmpty == true ? nil : gearID
     }
 }
