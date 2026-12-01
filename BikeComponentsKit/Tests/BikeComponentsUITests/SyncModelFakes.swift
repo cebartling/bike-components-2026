@@ -5,7 +5,7 @@ import Foundation
 import Synchronization
 import Testing
 
-// Fakes and helpers for `SyncModelTests.swift`.
+// Fakes and helpers for the sync model's and the connect sheet model's tests.
 
 /// The fixed date the sync model's tests run at.
 let now = Date(timeIntervalSince1970: 1_700_000_000)
