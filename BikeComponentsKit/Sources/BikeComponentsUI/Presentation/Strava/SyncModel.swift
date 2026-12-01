@@ -144,6 +144,8 @@ public final class SyncModel {
     /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome. A rate
     /// limit that resets soon is waited out, then the sync carries on (`SyncPolicy.afterRateLimit`).
     private func run() async {
+        // A paused sync carries on now; `paused(_:resumesAfter:)` records it again if it stops.
+        pause = nil
         while true {
             activity = .syncing(ridesSaved: 0)
             let outcome: SyncOutcome
@@ -159,7 +161,6 @@ public final class SyncModel {
             switch outcome {
             case let .completed(startedAt):
                 lastCompletedSync = startedAt
-                pause = nil
                 failure = nil
                 savedChanges += 1
                 activity = .idle
