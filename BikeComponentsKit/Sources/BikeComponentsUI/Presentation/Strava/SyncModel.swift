@@ -6,8 +6,8 @@ import Observation
 /// kept in `AppModels`. Core's `SyncPolicy` decides when to sync; this model applies it.
 ///
 /// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
-/// time, and requests that arrive meanwhile combine into one run after it. Disconnecting joins
-/// it with its first caller, reconciliation and bike linking with #4.
+/// time, and requests of the same kind that arrive meanwhile combine into one run after it. A
+/// disconnect runs first (ADR-0025). Reconciliation and bike linking join with #4.
 @Observable
 public final class SyncModel {
     /// What the sync is doing, for the sync status a screen shows.
@@ -32,6 +32,7 @@ public final class SyncModel {
     private let connection: any SourceConnection
     private let cache: any StravaCache
     private let sync: SyncStrava
+    private let disconnection: DisconnectStrava
     private let now: () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     /// A sync that stopped with `.paused` and hasn't carried on yet.
@@ -43,10 +44,18 @@ public final class SyncModel {
     /// Whether the app is in the foreground, where alone a rate-limit wait runs (ADR-0025). The
     /// model is built while the app launches in the foreground.
     private var inForeground = true
-    /// The work running now, so leaving the foreground can cancel a rate-limit wait.
+    /// The sync running now, so leaving the foreground can cancel its wait and a disconnect can
+    /// stop it.
     private var running: Task<Void, Never>?
-    /// The run waiting for `running` to end, which later requests join (ADR-0025).
-    private var queued: (run: Task<Void, Never>, trigger: SyncTrigger)?
+    /// Sync requests waiting for the work before them, combined into one run.
+    private var pendingSync: (trigger: SyncTrigger, waiters: [CheckedContinuation<Void, Never>])?
+    /// Disconnect requests waiting to run, and then those that joined the one running.
+    private var pendingDisconnect: [CheckedContinuation<DisconnectResult, Never>]?
+    private var disconnecting: [CheckedContinuation<DisconnectResult, Never>]?
+    /// Runs the waiting work, one piece at a time; `nil` when there is none.
+    private var worker: Task<Void, Never>?
+
+    typealias DisconnectResult = Result<DisconnectOutcome, DisconnectError>
 
     public init(
         connection: any SourceConnection,
@@ -59,6 +68,7 @@ public final class SyncModel {
         self.connection = connection
         self.cache = cache
         sync = SyncStrava(bikes: bikes, rides: rides, cache: cache)
+        disconnection = DisconnectStrava(connection: connection, cache: cache)
         self.now = now
         self.sleep = sleep
     }
@@ -83,42 +93,125 @@ public final class SyncModel {
         }
     }
 
-    /// Returns when the run this request joined has ended.
-    private func request(_ trigger: SyncTrigger) async {
-        if let queued {
-            // A sync asked for outranks a check on becoming active.
-            if trigger == .syncNow {
-                self.queued?.trigger = .syncNow
+    /// Disconnects this device from Strava (ADR-0025), and returns how it ended. It stops a sync
+    /// or rate-limit wait that is running (its saved progress stays, about to be deleted), drops
+    /// the syncs waiting, and runs next. A disconnect asked for while one waits or runs joins it.
+    func disconnect() async -> DisconnectResult {
+        await withCheckedContinuation { waiter in
+            if disconnecting != nil {
+                disconnecting?.append(waiter)
+                return
             }
-            await queued.run.value
-            return
+            pendingDisconnect = (pendingDisconnect ?? []) + [waiter]
+            pendingSync?.waiters.forEach { $0.resume() }
+            pendingSync = nil
+            running?.cancel()
+            startWorker()
         }
-        guard let running else {
-            await start(trigger)
-            return
-        }
-        // ADR-0008's app-wide exception, as in `start`: waits for the running work, then runs
-        // the combined requests.
-        let run = Task {
-            await running.value
-            let combined = queued?.trigger ?? trigger
-            queued = nil
-            await start(combined)
-        }
-        queued = (run, trigger)
-        await run.value
     }
 
-    private func start(_ trigger: SyncTrigger) async {
-        // ADR-0008's app-wide exception: the work runs in a task the model keeps, so a screen
-        // going away never cancels a sync, and leaving the foreground can cancel a wait.
-        let task = Task { await perform(trigger) }
-        running = task
-        await task.value
-        // A queued run may have started already, in its own `start`.
-        if running == task {
-            running = nil
+    /// Returns when the run this request joined has ended, at once when it is dropped.
+    private func request(_ trigger: SyncTrigger) async {
+        // A sync asked for while a disconnect waits or runs is dropped: it would run without
+        // tokens or refill the cache being deleted (ADR-0025).
+        guard pendingDisconnect == nil, disconnecting == nil else {
+            return
         }
+        await withCheckedContinuation { waiter in
+            if var pending = pendingSync {
+                // A sync asked for outranks a check on becoming active.
+                if trigger == .syncNow {
+                    pending.trigger = .syncNow
+                }
+                pending.waiters.append(waiter)
+                pendingSync = pending
+            } else {
+                pendingSync = (trigger, [waiter])
+            }
+            startWorker()
+        }
+    }
+
+    private func startWorker() {
+        guard worker == nil else {
+            return
+        }
+        // ADR-0008's app-wide exception: the work runs in a task the model keeps, so a screen
+        // going away never cancels a sync or a disconnect.
+        worker = Task { await work() }
+    }
+
+    /// Runs the waiting work, a disconnect before a sync, until none is left.
+    private func work() async {
+        while true {
+            if let waiters = pendingDisconnect {
+                pendingDisconnect = nil
+                disconnecting = waiters
+                let result = await runDisconnect()
+                let joined = disconnecting ?? []
+                disconnecting = nil
+                joined.forEach { $0.resume(returning: result) }
+            } else if let pending = pendingSync {
+                pendingSync = nil
+                // A task of its own, so leaving the foreground or a disconnect cancels the sync
+                // and nothing else.
+                let task = Task { await perform(pending.trigger) }
+                running = task
+                await task.value
+                running = nil
+                pending.waiters.forEach { $0.resume() }
+            } else {
+                worker = nil
+                return
+            }
+        }
+    }
+
+    /// Runs `DisconnectStrava`. Whatever it deleted, a later sync starts from the cache as it now
+    /// is, and screens reload; a failure is the caller's to show.
+    private func runDisconnect() async -> DisconnectResult {
+        let result: DisconnectResult
+        do throws(DisconnectError) {
+            result = try await .success(disconnection.run())
+        } catch {
+            result = .failure(error)
+        }
+        switch result {
+        case .success:
+            pause = nil
+            activity = .idle
+            failure = nil
+        case .failure(.source):
+            // Deleting the tokens failed, after the cache was deleted. (A cancelled revoke, which
+            // deletes nothing, can't happen here: nothing cancels the worker.)
+            pause = nil
+            activity = .idle
+        case .failure(.repository):
+            // The cache and tokens are as they were, a pause and its reset included.
+            break
+        }
+        await reloadLastCompletedSync()
+        savedChanges += 1
+        return result
+    }
+
+    private func reloadLastCompletedSync() async {
+        do throws(RepositoryError) {
+            lastCompletedSync = try await cache.load().state.lastCompletedSync
+        } catch {
+            failure = .repository(error)
+            readFailure = failure
+            return
+        }
+        cacheRead()
+    }
+
+    /// The cache read: a failure an earlier read set no longer holds.
+    private func cacheRead() {
+        if let readFailure, failure == readFailure {
+            failure = nil
+        }
+        readFailure = nil
     }
 
     private func perform(_ trigger: SyncTrigger) async {
@@ -133,10 +226,7 @@ public final class SyncModel {
             readFailure = failure
             return
         }
-        if let readFailure, failure == readFailure {
-            failure = nil
-        }
-        readFailure = nil
+        cacheRead()
         lastCompletedSync = state.lastCompletedSync
         let status = await connection.status()
         switch SyncPolicy.decide(trigger: trigger, status: status, state: state, pause: pause, now: now()) {
@@ -153,7 +243,11 @@ public final class SyncModel {
             }
         }
     }
+}
 
+// MARK: Running a sync
+
+extension SyncModel {
     /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome. A rate
     /// limit that resets soon is waited out, then the sync carries on (`SyncPolicy.afterRateLimit`).
     private func run() async {
