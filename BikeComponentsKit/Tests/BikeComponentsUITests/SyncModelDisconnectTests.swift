@@ -77,6 +77,22 @@ struct `Sync model disconnecting` {
         #expect(fakes.rides.requests.count == 1)
     }
 
+    @Test func `the cache read after a disconnect clears an earlier read's failure`() async {
+        var fakes = Fakes()
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [
+            .purge: .storeFailed(detail: "Cache read: invented"),
+            .deleteAll: .storeFailed(detail: "Cache delete: invented"),
+        ])
+        let model = fakes.model()
+        await model.appBecameActive()
+        let failure = model.failure
+
+        _ = await model.disconnect()
+
+        #expect(failure == .repository(.storeFailed(detail: "Cache read: invented")))
+        #expect(model.failure == nil)
+    }
+
     @Test func `a disconnect during a sync stops it, then runs`() async {
         var fakes = Fakes()
         let box = ModelBox()

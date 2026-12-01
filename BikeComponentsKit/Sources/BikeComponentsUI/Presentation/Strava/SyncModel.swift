@@ -201,7 +201,17 @@ public final class SyncModel {
         } catch {
             failure = .repository(error)
             readFailure = failure
+            return
         }
+        cacheRead()
+    }
+
+    /// The cache read: a failure an earlier read set no longer holds.
+    private func cacheRead() {
+        if let readFailure, failure == readFailure {
+            failure = nil
+        }
+        readFailure = nil
     }
 
     private func perform(_ trigger: SyncTrigger) async {
@@ -216,10 +226,7 @@ public final class SyncModel {
             readFailure = failure
             return
         }
-        if let readFailure, failure == readFailure {
-            failure = nil
-        }
-        readFailure = nil
+        cacheRead()
         lastCompletedSync = state.lastCompletedSync
         let status = await connection.status()
         switch SyncPolicy.decide(trigger: trigger, status: status, state: state, pause: pause, now: now()) {
@@ -236,7 +243,11 @@ public final class SyncModel {
             }
         }
     }
+}
 
+// MARK: Running a sync
+
+extension SyncModel {
     /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome. A rate
     /// limit that resets soon is waited out, then the sync carries on (`SyncPolicy.afterRateLimit`).
     private func run() async {
