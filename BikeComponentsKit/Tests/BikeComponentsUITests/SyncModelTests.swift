@@ -314,6 +314,10 @@ struct `Sync model` {
         // `syncNow` run after it, which read them again.
         #expect(bikeReadsByFirstSync == 1)
         #expect(fakes.bikes.callCount == 2)
+        // Pins that the requests arrived during the wait: the first run purges three times (on
+        // becoming active, then in each `SyncStrava` run around the wait) and the combined run
+        // once. Had they arrived after it, `appBecameActive()` would have run alone, a fifth.
+        #expect(fakes.cache.calls.filter { $0 == .purge }.count == 4)
         #expect(model.activity == .idle)
         #expect(model.lastCompletedSync == now)
     }
