@@ -103,13 +103,14 @@ actor StravaCacheFile: StravaCache {
     }
 
     /// Logs the failure once, where it is mapped to `storeFailed`, and returns it (ADR-0011,
-    /// ADR-0016).
+    /// ADR-0016). Foundation's file errors are all `NSError`, so the detail names the error by
+    /// its domain and code instead of its type.
     private func failure(_ operation: String, _ error: any Error) -> RepositoryError {
         let nsError = error as NSError
         Logger.persistence.error("""
         \(operation, privacy: .public): storeFailed \(nsError.domain, privacy: .public) \
         \(nsError.code, privacy: .public) \(error.localizedDescription, privacy: .private)
         """)
-        return .storeFailed(detail: "\(operation): \(type(of: error)) \(error.localizedDescription)")
+        return .storeFailed(detail: "\(operation): \(nsError.domain) \(nsError.code) \(error.localizedDescription)")
     }
 }

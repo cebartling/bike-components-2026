@@ -94,7 +94,7 @@ struct `Strava cache file` {
 
             let error = await failure { () async throws(RepositoryError) in _ = try await cache.load() }
 
-            #expect(storeFailedDetail(error)?.hasPrefix("Cache read: ") == true)
+            #expect(storeFailedDetail(error)?.hasPrefix("Cache read: NSCocoaErrorDomain 256 ") == true)
             #expect(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
     }
@@ -118,7 +118,7 @@ struct `Strava cache file` {
                 try await cache.saveBikes([.fixture(gearID: "b2")], seenBy: syncStart.addingTimeInterval(60))
             }
 
-            #expect(storeFailedDetail(error)?.hasPrefix("Cache write: ") == true)
+            #expect(storeFailedDetail(error)?.hasPrefix("Cache write: NSCocoaErrorDomain 513 ") == true)
             #expect(try await cache.load() == saved)
         }
     }
