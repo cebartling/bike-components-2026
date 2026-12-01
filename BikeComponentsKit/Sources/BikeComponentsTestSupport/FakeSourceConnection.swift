@@ -1,12 +1,21 @@
 import BikeComponentsCore
+import Foundation
 import Synchronization
 
 /// An in-memory `SourceConnection` holding the connection's status. It records every call
 /// and can be told to fail a method every time it is called.
 package final class FakeSourceConnection: SourceConnection {
     package enum Method: Sendable, Hashable {
-        case revoke, deleteTokens
+        case connect, revoke, deleteTokens
     }
+
+    /// The sign-in every `authorizationRequest()` returns. Its URL is a literal that parses.
+    package static let request = AuthorizationRequest(
+        url: URL(string: "https://broker.invalid/v1/bike-components/authorize?state=invented-state")!,
+        callbackHost: "broker.invalid",
+        callbackPath: "/v1/bike-components/callback",
+        state: "invented-state",
+    )
 
     private struct State {
         var status: ConnectionStatus
@@ -35,6 +44,15 @@ package final class FakeSourceConnection: SourceConnection {
     /// Runs `action` at the start of every `revoke()`, so a test can act while a disconnect runs.
     package func whileRevoking(_ action: @escaping @Sendable () async -> Void) {
         revoking.withLock { $0 = action }
+    }
+
+    package func authorizationRequest() async -> AuthorizationRequest {
+        Self.request
+    }
+
+    /// Connects whatever the callback holds: the adapter's callback rules are tested there.
+    package func connect(callback _: URL, request _: AuthorizationRequest) async throws(SourceError) {
+        try perform(.connect) { $0.status = .connected }
     }
 
     package func revoke() async throws(SourceError) {

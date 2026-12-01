@@ -31,6 +31,13 @@ public protocol StravaCache: Sendable {
 
 /// This device's Strava connection: its stored tokens and Strava's authorization (ADR-0025).
 public protocol SourceConnection: Sendable {
+    /// A new sign-in, with a new random `state`, each time.
+    func authorizationRequest() async -> AuthorizationRequest
+    /// Connects with the sign-in's `callback`: checks it belongs to `request`, exchanges its code
+    /// and saves the tokens, replacing any stored ones. A sign-in the user denied is `cancelled`,
+    /// a callback with another `state` or no code `invalidCallback`, and one without the scopes
+    /// the app reads with `missingScopes`; those save nothing.
+    func connect(callback: URL, request: AuthorizationRequest) async throws(SourceError)
     /// Revokes the app's authorization with Strava, keeping the stored tokens.
     /// Throws `notConnected` when no tokens are stored.
     func revoke() async throws(SourceError)
