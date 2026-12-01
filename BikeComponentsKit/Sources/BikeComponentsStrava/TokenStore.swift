@@ -94,6 +94,19 @@ actor TokenStore {
         Logger.strava.notice("Strava tokens deleted")
     }
 
+    /// Whether this device is connected, from the stored tokens (ADR-0025). Tokens the Keychain
+    /// can't read count as connected: the next request reports why, and Disconnect stays offered.
+    func status() -> ConnectionStatus {
+        do {
+            return try storedTokens().rejected ? .needsReconnect : .connected
+        } catch .notConnected {
+            return .notConnected
+        } catch {
+            // `storedTokens()` logged the failure where it mapped it.
+            return .connected
+        }
+    }
+
     private func refreshFinished() async {
         while let refreshTask {
             _ = await refreshTask.value

@@ -203,4 +203,35 @@ struct `Strava connection` {
         #expect(result == .cancelled)
         #expect(try TokenFixtures.saved(keychain) == TokenFixtures.tokens())
     }
+
+    @Test func `stored tokens are connected, refused ones need a reconnect, none aren't connected`() async throws {
+        let transport = FakeHTTPTransport(answers: [:])
+        let (stored, _) = try connection(TokenFixtures.keychain(TokenFixtures.tokens()), transport)
+        let (refused, _) = try connection(TokenFixtures.keychain(TokenFixtures.tokens(rejected: true)), transport)
+        let (missing, _) = try connection(TokenFixtures.keychain(nil), transport)
+
+        #expect(await stored.status() == .connected)
+        #expect(await refused.status() == .needsReconnect)
+        #expect(await missing.status() == .notConnected)
+        #expect(transport.requests.isEmpty)
+    }
+
+    @Test func `tokens the Keychain can't read count as connected, so the next request reports why`() async throws {
+        let keychain = try TokenFixtures.keychain(TokenFixtures.tokens())
+        keychain.failReads(with: KeychainError(operation: .read, status: errSecInteractionNotAllowed))
+        let (connection, _) = try connection(keychain, FakeHTTPTransport(answers: [:]))
+
+        #expect(await connection.status() == .connected)
+    }
+
+    @Test func `deleted tokens aren't connected`() async throws {
+        let (connection, _) = try connection(
+            TokenFixtures.keychain(TokenFixtures.tokens()),
+            FakeHTTPTransport(answers: [:]),
+        )
+
+        try await connection.deleteTokens()
+
+        #expect(await connection.status() == .notConnected)
+    }
 }

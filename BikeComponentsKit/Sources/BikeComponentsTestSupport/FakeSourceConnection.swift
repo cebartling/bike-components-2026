@@ -1,7 +1,7 @@
 import BikeComponentsCore
 import Synchronization
 
-/// An in-memory `SourceConnection` holding whether tokens are stored. It records every call
+/// An in-memory `SourceConnection` holding the connection's status. It records every call
 /// and can be told to fail a method every time it is called.
 package final class FakeSourceConnection: SourceConnection {
     package enum Method: Sendable, Hashable {
@@ -9,20 +9,21 @@ package final class FakeSourceConnection: SourceConnection {
     }
 
     private struct State {
-        var hasTokens: Bool
+        var status: ConnectionStatus
         var calls: [Method] = []
     }
 
     private let state: Mutex<State>
     private let failures: [Method: SourceError]
 
-    package init(hasTokens: Bool, failures: [Method: SourceError]) {
-        state = Mutex(State(hasTokens: hasTokens))
+    package init(status: ConnectionStatus, failures: [Method: SourceError]) {
+        state = Mutex(State(status: status))
         self.failures = failures
     }
 
+    /// Whether tokens are stored, refused ones included.
     package var hasTokens: Bool {
-        state.withLock { $0.hasTokens }
+        state.withLock { $0.status != .notConnected }
     }
 
     /// Every call, in order, including the ones that failed.
@@ -32,14 +33,19 @@ package final class FakeSourceConnection: SourceConnection {
 
     package func revoke() async throws(SourceError) {
         try perform(.revoke) { (state: inout State) throws(SourceError) in
-            if !state.hasTokens {
+            if state.status == .notConnected {
                 throw .notConnected
             }
         }
     }
 
     package func deleteTokens() async throws(SourceError) {
-        try perform(.deleteTokens) { $0.hasTokens = false }
+        try perform(.deleteTokens) { $0.status = .notConnected }
+    }
+
+    /// Not recorded in `calls`: it reads, like the adapter's, without a request.
+    package func status() async -> ConnectionStatus {
+        state.withLock { $0.status }
     }
 
     private func perform(

@@ -17,7 +17,7 @@ private func connection(
     hasTokens: Bool = true,
     failures: [FakeSourceConnection.Method: SourceError] = [:],
 ) -> FakeSourceConnection {
-    FakeSourceConnection(hasTokens: hasTokens, failures: failures)
+    FakeSourceConnection(status: hasTokens ? .connected : .notConnected, failures: failures)
 }
 
 private func disconnect(
