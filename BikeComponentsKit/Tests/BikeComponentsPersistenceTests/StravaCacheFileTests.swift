@@ -20,6 +20,13 @@ private func failure(_ call: () async throws(RepositoryError) -> Void) async -> 
     }
 }
 
+private func setPermissions(_ permissions: Int, of directory: URL) throws {
+    try FileManager.default.setAttributes(
+        [.posixPermissions: permissions],
+        ofItemAtPath: directory.path(percentEncoded: false),
+    )
+}
+
 /// The detail of a `storeFailed`, or `nil` for anything else.
 private func storeFailedDetail(_ error: RepositoryError?) -> String? {
     guard case let .storeFailed(detail) = error else { return nil }
@@ -92,15 +99,27 @@ struct `Strava cache file` {
         }
     }
 
-    @Test func `a write that fails is storeFailed`() async throws {
+    @Test func `a write that fails is storeFailed and keeps the cache as it was`() async throws {
         try await withTemporaryDirectory { directory in
-            let cache = StravaCacheFile(url: directory.appending(path: "missing/StravaCache.json"))
+            let cache = StravaCacheFile(url: fileURL(in: directory))
+            try await cache.saveBikes([.fixture(gearID: "b1")], seenBy: syncStart)
+            let saved = try await cache.load()
+            // A read-only directory: the file can be read, but not replaced.
+            try setPermissions(0o555, of: directory)
+            defer {
+                do {
+                    try setPermissions(0o755, of: directory)
+                } catch {
+                    Issue.record("Couldn't make \(directory.lastPathComponent) writable: \(error.localizedDescription)")
+                }
+            }
 
             let error = await failure { () async throws(RepositoryError) in
-                try await cache.saveBikes([.fixture(gearID: "b1")], seenBy: syncStart)
+                try await cache.saveBikes([.fixture(gearID: "b2")], seenBy: syncStart.addingTimeInterval(60))
             }
 
             #expect(storeFailedDetail(error)?.hasPrefix("Cache write: ") == true)
+            #expect(try await cache.load() == saved)
         }
     }
 
