@@ -73,19 +73,32 @@ final class WaitCounter {
 /// Requests a test makes while the model is busy, and waits for later.
 final class LaterRequests {
     private var tasks: [Task<Void, Never>] = []
+    private var arrived = 0
+    private var allArrived: CheckedContinuation<Void, Never>?
 
-    /// Becomes active and asks to sync twice, each in its own task, and lets each reach the
-    /// model before returning.
+    /// Becomes active and asks to sync twice, each in its own task, and returns once all three
+    /// are queued in the model. Each task notes its arrival just before its request, which joins
+    /// the model's queue before the task first suspends; the main actor runs nothing in between,
+    /// so the third arrival means all three are queued. No yield, sleep or poll (ADR-0012).
     func make(on model: SyncModel) async {
-        tasks.append(Task { await model.appBecameActive() })
-        tasks.append(Task { await model.syncNow() })
-        tasks.append(Task { await model.syncNow() })
-        await Task.yield()
+        tasks.append(Task { arrive(); await model.appBecameActive() })
+        tasks.append(Task { arrive(); await model.syncNow() })
+        tasks.append(Task { arrive(); await model.syncNow() })
+        // The tasks can't start before this suspends, so the continuation is in place first.
+        await withCheckedContinuation { allArrived = $0 }
     }
 
     func finished() async {
         for task in tasks {
             await task.value
+        }
+    }
+
+    private func arrive() {
+        arrived += 1
+        if arrived == tasks.count {
+            allArrived?.resume()
+            allArrived = nil
         }
     }
 }
