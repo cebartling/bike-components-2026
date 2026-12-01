@@ -283,7 +283,7 @@ struct `Sync model` {
         // During the first wait, requests queue behind it; then the app leaves the foreground.
         let model = fakes.model(sleep: { _ in
             guard await waits.next() == 1, let model = await box.model else { return }
-            await later.make(on: model)
+            await later.make([.becomeActive, .syncNow, .syncNow], on: model)
             await model.appLeftForeground()
             try Task.checkCancellation()
         })
@@ -304,7 +304,7 @@ struct `Sync model` {
         let later = LaterRequests()
         let model = fakes.model(sleep: { _ in
             guard let model = await box.model else { return }
-            await later.make(on: model)
+            await later.make([.becomeActive, .syncNow, .syncNow], on: model)
         })
         box.model = model
 
