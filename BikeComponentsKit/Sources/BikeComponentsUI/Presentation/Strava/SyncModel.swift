@@ -32,6 +32,8 @@ public final class SyncModel {
     private let sleep: @Sendable (Duration) async throws -> Void
     /// A sync that stopped with `.paused` and hasn't carried on yet.
     private var pause: SyncPause?
+    /// The work running now, so leaving the foreground can cancel a rate-limit wait.
+    private var work: Task<Void, Never>?
 
     public init(
         connection: any SourceConnection,
@@ -58,11 +60,20 @@ public final class SyncModel {
         await request(.syncNow)
     }
 
+    /// Leaving the foreground cancels a rate-limit wait (ADR-0025); the sync pauses until the
+    /// reset. A sync between requests carries on.
+    func appLeftForeground() {
+        if case .waiting = activity {
+            work?.cancel()
+        }
+    }
+
     private func request(_ trigger: SyncTrigger) async {
-        // ADR-0008's app-wide exception: the work runs in a task the model starts, so a screen
-        // going away never cancels a sync.
-        let work = Task { await perform(trigger) }
-        await work.value
+        // ADR-0008's app-wide exception: the work runs in a task the model keeps, so a screen
+        // going away never cancels a sync, and leaving the foreground can cancel a wait.
+        let task = Task { await perform(trigger) }
+        work = task
+        await task.value
     }
 
     private func perform(_ trigger: SyncTrigger) async {
@@ -87,30 +98,55 @@ public final class SyncModel {
         }
     }
 
-    /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome.
+    /// Runs `SyncStrava`, which resumes an interrupted sync itself, and keeps its outcome. A rate
+    /// limit that resets soon is waited out, then the sync carries on (`SyncPolicy.afterRateLimit`).
     private func run() async {
-        activity = .syncing(ridesSaved: 0)
-        let outcome: SyncOutcome
-        do throws(SyncError) {
-            outcome = try await sync.run(now: now()) { ridesSaved in
-                await self.savedPage(ridesSaved: ridesSaved)
+        while true {
+            activity = .syncing(ridesSaved: 0)
+            let outcome: SyncOutcome
+            do throws(SyncError) {
+                outcome = try await sync.run(now: now()) { ridesSaved in
+                    await self.savedPage(ridesSaved: ridesSaved)
+                }
+            } catch {
+                activity = .idle
+                keep(error)
+                return
             }
-        } catch {
-            activity = .idle
-            keep(error)
-            return
+            switch outcome {
+            case let .completed(startedAt):
+                lastCompletedSync = startedAt
+                pause = nil
+                failure = nil
+                savedChanges += 1
+                activity = .idle
+                return
+            case let .paused(reason):
+                guard case let .rateLimited(resetsAt) = reason else {
+                    paused(reason, resumesAfter: nil)
+                    return
+                }
+                switch SyncPolicy.afterRateLimit(resetsAt: resetsAt, now: now()) {
+                case let .pause(resumesAfter):
+                    paused(reason, resumesAfter: resumesAfter)
+                    return
+                case let .wait(until):
+                    activity = .waiting(until: until)
+                    do {
+                        try await sleep(.seconds(max(0, until.timeIntervalSince(now()))))
+                    } catch {
+                        // Cancelled: the app left the foreground.
+                        paused(reason, resumesAfter: until)
+                        return
+                    }
+                }
+            }
         }
-        switch outcome {
-        case let .completed(startedAt):
-            lastCompletedSync = startedAt
-            pause = nil
-            failure = nil
-            savedChanges += 1
-            activity = .idle
-        case let .paused(error):
-            pause = SyncPause(resumesAfter: nil)
-            activity = .paused(error, resumesAfter: nil)
-        }
+    }
+
+    private func paused(_ reason: SourceError, resumesAfter: Date?) {
+        pause = SyncPause(resumesAfter: resumesAfter)
+        activity = .paused(reason, resumesAfter: resumesAfter)
     }
 
     private func savedPage(ridesSaved: Int) {

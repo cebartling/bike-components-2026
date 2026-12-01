@@ -2,6 +2,7 @@ import BikeComponentsCore
 import BikeComponentsTestSupport
 @testable import BikeComponentsUI
 import Foundation
+import Synchronization
 import Testing
 
 private let now = Date(timeIntervalSince1970: 1_700_000_000)
@@ -23,6 +24,29 @@ private func cache(lastSynced age: TimeInterval) -> FakeStravaCache {
     return FakeStravaCache(snapshot: snapshot, failures: [:])
 }
 
+/// The model's current date, which a test moves.
+private final class Clock {
+    var date = now
+}
+
+/// Records each wait and returns at once (ADR-0012).
+private final class RecordingSleep: Sendable {
+    private let recorded = Mutex<[Duration]>([])
+
+    var durations: [Duration] {
+        recorded.withLock { $0 }
+    }
+
+    func sleep(_ duration: Duration) async throws {
+        recorded.withLock { $0.append(duration) }
+    }
+}
+
+/// Holds the model for a sleep that has to reach it, built before the model is.
+private final class ModelBox {
+    var model: SyncModel?
+}
+
 /// The fakes behind one model, new for each test (ADR-0012).
 private struct Fakes {
     var connection = FakeSourceConnection(status: .connected, failures: [:])
@@ -30,16 +54,28 @@ private struct Fakes {
     var rides = FakeRideSource(activities: someRides(3), pageSizeCap: nil, interruptions: [:])
     var cache = FakeStravaCache(snapshot: .empty, failures: [:])
 
-    func model(sleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
-        Issue.record("Unexpected wait of \(duration)")
-    }) -> SyncModel {
+    func model(
+        clock: Clock = Clock(),
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
+            Issue.record("Unexpected wait of \(duration)")
+        },
+    ) -> SyncModel {
         SyncModel(
             connection: connection,
             bikes: bikes,
             rides: rides,
             cache: cache,
-            now: { now },
+            now: { clock.date },
             sleep: sleep,
+        )
+    }
+
+    /// Rides that answer `429` resetting at `reset` on the first request, then page normally.
+    static func rateLimitedRides(resettingAt reset: Date) -> FakeRideSource {
+        FakeRideSource(
+            activities: someRides(3),
+            pageSizeCap: nil,
+            interruptions: [1: .fail(.rateLimited(resetsAt: reset))],
         )
     }
 
@@ -183,5 +219,59 @@ struct `Sync model` {
 
         #expect(model.failure == .repository(.storeFailed(detail: "Cache read: invented")))
         #expect(fakes.bikes.callCount == 0)
+    }
+
+    @Test func `a rate limit that resets within 15 minutes is waited out, then the sync carries on`() async {
+        var fakes = Fakes()
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: now.addingTimeInterval(600))
+        let recording = RecordingSleep()
+        let model = fakes.model(sleep: recording.sleep)
+
+        await model.appBecameActive()
+
+        #expect(recording.durations == [.seconds(600)])
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == now)
+        #expect(fakes.bikes.callCount == 1)
+    }
+
+    @Test func `a later reset pauses until it has passed`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(5 * hour)
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        let clock = Clock()
+        let model = fakes.model(clock: clock)
+
+        await model.appBecameActive()
+        let paused = model.activity
+        await model.appBecameActive()
+        await model.syncNow()
+        let requestsBeforeReset = fakes.rides.requests.count
+        clock.date = reset.addingTimeInterval(1)
+        await model.appBecameActive()
+
+        #expect(paused == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(requestsBeforeReset == 1)
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == now)
+        #expect(fakes.bikes.callCount == 1)
+    }
+
+    @Test func `leaving the foreground cancels a wait, which pauses until the reset`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(600)
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        let box = ModelBox()
+        let model = fakes.model(sleep: { _ in
+            await box.model?.appLeftForeground()
+            try Task.checkCancellation()
+        })
+        box.model = model
+
+        await model.appBecameActive()
+
+        #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(fakes.rides.requests.count == 1)
+        #expect(model.failure == nil)
     }
 }
