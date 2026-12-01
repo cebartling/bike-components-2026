@@ -40,6 +40,9 @@ public final class SyncModel {
     private var readFailure: SyncError?
     /// The rides the current run has reported saved, shown again when it carries on after a wait.
     private var ridesSaved = 0
+    /// Whether the app is in the foreground, where alone a rate-limit wait runs (ADR-0025). The
+    /// model is built while the app launches in the foreground.
+    private var inForeground = true
     /// The work running now, so leaving the foreground can cancel a rate-limit wait.
     private var running: Task<Void, Never>?
     /// The run waiting for `running` to end, which later requests join (ADR-0025).
@@ -62,6 +65,7 @@ public final class SyncModel {
 
     /// At launch and whenever the app becomes active: purges, then syncs when one is due.
     func appBecameActive() async {
+        inForeground = true
         await request(.becameActive)
     }
 
@@ -73,6 +77,7 @@ public final class SyncModel {
     /// Leaving the foreground cancels a rate-limit wait (ADR-0025); the sync pauses until the
     /// reset. A sync between requests carries on.
     func appLeftForeground() {
+        inForeground = false
         if case .waiting = activity {
             running?.cancel()
         }
@@ -193,8 +198,13 @@ public final class SyncModel {
 
     /// Waits until `until` in `.waiting`, and answers whether the sync carries on. Leaving the
     /// foreground cancels the wait, or lands just after it ended: the sync then pauses until
-    /// `until` for `reason`.
+    /// `until` for `reason`. So does a wait that would start in the background, such as a request
+    /// queued behind a wait that leaving the foreground cancelled.
     private func waitOut(_ until: Date, reason: SourceError) async -> Bool {
+        guard inForeground else {
+            paused(reason, resumesAfter: until)
+            return false
+        }
         activity = .waiting(until: until)
         let left: Bool
         do {

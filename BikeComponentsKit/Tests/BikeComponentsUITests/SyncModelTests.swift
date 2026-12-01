@@ -273,6 +273,30 @@ struct `Sync model` {
         #expect(model.lastCompletedSync == now)
     }
 
+    @Test func `a request queued behind a wait doesn't wait again once the app has left the foreground`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(600)
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        let box = ModelBox()
+        let waits = WaitCounter()
+        let later = LaterRequests()
+        // During the first wait, requests queue behind it; then the app leaves the foreground.
+        let model = fakes.model(sleep: { _ in
+            guard await waits.next() == 1, let model = await box.model else { return }
+            await later.make(on: model)
+            await model.appLeftForeground()
+            try Task.checkCancellation()
+        })
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+
+        #expect(waits.count == 1)
+        #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
+        #expect(fakes.rides.requests.count == 1)
+    }
+
     @Test func `requests during a sync wait for it, then run once, combined`() async {
         var fakes = Fakes()
         fakes.rides = Fakes.rateLimitedRides(resettingAt: now.addingTimeInterval(600))
