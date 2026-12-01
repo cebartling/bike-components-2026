@@ -75,5 +75,8 @@ struct `Reconciling bikes` {
         await #expect(throws: failure) {
             try await ReconcileBikes(repository: repository).run()
         }
+
+        #expect(repository.calls == (method == .bikes ? [.bikes] : [.bikes, .merge]))
+        #expect(repository.storedBikes == [bike(1, "b1"), bike(2, "b1")])
     }
 }
