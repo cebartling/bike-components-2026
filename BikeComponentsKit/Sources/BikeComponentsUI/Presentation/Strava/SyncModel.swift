@@ -125,12 +125,8 @@ public final class SyncModel {
 
     /// Connects this device with the sign-in's callback (ADR-0025), after the work before it,
     /// and on success asks for a sync without waiting for it. Dropped while a disconnect waits or
-    /// runs: its token deletion would undo the connect, or the connect its disconnect.
-    ///
-    /// A running sync, rate-limit wait included, finishes first. Only a `.connected` device
-    /// syncs, and the connect sheet is offered only to one that isn't (`.notConnected` or
-    /// `.needsReconnect`), so a connect never waits for one; a screen offering Connect while
-    /// connected would make it wait up to 15 minutes.
+    /// runs: its token deletion would undo the connect, or the connect its disconnect. A running
+    /// sync finishes first, a rate-limit wait too, so the sheet is offered only when not `.connected`.
     func connect(callback: URL, request: AuthorizationRequest) async -> ConnectOutcome {
         guard pendingDisconnect == nil, disconnecting == nil else {
             return .dropped
