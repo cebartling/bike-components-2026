@@ -21,6 +21,8 @@ IPHONEOS_DEPLOYMENT_TARGET = 27.2
 // developer overrides it in Secrets.xcconfig.
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = RDD45JXSRK
+// Associated Domains: webcredentials for the token broker's host, for the sign-in's https callback (ADR-0023).
+CODE_SIGN_ENTITLEMENTS = BikeComponents/BikeComponents.entitlements
 
 // Swift (ADR-0005): Swift 6 mode, main-actor by default, and the three upcoming features.
 // SWIFT_APPROACHABLE_CONCURRENCY is deliberately not set.
