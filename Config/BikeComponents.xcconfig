@@ -57,9 +57,9 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPo
 ENABLE_PREVIEWS = YES
 LD_RUNPATH_SEARCH_PATHS = @executable_path/Frameworks
 
-// Strava (ADR-0023, ADR-0025): the token broker's host, read through Info.plist's TokenBrokerHost. Empty until the
-// broker is deployed, so the launch fails until then; to run the app before that, set it in Secrets.xcconfig.
-TOKEN_BROKER_HOST =
+// Strava (ADR-0023, ADR-0025): the token broker's host, read through Info.plist's TokenBrokerHost. Override it in
+// Secrets.xcconfig to use another broker.
+TOKEN_BROKER_HOST = oauth-token-broker.cebartling.workers.dev
 
 // Per-developer values (ADR-0013). Must stay the last line.
 #include? "Secrets.xcconfig"
