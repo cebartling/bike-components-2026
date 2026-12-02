@@ -12,6 +12,13 @@ public struct BikeMerge: Sendable, Equatable {
         self.losers = losers
     }
 
+    /// The name the winner keeps (ADR-0026): its own, else the first named loser's in `losers`'
+    /// order, so every device picks the same one. `stored` is the store's bikes by `UUID` when
+    /// the merge is applied; losers missing from it are skipped.
+    package func keptName(in stored: [UUID: Bike]) -> String? {
+        stored[winner]?.name ?? losers.lazy.compactMap { stored[$0]?.name }.first
+    }
+
     /// One merge per gear ID that more than one bike holds, ordered by winner. The winner is
     /// the smallest `UUID`, so every device picks the same one and two devices reconciling at
     /// once converge. Bikes without a gear ID never match, and a `UUID` listed twice is one

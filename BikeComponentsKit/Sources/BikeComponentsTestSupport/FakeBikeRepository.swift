@@ -3,8 +3,8 @@ import Foundation
 import Synchronization
 
 /// An in-memory `BikeRepository`. It records every call and can be told to fail a method
-/// every time it is called. A merge deletes the losers of each merge whose winner is stored:
-/// there is no app-owned data to move yet.
+/// every time it is called. A merge whose winner is stored gives the winner the name
+/// `BikeMerge.keptName(in:)` picks and deletes the losers: names are the only app-owned data yet.
 package final class FakeBikeRepository: BikeRepository {
     package enum Method: Sendable, Hashable {
         case bikes, merge
@@ -39,9 +39,17 @@ package final class FakeBikeRepository: BikeRepository {
 
     package func merge(_ merges: [BikeMerge]) async throws(RepositoryError) {
         try perform(.merge) { bikes in
-            let stored = Set(bikes.map(\.id))
-            let losers = Set(merges.filter { stored.contains($0.winner) }.flatMap(\.losers))
-            bikes.removeAll { losers.contains($0.id) }
+            let stored = Dictionary(bikes.map { ($0.id, $0) }) { first, _ in first }
+            let applied = merges.filter { stored[$0.winner] != nil }
+            let names = Dictionary(applied.map { ($0.winner, $0.keptName(in: stored)) }) { first, _ in first }
+            let losers = Set(applied.flatMap(\.losers))
+            bikes = bikes.compactMap { bike in
+                if losers.contains(bike.id) {
+                    return nil
+                }
+                guard let name = names[bike.id] else { return bike }
+                return Bike(id: bike.id, gearID: bike.gearID, name: name)
+            }
         }
     }
 
