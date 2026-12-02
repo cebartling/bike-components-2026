@@ -53,6 +53,15 @@ package enum SyncPolicy {
     private static let longestWait: TimeInterval = 15 * 60
     /// ADR-0024: Strava data no sync has seen for 7 days is deleted.
     private static let keepFor: TimeInterval = 7 * 24 * 3600
+    /// ADR-0024: cached Strava data is shown for 48 hours after the last completed sync.
+    private static let shownFor: TimeInterval = 48 * 3600
+
+    /// Whether screens show cached bikes, rides and wear, whatever each item's `seenBy`
+    /// (ADR-0025). Otherwise they say a sync is needed.
+    package static func showsCachedData(lastCompletedSync: Date?, now: Date) -> Bool {
+        guard let lastCompletedSync else { return false }
+        return now.timeIntervalSince(lastCompletedSync) < shownFor
+    }
 
     /// The cutoff for `StravaCache.purge(olderThan:)`.
     package static func purgeCutoff(now: Date) -> Date {

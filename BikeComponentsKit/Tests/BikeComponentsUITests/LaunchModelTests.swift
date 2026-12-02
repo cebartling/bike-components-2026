@@ -3,6 +3,20 @@ import Testing
 
 private struct OpenFailed: Error, Equatable {}
 
+private func appModels() -> AppModels {
+    let fakes = Fakes()
+    let syncModel = fakes.model()
+    return AppModels(syncModel: syncModel, makeStravaModel: {
+        StravaModel(
+            connection: fakes.connection,
+            cache: fakes.cache,
+            syncModel: syncModel,
+            now: { now },
+            makeConnectModel: { ConnectStravaModel(connection: fakes.connection, syncModel: syncModel) },
+        )
+    })
+}
+
 /// Counts `start` calls and records the model's state while `start` runs.
 private final class StartProbe {
     var calls = 0
@@ -20,7 +34,7 @@ private func describe(_ state: LaunchModel.State) -> String {
 
 struct `Launch model` {
     @Test func `a launch whose start succeeds is ready`() async {
-        let model = LaunchModel(start: { AppModels(syncModel: Fakes().model()) })
+        let model = LaunchModel(start: { appModels() })
 
         await model.launch()
 
@@ -57,7 +71,7 @@ struct `Launch model` {
         let probe = StartProbe()
         let model = LaunchModel(start: {
             probe.stateDuringStart = probe.model.map { describe($0.state) }
-            return AppModels(syncModel: Fakes().model())
+            return appModels()
         })
         probe.model = model
 
@@ -71,7 +85,7 @@ struct `Launch model` {
         let model = LaunchModel(start: {
             probe.calls += 1
             await Task.yield()
-            return AppModels(syncModel: Fakes().model())
+            return appModels()
         })
 
         async let first: Void = model.launch()

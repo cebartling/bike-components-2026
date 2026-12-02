@@ -1,14 +1,122 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "appName" : {
-      "comment" : "The app's name, shown as a placeholder once the app has opened its data.",
+    "cancelButton" : {
+      "comment" : "Button that closes a sheet without doing anything.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bike Components"
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "connectConsentDraftNotice" : {
+      "comment" : "Development-only footnote until the privacy policy and support contact exist (az2.2). Remove before any TestFlight build.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft: links to the privacy policy and support contact will be added here."
+          }
+        }
+      }
+    },
+    "connectConsentHow" : {
+      "comment" : "Consent text: how the data is kept (ADR-0024).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava data stays on this device, for up to 7 days, and is refreshed about once a day. Nothing in Strava is changed."
+          }
+        }
+      }
+    },
+    "connectConsentReads" : {
+      "comment" : "Consent text: what is read from Strava (ADR-0024).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bike Components reads your Strava profile, bikes and activities, including private ones, to track wear on your bikes' components."
+          }
+        }
+      }
+    },
+    "connectConsentWithdraw" : {
+      "comment" : "Consent text: how to withdraw and delete (ADR-0024).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can disconnect at any time on the Strava screen, which deletes the Strava data on this device, or remove Bike Components in Strava's settings."
+          }
+        }
+      }
+    },
+    "connectDisconnecting" : {
+      "comment" : "Why a connect didn't happen: a disconnect was running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A disconnect was running. Try again now that it's finished."
+          }
+        }
+      }
+    },
+    "connectFailedTitle" : {
+      "comment" : "Title of the alert when connecting to Strava failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Connect to Strava"
+          }
+        }
+      }
+    },
+    "connectSignInFailed" : {
+      "comment" : "Why a connect didn't happen: the web sign-in failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Strava sign-in didn't finish."
+          }
+        }
+      }
+    },
+    "connectTitle" : {
+      "comment" : "Title of the sheet that connects to Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Strava"
+          }
+        }
+      }
+    },
+    "connectWithStravaButton" : {
+      "comment" : "Button in the connect sheet that starts the Strava sign-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect with Strava"
           }
         }
       }
@@ -21,6 +129,558 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app couldn't open its data."
+          }
+        }
+      }
+    },
+    "okButton" : {
+      "comment" : "Button that closes an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "operationCancelled" : {
+      "comment" : "A cancelled operation, wherever an error enum has a cancelled case.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled."
+          }
+        }
+      }
+    },
+    "repositoryGearIDTaken" : {
+      "comment" : "RepositoryError.gearIDTaken.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another bike is already linked to this Strava bike."
+          }
+        }
+      }
+    },
+    "repositoryStoreFailed" : {
+      "comment" : "RepositoryError.storeFailed; a detail follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data on this device couldn't be read or saved."
+          }
+        }
+      }
+    },
+    "repositoryUnreadableRecord" : {
+      "comment" : "RepositoryError.unreadableRecord; a detail follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some saved data couldn't be read."
+          }
+        }
+      }
+    },
+    "retryButton" : {
+      "comment" : "Button that tries a failed load again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "sourceAuthorizationRejected" : {
+      "comment" : "SourceError.authorizationRejected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava refused this app's access. Connect again."
+          }
+        }
+      }
+    },
+    "sourceInvalidCallback" : {
+      "comment" : "SourceError.invalidCallback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Strava sign-in returned something unexpected. Try again."
+          }
+        }
+      }
+    },
+    "sourceMissingScopes" : {
+      "comment" : "SourceError.missingScopes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bike Components needs access to your profile and all your activities, including private ones. Connect again and allow both."
+          }
+        }
+      }
+    },
+    "sourceNotConnected" : {
+      "comment" : "SourceError.notConnected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device isn't connected to Strava."
+          }
+        }
+      }
+    },
+    "sourceOffline" : {
+      "comment" : "SourceError.offline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're offline."
+          }
+        }
+      }
+    },
+    "sourceRateLimited" : {
+      "comment" : "SourceError.rateLimited; the argument is the time the limit resets.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava's request limit was reached. It resets at %@."
+          }
+        }
+      }
+    },
+    "sourceUnavailable" : {
+      "comment" : "SourceError.unavailable; a detail follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava couldn't be reached."
+          }
+        }
+      }
+    },
+    "sourceUnreadableResponse" : {
+      "comment" : "SourceError.unreadableResponse; a detail follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava's answer couldn't be read."
+          }
+        }
+      }
+    },
+    "stravaBikesEmptyTitle" : {
+      "comment" : "Shown when the last sync found no bikes in Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Bikes in Strava"
+          }
+        }
+      }
+    },
+    "stravaBikesLoadFailedTitle" : {
+      "comment" : "Shown when the Strava data on this device couldn't be read; a detail and a retry follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read the Strava Data"
+          }
+        }
+      }
+    },
+    "stravaBikesSection" : {
+      "comment" : "Header of the Strava screen's list of Strava bikes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava Bikes"
+          }
+        }
+      }
+    },
+    "stravaBikesSyncNeededMessage" : {
+      "comment" : "Explains why no Strava bikes are shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava bikes appear after a sync. Strava data older than 48 hours isn't shown."
+          }
+        }
+      }
+    },
+    "stravaBikesSyncNeededTitle" : {
+      "comment" : "Shown instead of the Strava bikes when no sync completed in the last 48 hours.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync Needed"
+          }
+        }
+      }
+    },
+    "stravaConnectButton" : {
+      "comment" : "Button on the Strava screen that opens the connect sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Strava"
+          }
+        }
+      }
+    },
+    "stravaConnectionSection" : {
+      "comment" : "Header of the Strava screen's section about the connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
+    "stravaDisconnectButton" : {
+      "comment" : "Button on the Strava screen that asks to disconnect from Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect from Strava"
+          }
+        }
+      }
+    },
+    "stravaDisconnectConfirmButton" : {
+      "comment" : "Destructive button in the confirmation that disconnects from Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "stravaDisconnectConfirmMessage" : {
+      "comment" : "Message of the confirmation before disconnecting from Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes the Strava data on this device and unlinks your bikes from Strava on every device. Your bikes and components stay."
+          }
+        }
+      }
+    },
+    "stravaDisconnectConfirmTitle" : {
+      "comment" : "Title of the confirmation before disconnecting from Strava.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect from Strava?"
+          }
+        }
+      }
+    },
+    "stravaDisconnectFailedTitle" : {
+      "comment" : "Title of the alert when a disconnect from Strava failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Disconnect from Strava"
+          }
+        }
+      }
+    },
+    "stravaDisconnectedMessage" : {
+      "comment" : "Message after a disconnect whose revoke Strava accepted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Strava data on this device was deleted. Check Strava's settings to make sure Bike Components is no longer listed."
+          }
+        }
+      }
+    },
+    "stravaDisconnectedRevokeFailedMessage" : {
+      "comment" : "Message after a disconnect whose revoke failed; local data was deleted anyway.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Strava data on this device was deleted, but Strava couldn't be told. Remove Bike Components in Strava's settings."
+          }
+        }
+      }
+    },
+    "stravaDisconnectedTitle" : {
+      "comment" : "Title of the alert after a disconnect from Strava completed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected from Strava"
+          }
+        }
+      }
+    },
+    "stravaLastSynced" : {
+      "comment" : "Label for the time the last Strava sync completed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last synced"
+          }
+        }
+      }
+    },
+    "stravaNeedsReconnectExplanation" : {
+      "comment" : "Shown under the status when Strava refused the stored access; offers connecting again or disconnecting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect again to keep syncing, or disconnect to delete the Strava data on this device."
+          }
+        }
+      }
+    },
+    "stravaNeverSynced" : {
+      "comment" : "Value of 'Last synced' when no sync has completed on this device.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        }
+      }
+    },
+    "stravaOpenSettingsButton" : {
+      "comment" : "Button in the disconnect alert that opens Strava's settings for authorized apps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Strava's Settings"
+          }
+        }
+      }
+    },
+    "stravaPaused" : {
+      "comment" : "Shown when a sync stopped with its progress saved; the reason follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync paused"
+          }
+        }
+      }
+    },
+    "stravaPrimaryBike" : {
+      "comment" : "Accessibility label of the symbol marking the athlete's primary bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primary bike"
+          }
+        }
+      }
+    },
+    "stravaReconnectButton" : {
+      "comment" : "Button on the Strava screen that opens the connect sheet after Strava refused the stored access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        }
+      }
+    },
+    "stravaStatusConnected" : {
+      "comment" : "Connection status on the Strava screen when this device is connected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "stravaStatusNeedsReconnect" : {
+      "comment" : "Connection status on the Strava screen when Strava refused the stored access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava refused access"
+          }
+        }
+      }
+    },
+    "stravaStatusNotConnected" : {
+      "comment" : "Connection status on the Strava screen when this device isn't connected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "stravaSyncFailed" : {
+      "comment" : "Shown when the last Strava sync failed; the reason follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last sync failed"
+          }
+        }
+      }
+    },
+    "stravaSyncNowButton" : {
+      "comment" : "Button on the Strava screen that starts a sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync Now"
+          }
+        }
+      }
+    },
+    "stravaSyncSection" : {
+      "comment" : "Header of the Strava screen's section about syncing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync"
+          }
+        }
+      }
+    },
+    "stravaSyncingRides" : {
+      "comment" : "Progress of a running Strava sync; the number is rides saved so far.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Syncing: %lld ride saved"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Syncing: %lld rides saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stravaTitle" : {
+      "comment" : "Title of the Strava screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava"
+          }
+        }
+      }
+    },
+    "stravaWaitingUntil" : {
+      "comment" : "Shown while a sync waits out Strava's rate limit; the argument is a time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for Strava's request limit until %@"
           }
         }
       }
