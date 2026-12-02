@@ -18,9 +18,8 @@ public struct RootView: View {
         switch launchModel.state {
         case .opening:
             ProgressView()
-        case .ready:
-            // Placeholder until the root screen arrives (ADR-0014, #4).
-            Text(.appName)
+        case let .ready(models):
+            AppView(models: models)
         case let .failed(error):
             // ADR-0011: a failed launch shows a fixed sentence and the error, until relaunch.
             ContentUnavailableView {

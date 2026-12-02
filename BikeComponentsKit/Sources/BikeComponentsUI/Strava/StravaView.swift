@@ -1,0 +1,246 @@
+import BikeComponentsCore
+import SwiftUI
+
+/// The Strava screen (ADR-0024, ADR-0025): the connection, the sync and the cached Strava bikes.
+struct StravaView: View {
+    /// Where the athlete removes the app's access (ADR-0025: every disconnect links it).
+    private static let stravaSettings = URL(string: "https://www.strava.com/settings/apps")!
+
+    @Bindable var model: StravaModel
+    @State private var confirmingDisconnect = false
+    @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        List {
+            connectionSection
+            syncSection
+            bikesSection
+        }
+        .navigationTitle(.stravaTitle)
+        .task(id: model.syncModel.savedChanges) { await model.load() }
+        .sheet(item: $model.sheet, onDismiss: { Task { await model.load() } }, content: { sheet in
+            switch sheet {
+            case .connect: ConnectStravaView(makeModel: model.makeConnectModel)
+            }
+        })
+        .confirmationDialog(
+            Text(.stravaDisconnectConfirmTitle),
+            isPresented: $confirmingDisconnect,
+            titleVisibility: .visible,
+        ) {
+            Button(.stravaDisconnectConfirmButton, role: .destructive) {
+                Task { await model.disconnect() }
+            }
+        } message: {
+            Text(.stravaDisconnectConfirmMessage)
+        }
+        .alert(disconnectAlertTitle, isPresented: disconnectAlertShown) {
+            Button(.stravaOpenSettingsButton) { openURL(Self.stravaSettings) }
+            Button(.okButton, role: .cancel) {}
+        } message: {
+            disconnectAlertMessage
+        }
+    }
+
+    private var dates: Wording.DateContext {
+        Wording.DateContext(locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    // MARK: Connection
+
+    private var connectionSection: some View {
+        Section {
+            if let status = model.status {
+                Label {
+                    Text(status.words)
+                } icon: {
+                    Image(systemName: status.symbol).foregroundStyle(status.color)
+                }
+                if status == .needsReconnect {
+                    Text(.stravaNeedsReconnectExplanation).foregroundStyle(.secondary)
+                }
+                if status == .needsReconnect {
+                    Button(.stravaReconnectButton) { model.showConnect() }
+                } else if status == .notConnected {
+                    Button(.stravaConnectButton) { model.showConnect() }
+                }
+                if status != .notConnected {
+                    Button(.stravaDisconnectButton, role: .destructive) { confirmingDisconnect = true }
+                }
+            } else {
+                ProgressView()
+            }
+        } header: {
+            Text(.stravaConnectionSection)
+        }
+    }
+
+    // MARK: Sync
+
+    private var syncSection: some View {
+        Section {
+            LabeledContent {
+                if let lastCompletedSync = model.syncModel.lastCompletedSync {
+                    Text(lastCompletedSync, format: .dateTime)
+                } else {
+                    Text(.stravaNeverSynced)
+                }
+            } label: {
+                Text(.stravaLastSynced)
+            }
+            activityRow
+            if let failure = model.syncModel.failure {
+                VStack(alignment: .leading) {
+                    Text(.stravaSyncFailed)
+                    Text(Wording.sync(failure, dates)).foregroundStyle(.secondary)
+                    if let detail = Wording.detail(failure) {
+                        Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button(.stravaSyncNowButton) {
+                Task { await model.syncNow() }
+            }
+            .disabled(model.status != .connected || isSyncing)
+        } header: {
+            Text(.stravaSyncSection)
+        }
+    }
+
+    @ViewBuilder
+    private var activityRow: some View {
+        switch model.syncModel.activity {
+        case .idle:
+            EmptyView()
+        case let .syncing(ridesSaved):
+            Label {
+                Text(.stravaSyncingRides(ridesSaved))
+            } icon: {
+                ProgressView()
+            }
+        case let .waiting(until):
+            Text(.stravaWaitingUntil(dates.time(until)))
+        case let .paused(error, _):
+            VStack(alignment: .leading) {
+                Text(.stravaPaused)
+                Text(Wording.source(error, dates)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var isSyncing: Bool {
+        if case .syncing = model.syncModel.activity {
+            return true
+        }
+        return false
+    }
+
+    // MARK: Bikes
+
+    private var bikesSection: some View {
+        Section {
+            switch model.bikes {
+            case .loading:
+                ProgressView()
+            case .syncNeeded:
+                ContentUnavailableView {
+                    Label(.stravaBikesSyncNeededTitle, systemImage: "arrow.triangle.2.circlepath")
+                } description: {
+                    Text(.stravaBikesSyncNeededMessage)
+                }
+            case let .shown(bikes) where bikes.isEmpty:
+                ContentUnavailableView(.stravaBikesEmptyTitle, systemImage: "bicycle")
+            case let .shown(bikes):
+                ForEach(bikes, id: \.gearID) { bike in
+                    StravaBikeRow(bike: bike)
+                }
+            case let .failed(error):
+                ContentUnavailableView {
+                    Label(.stravaBikesLoadFailedTitle, systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(Wording.repository(error))
+                    if let detail = Wording.detail(error) {
+                        Text(verbatim: detail)
+                    }
+                } actions: {
+                    Button(.retryButton) { Task { await model.load() } }
+                }
+            }
+        } header: {
+            Text(.stravaBikesSection)
+        }
+    }
+
+    // MARK: Disconnect alert
+
+    private var disconnectAlertShown: Binding<Bool> {
+        Binding(
+            get: { model.disconnectResult != nil },
+            set: { shown in
+                if !shown {
+                    model.dismissDisconnectResult()
+                }
+            },
+        )
+    }
+
+    private var disconnectAlertTitle: Text {
+        switch model.disconnectResult {
+        case .failure: Text(.stravaDisconnectFailedTitle)
+        case .success, nil: Text(.stravaDisconnectedTitle)
+        }
+    }
+
+    private var disconnectAlertMessage: Text {
+        switch model.disconnectResult {
+        case .success(.revoked), nil:
+            Text(.stravaDisconnectedMessage)
+        case .success(.revokeFailed):
+            Text(.stravaDisconnectedRevokeFailedMessage)
+        case let .failure(error):
+            message(Wording.disconnect(error, dates), detail: Wording.detail(error))
+        }
+    }
+
+    /// An alert's message is one `Text`, so a detail follows the words on its own line.
+    private func message(_ words: LocalizedStringResource, detail: String?) -> Text {
+        guard let detail else { return Text(words) }
+        var words = words
+        words.locale = locale
+        return Text(verbatim: String(localized: words) + "\n\n" + detail)
+    }
+}
+
+/// One cached Strava bike: its name, make and distance, read as one element.
+private struct StravaBikeRow: View {
+    let bike: StravaBike
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: bike.name).font(.headline)
+                if bike.isPrimary {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(.tint)
+                        .accessibilityLabel(Text(.stravaPrimaryBike))
+                }
+            }
+            if let make {
+                Text(verbatim: make).foregroundStyle(.secondary)
+            }
+            Text(verbatim: DistanceFormat.text(bike.distance, locale: locale, fractionDigits: 0))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var make: String? {
+        let parts = [bike.brand, bike.model].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+}
