@@ -13,11 +13,12 @@ private func bike(_ last: Int, _ gearID: String?, name: String? = nil) -> Bike {
 
 /// Which `BikeRepository` a shared test builds (ADR-0012): each test builds a new one.
 enum BikeRepositoryImplementation: CaseIterable {
-    case fake
+    case fake, store
 
     func repository(with bikes: [Bike]) throws -> any BikeRepository {
         switch self {
         case .fake: FakeBikeRepository(bikes: bikes, failures: [:])
+        case .store: try inMemoryStore(with: bikes)
         }
     }
 }
