@@ -12,6 +12,7 @@ struct StravaView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         List {
@@ -82,14 +83,19 @@ struct StravaView: View {
 
     private var syncSection: some View {
         Section {
-            LabeledContent {
-                if let lastCompletedSync = model.syncModel.lastCompletedSync {
-                    Text(lastCompletedSync, format: .dateTime)
-                } else {
-                    Text(.stravaNeverSynced)
+            // ADR-0019: side by side at standard sizes, stacked at accessibility sizes.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading) {
+                    Text(.stravaLastSynced)
+                    lastSynced.foregroundStyle(.secondary)
                 }
-            } label: {
-                Text(.stravaLastSynced)
+                .accessibilityElement(children: .combine)
+            } else {
+                LabeledContent {
+                    lastSynced
+                } label: {
+                    Text(.stravaLastSynced)
+                }
             }
             activityRow
             if let failure = model.syncModel.failure {
@@ -107,6 +113,14 @@ struct StravaView: View {
             .disabled(model.status != .connected || isSyncing)
         } header: {
             Text(.stravaSyncSection)
+        }
+    }
+
+    private var lastSynced: Text {
+        if let lastCompletedSync = model.syncModel.lastCompletedSync {
+            Text(lastCompletedSync, format: .dateTime)
+        } else {
+            Text(.stravaNeverSynced)
         }
     }
 
