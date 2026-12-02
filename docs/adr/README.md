@@ -32,6 +32,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0024](0024-strava-data-as-a-short-lived-cache.md) | Strava data as a short-lived cache | Accepted | 2026-11-29 |
 | [0025](0025-strava-connection-and-sync.md) | Strava connection and sync | Accepted | 2026-11-29 |
 | [0026](0026-app-owned-bike-name.md) | App-owned bike name | Accepted | 2026-12-01 |
+| [0027](0027-spike-phase-defers-public-release-work.md) | Spike phase defers public-release work | Accepted | 2026-12-02 |
 
 ## Adding an ADR
 

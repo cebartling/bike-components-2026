@@ -18,7 +18,7 @@ Early setup. The project skeleton builds, launches and tests, with no features y
 | SwiftFormat, SwiftLint | Installed with Homebrew (`brew install swiftformat swiftlint`), for `just format` and `just lint`, at the versions CI pins (0.64.7 and 0.65.1) ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
 | blueprint | Installed with Homebrew (`brew install mustafanatur/tap/blueprint`), for `just debug-icon`, only when the app icon changes ([ADR-0021](docs/adr/0021-debug-app-icon-with-blueprint.md)) |
 | Distribution | TestFlight only: a `vMAJOR.MINOR.PATCH` tag on `main` builds, signs and uploads a build, once the release workflow exists ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
-| Audience | The public, through the App Store, with TestFlight testers before each release; App Store release mechanics are decided before the first submission ([ADR-0022](docs/adr/0022-public-app-store-audience.md)) |
+| Audience | The public, through the App Store, with TestFlight testers before each release; App Store release mechanics are decided before the first submission ([ADR-0022](docs/adr/0022-public-app-store-audience.md)). For now the project is a spike: accessibility and other public-release work wait until the author decides to ship ([ADR-0027](docs/adr/0027-spike-phase-defers-public-release-work.md)) |
 | Token broker | A Cloudflare Worker in the private repository `cebartling/oauth-token-broker`, shared by the author's apps, holds the Strava client secret; the app knows only its host ([ADR-0023](docs/adr/0023-oauth-token-broker-on-cloudflare-workers.md)) |
 
 ## Build, run and test
