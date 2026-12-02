@@ -5,8 +5,10 @@ package enum DisconnectError: Error, Sendable, Equatable {
     /// was cancelled). The tokens are still stored; the cache may already be deleted and the
     /// bikes unlinked.
     case source(SourceError)
-    /// Deleting the cache or unlinking the bikes failed; the cache may already be deleted.
+    /// Deleting the cache failed: the cache and tokens are as they were.
     case repository(RepositoryError)
+    /// Unlinking the bikes failed, after the cache was deleted. The tokens are still stored.
+    case unlink(RepositoryError)
 }
 
 /// How a disconnect that deleted everything ended (ADR-0025).
@@ -46,9 +48,13 @@ package struct DisconnectStrava: Sendable {
 
         do {
             try await cache.deleteAll()
-            try await bikeRepository.unlinkAll()
         } catch {
             throw .repository(error)
+        }
+        do {
+            try await bikeRepository.unlinkAll()
+        } catch {
+            throw .unlink(error)
         }
         do {
             try await connection.deleteTokens()

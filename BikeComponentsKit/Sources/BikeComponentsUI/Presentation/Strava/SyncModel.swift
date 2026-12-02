@@ -233,9 +233,10 @@ public final class SyncModel {
             pause = nil
             activity = .idle
             failure = nil
-        case .failure(.source):
-            // Deleting the tokens failed, after the cache was deleted. (A cancelled revoke, which
-            // deletes nothing, can't happen here: nothing cancels the worker.)
+        case .failure(.source), .failure(.unlink):
+            // Unlinking the bikes or deleting the tokens failed, after the cache was deleted, so a
+            // pause has no saved progress left. (A cancelled revoke, which deletes nothing, can't
+            // happen here: nothing cancels the worker.)
             pause = nil
             activity = .idle
         case .failure(.repository):

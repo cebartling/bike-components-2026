@@ -118,7 +118,7 @@ struct `Disconnecting Strava` {
         let connection = connection()
         let cache = filledCache()
 
-        await #expect(throws: DisconnectError.repository(failure)) {
+        await #expect(throws: DisconnectError.unlink(failure)) {
             try await disconnect(connection, cache, linkedBikes(failures: [.unlinkAll: failure]))
         }
 

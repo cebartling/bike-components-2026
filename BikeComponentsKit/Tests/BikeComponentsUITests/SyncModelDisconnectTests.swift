@@ -83,6 +83,24 @@ struct `Sync model disconnecting` {
         #expect(fakes.rides.requests.count == 1)
     }
 
+    @Test func `a disconnect whose unlink fails keeps the tokens and drops the pause of the deleted cache`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(5 * hour)
+        let failed = RepositoryError.storeFailed(detail: "Store save (unlinkAll): invented")
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        fakes.bikeRepository = FakeBikeRepository(bikes: [], failures: [.unlinkAll: failed])
+        let model = fakes.model()
+        await model.appBecameActive()
+
+        let result = await model.disconnect()
+
+        #expect(result == .failure(.unlink(failed)))
+        #expect(fakes.connection.hasTokens)
+        #expect(fakes.cache.snapshot == .empty)
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == nil)
+    }
+
     @Test func `the cache read after a disconnect clears an earlier read's failure`() async {
         var fakes = Fakes()
         fakes.cache = FakeStravaCache(snapshot: .empty, failures: [
