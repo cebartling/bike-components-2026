@@ -20,7 +20,7 @@ private func describe(_ state: LaunchModel.State) -> String {
 
 struct `Launch model` {
     @Test func `a launch whose start succeeds is ready`() async {
-        let model = LaunchModel(start: { AppModels() })
+        let model = LaunchModel(start: { AppModels(syncModel: Fakes().model()) })
 
         await model.launch()
 
@@ -57,7 +57,7 @@ struct `Launch model` {
         let probe = StartProbe()
         let model = LaunchModel(start: {
             probe.stateDuringStart = probe.model.map { describe($0.state) }
-            return AppModels()
+            return AppModels(syncModel: Fakes().model())
         })
         probe.model = model
 
@@ -71,7 +71,7 @@ struct `Launch model` {
         let model = LaunchModel(start: {
             probe.calls += 1
             await Task.yield()
-            return AppModels()
+            return AppModels(syncModel: Fakes().model())
         })
 
         async let first: Void = model.launch()
