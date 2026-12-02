@@ -6,7 +6,7 @@ import Observation
 /// session with it, and hands the result back here. The connect itself runs as `SyncModel`'s
 /// work, which syncs once it succeeds.
 @Observable
-final class ConnectStravaModel {
+public final class ConnectStravaModel {
     /// Why a connect didn't happen, for the sheet's alert (ADR-0011). Never a cancellation.
     enum Failure: Equatable {
         /// The connection refused the callback, or couldn't exchange or save it.
@@ -24,7 +24,7 @@ final class ConnectStravaModel {
     private let connection: any SourceConnection
     private let syncModel: SyncModel
 
-    init(connection: any SourceConnection, syncModel: SyncModel) {
+    public init(connection: any SourceConnection, syncModel: SyncModel) {
         self.connection = connection
         self.syncModel = syncModel
     }

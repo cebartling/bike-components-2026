@@ -167,3 +167,20 @@ struct `Rate limits` {
         #expect(SyncPolicy.afterRateLimit(resetsAt: reset, now: now) == .pause(resumesAfter: reset))
     }
 }
+
+/// ADR-0024: cached Strava data is shown only while the last completed sync is under 48 hours old.
+struct `Showing cached data` {
+    @Test(arguments: [
+        (nil, false),
+        (ago(0), true),
+        (ago(48 * hour - 1), true),
+        (ago(48 * hour), false),
+        (ago(72 * hour), false),
+    ] as [(Date?, Bool)])
+    func `cached data is shown for 48 hours after the last completed sync`(
+        lastCompletedSync: Date?,
+        shown: Bool,
+    ) {
+        #expect(SyncPolicy.showsCachedData(lastCompletedSync: lastCompletedSync, now: now) == shown)
+    }
+}
