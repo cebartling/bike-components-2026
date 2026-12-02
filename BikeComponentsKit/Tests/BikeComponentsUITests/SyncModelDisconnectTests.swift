@@ -17,9 +17,13 @@ private func callsAfterDeletion(_ cache: FakeStravaCache) -> ArraySlice<FakeStra
 }
 
 struct `Sync model disconnecting` {
-    @Test func `a disconnect revokes, then deletes this device's Strava data and tokens`() async {
+    @Test func `a disconnect revokes, then deletes Strava data, unlinks the bikes and deletes the tokens`() async {
         var fakes = Fakes()
         fakes.cache = cache(lastSynced: hour)
+        fakes.bikeRepository = FakeBikeRepository(
+            bikes: [Bike(id: UUID(), gearID: "b1", name: "Gravel Machine")],
+            failures: [:],
+        )
         let model = fakes.model()
         await model.appBecameActive()
         let changesBefore = model.savedChanges
@@ -30,6 +34,8 @@ struct `Sync model disconnecting` {
         #expect(result == .success(.revoked))
         #expect(fakes.connection.calls == [.revoke, .deleteTokens])
         #expect(fakes.cache.snapshot == .empty)
+        #expect(fakes.bikeRepository.storedBikes.map(\.gearID) == [nil])
+        #expect(fakes.bikeRepository.storedBikes.map(\.name) == ["Gravel Machine"])
         #expect(model.lastCompletedSync == nil)
         #expect(model.savedChanges == changesBefore + 1)
         #expect(fakes.bikes.callCount == 0)

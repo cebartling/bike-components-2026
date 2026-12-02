@@ -55,6 +55,15 @@ actor AppDataStore: BikeRepository {
         """)
     }
 
+    func unlinkAll() throws(RepositoryError) {
+        let records = try fetchBikes()
+        for record in records {
+            record.gearID = nil
+        }
+        try save("unlinkAll")
+        Logger.persistence.notice("Bikes unlinked: \(records.count, privacy: .public) bikes")
+    }
+
     private func fetchBikes() throws(RepositoryError) -> [BikeRecord] {
         do {
             return try context.fetch(FetchDescriptor<BikeRecord>())

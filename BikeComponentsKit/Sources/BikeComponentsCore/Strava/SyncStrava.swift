@@ -18,7 +18,8 @@ package enum SyncOutcome: Sendable, Equatable {
 }
 
 /// Refreshes the Strava cache in full: bikes, then every page of rides, resuming an
-/// interrupted sync (ADR-0024, ADR-0025).
+/// interrupted sync (ADR-0024, ADR-0025). It first reconciles the app's bikes (ADR-0009), and
+/// writes nothing else to the store.
 package struct SyncStrava: Sendable {
     /// ADR-0025: 200 activities a page, the widely reported maximum.
     private static let pageSize = 200
@@ -26,11 +27,18 @@ package struct SyncStrava: Sendable {
     private let bikes: any BikeSource
     private let rides: any RideSource
     private let cache: any StravaCache
+    private let reconciliation: ReconcileBikes
 
-    package init(bikes: any BikeSource, rides: any RideSource, cache: any StravaCache) {
+    package init(
+        bikes: any BikeSource,
+        rides: any RideSource,
+        cache: any StravaCache,
+        bikeRepository: any BikeRepository,
+    ) {
         self.bikes = bikes
         self.rides = rides
         self.cache = cache
+        reconciliation = ReconcileBikes(repository: bikeRepository)
     }
 
     /// Runs the sync. `progress` is called after each saved page with the number of distinct
@@ -65,6 +73,7 @@ package struct SyncStrava: Sendable {
         try await repository { () async throws(RepositoryError) in
             try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now))
         }
+        try await repository { () async throws(RepositoryError) in try await reconciliation.run() }
         let snapshot = try await repository { () async throws(RepositoryError) in try await cache.load() }
 
         let startedAt: Date

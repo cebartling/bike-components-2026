@@ -2,8 +2,10 @@
 /// can run again (ADR-0025).
 package enum DisconnectError: Error, Sendable, Equatable {
     /// The revoke was cancelled, or deleting the tokens failed (`cancelled` too, when the task
-    /// was cancelled). The tokens are still stored; the cache may already be deleted.
+    /// was cancelled). The tokens are still stored; the cache may already be deleted and the
+    /// bikes unlinked.
     case source(SourceError)
+    /// Deleting the cache or unlinking the bikes failed; the cache may already be deleted.
     case repository(RepositoryError)
 }
 
@@ -14,22 +16,24 @@ package enum DisconnectOutcome: Sendable, Equatable {
     case revokeFailed(SourceError)
 }
 
-/// Disconnects this device from Strava: revokes the authorization, then deletes this device's
-/// Strava data, the tokens last (ADR-0024, ADR-0025). Every step can run again.
-///
-/// Clearing every bike's gear ID joins as the step before the tokens with `BikeRepository` (#4).
+/// Disconnects this device from Strava: revokes the authorization, deletes this device's
+/// Strava data, clears every bike's gear ID (synced, so every device unlinks), and deletes the
+/// tokens last (ADR-0024, ADR-0025). Every step can run again.
 package struct DisconnectStrava: Sendable {
     private let connection: any SourceConnection
     private let cache: any StravaCache
+    private let bikeRepository: any BikeRepository
 
-    package init(connection: any SourceConnection, cache: any StravaCache) {
+    package init(connection: any SourceConnection, cache: any StravaCache, bikeRepository: any BikeRepository) {
         self.connection = connection
         self.cache = cache
+        self.bikeRepository = bikeRepository
     }
 
     /// A failed revoke doesn't stop the local deletion: the user's request is honored on the
     /// device either way. A cancelled revoke deletes nothing; a cancelled token deletion comes
-    /// after the cache is deleted, so `.source(.cancelled)` doesn't mean nothing was deleted.
+    /// after the cache is deleted and the bikes unlinked, so `.source(.cancelled)` doesn't mean
+    /// nothing was deleted.
     package func run() async throws(DisconnectError) -> DisconnectOutcome {
         var outcome = DisconnectOutcome.revoked
         do {
@@ -42,6 +46,7 @@ package struct DisconnectStrava: Sendable {
 
         do {
             try await cache.deleteAll()
+            try await bikeRepository.unlinkAll()
         } catch {
             throw .repository(error)
         }

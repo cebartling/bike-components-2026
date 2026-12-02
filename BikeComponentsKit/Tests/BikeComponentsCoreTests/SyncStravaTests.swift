@@ -41,12 +41,19 @@ private func someBikes() -> FakeBikeSource {
     FakeBikeSource(bikes: [.fixture(gearID: "b1")])
 }
 
+/// A new store with no bikes, so reconciliation has nothing to merge.
+private func noAppBikes() -> FakeBikeRepository {
+    FakeBikeRepository(bikes: [], failures: [:])
+}
+
 private func run(
     bikes: FakeBikeSource = someBikes(),
     rides: FakeRideSource,
     cache: FakeStravaCache,
+    bikeRepository: FakeBikeRepository = noAppBikes(),
 ) async throws(SyncError) -> SyncOutcome {
-    try await SyncStrava(bikes: bikes, rides: rides, cache: cache).run(now: now, progress: { _ in })
+    try await SyncStrava(bikes: bikes, rides: rides, cache: cache, bikeRepository: bikeRepository)
+        .run(now: now, progress: { _ in })
 }
 
 private actor ProgressRecorder {
@@ -160,6 +167,42 @@ struct `Strava sync` {
         #expect(cache.snapshot.rides.keys.sorted() == ["recent"])
     }
 
+    @Test func `bikes sharing a gear ID are reconciled first, even when the sync pauses`() async throws {
+        let winner = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        let loser = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
+        let bikeRepository = FakeBikeRepository(
+            bikes: [Bike(id: loser, gearID: "b1", name: "Named"), Bike(id: winner, gearID: "b1", name: nil)],
+            failures: [:],
+        )
+
+        let outcome = try await run(
+            bikes: FakeBikeSource(failingWith: .offline),
+            rides: rideSource([]),
+            cache: cache(),
+            bikeRepository: bikeRepository,
+        )
+
+        #expect(outcome == .paused(.offline))
+        #expect(bikeRepository.calls == [.bikes, .merge])
+        #expect(bikeRepository.storedBikes == [Bike(id: winner, gearID: "b1", name: "Named")])
+    }
+
+    @Test func `a failed reconciliation stops the sync before Strava is asked`() async {
+        let failure = RepositoryError.unreadableRecord(detail: "BikeRecord without a uuid")
+        let rides = rideSource(rides(1))
+        let cache = cache()
+
+        await #expect(throws: SyncError.repository(failure)) {
+            try await run(
+                rides: rides,
+                cache: cache,
+                bikeRepository: FakeBikeRepository(bikes: [], failures: [.bikes: failure]),
+            )
+        }
+        #expect(rides.requests.isEmpty)
+        #expect(cache.snapshot.bikes.isEmpty)
+    }
+
     @Test func `an interrupted sync under 24 hours old resumes from its cursor without fetching bikes`() async throws {
         let startedAt = ago(23 * hour)
         var interrupted = StravaSnapshot.empty
@@ -265,7 +308,7 @@ struct `Strava sync` {
     @Test func `cancelling stops the sync between pages with the page saved`() async {
         let rides = rideSource(rides(3), pageSizeCap: 1, interruptions: [1: .cancelCaller])
         let cache = cache()
-        let sync = SyncStrava(bikes: someBikes(), rides: rides, cache: cache)
+        let sync = SyncStrava(bikes: someBikes(), rides: rides, cache: cache, bikeRepository: noAppBikes())
 
         // Its own task, so only the sync is cancelled. The closure doesn't throw (ADR-0011).
         let result = await Task { () -> Result<SyncOutcome, SyncError> in
@@ -302,7 +345,12 @@ struct `Strava sync` {
     @Test func `progress reports the distinct rides saved after each page`() async throws {
         // Pages [1, 2], [2, 3] and the ending [3]: each re-fetches the previous page's last second.
         let recorder = ProgressRecorder()
-        let sync = SyncStrava(bikes: someBikes(), rides: rideSource(rides(3), pageSizeCap: 2), cache: cache())
+        let sync = SyncStrava(
+            bikes: someBikes(),
+            rides: rideSource(rides(3), pageSizeCap: 2),
+            cache: cache(),
+            bikeRepository: noAppBikes(),
+        )
 
         _ = try await sync.run(now: now, progress: { await recorder.record($0) })
 
@@ -317,7 +365,12 @@ struct `Strava sync` {
         interrupted.completeSync(startedAt: ago(2 * day))
         interrupted.saveRides(rides(2), seenBy: startedAt, resumeBefore: start(2).addingTimeInterval(1))
         let recorder = ProgressRecorder()
-        let sync = SyncStrava(bikes: someBikes(), rides: rideSource(rides(4)), cache: cache(interrupted))
+        let sync = SyncStrava(
+            bikes: someBikes(),
+            rides: rideSource(rides(4)),
+            cache: cache(interrupted),
+            bikeRepository: noAppBikes(),
+        )
 
         _ = try await sync.run(now: now, progress: { await recorder.record($0) })
 

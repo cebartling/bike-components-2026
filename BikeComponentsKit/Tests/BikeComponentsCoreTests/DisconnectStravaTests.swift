@@ -20,24 +20,40 @@ private func connection(
     FakeSourceConnection(status: hasTokens ? .connected : .notConnected, failures: failures)
 }
 
+/// Two linked bikes, so a test can tell whether they were unlinked.
+private func linkedBikes(failures: [FakeBikeRepository.Method: RepositoryError] = [:]) -> FakeBikeRepository {
+    FakeBikeRepository(
+        bikes: [
+            Bike(id: UUID(), gearID: "b1", name: "Gravel Machine"),
+            Bike(id: UUID(), gearID: "b2", name: nil),
+        ],
+        failures: failures,
+    )
+}
+
 private func disconnect(
     _ connection: FakeSourceConnection,
     _ cache: FakeStravaCache,
+    _ bikes: FakeBikeRepository = linkedBikes(),
 ) async throws(DisconnectError) -> DisconnectOutcome {
-    try await DisconnectStrava(connection: connection, cache: cache).run()
+    try await DisconnectStrava(connection: connection, cache: cache, bikeRepository: bikes).run()
 }
 
 struct `Disconnecting Strava` {
-    @Test func `a disconnect revokes, then deletes the cache and the tokens`() async throws {
+    @Test func `a disconnect revokes, then deletes the cache, unlinks the bikes and deletes the tokens`() async throws {
         let connection = connection()
         let cache = filledCache()
+        let bikes = linkedBikes()
 
-        let outcome = try await disconnect(connection, cache)
+        let outcome = try await disconnect(connection, cache, bikes)
 
         #expect(outcome == .revoked)
         #expect(connection.calls == [.revoke, .deleteTokens])
         #expect(!connection.hasTokens)
         #expect(cache.snapshot == .empty)
+        #expect(bikes.calls == [.unlinkAll])
+        #expect(bikes.storedBikes.map(\.gearID) == [nil, nil])
+        #expect(bikes.storedBikes.map(\.name) == ["Gravel Machine", nil])
     }
 
     @Test(arguments: [
@@ -72,25 +88,43 @@ struct `Disconnecting Strava` {
     @Test func `a cancelled revoke deletes nothing`() async throws {
         let connection = connection(failures: [.revoke: .cancelled])
         let cache = filledCache()
+        let bikes = linkedBikes()
 
         await #expect(throws: DisconnectError.source(.cancelled)) {
-            try await disconnect(connection, cache)
+            try await disconnect(connection, cache, bikes)
         }
 
         #expect(connection.hasTokens)
         #expect(cache.snapshot == filledCache().snapshot)
+        #expect(bikes.calls.isEmpty)
     }
 
-    @Test func `a failed cache deletion keeps the tokens`() async throws {
+    @Test func `a failed cache deletion keeps the tokens and the links`() async throws {
         let failure = RepositoryError.storeFailed(detail: "NSCocoaErrorDomain 640")
         let connection = connection()
+        let bikes = linkedBikes()
 
         await #expect(throws: DisconnectError.repository(failure)) {
-            try await disconnect(connection, filledCache(failures: [.deleteAll: failure]))
+            try await disconnect(connection, filledCache(failures: [.deleteAll: failure]), bikes)
         }
 
         #expect(connection.calls == [.revoke])
         #expect(connection.hasTokens)
+        #expect(bikes.calls.isEmpty)
+    }
+
+    @Test func `a failed unlink keeps the tokens after the cache is deleted`() async throws {
+        let failure = RepositoryError.storeFailed(detail: "Store save (unlinkAll): NSError disk full")
+        let connection = connection()
+        let cache = filledCache()
+
+        await #expect(throws: DisconnectError.repository(failure)) {
+            try await disconnect(connection, cache, linkedBikes(failures: [.unlinkAll: failure]))
+        }
+
+        #expect(connection.calls == [.revoke])
+        #expect(connection.hasTokens)
+        #expect(cache.snapshot == .empty)
     }
 
     @Test func `a failed token deletion is thrown after the cache is deleted`() async throws {
