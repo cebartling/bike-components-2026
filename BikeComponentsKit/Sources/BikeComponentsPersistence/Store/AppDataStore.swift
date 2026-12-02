@@ -55,13 +55,16 @@ actor AppDataStore: BikeRepository {
         """)
     }
 
+    /// Touches only linked records: an assignment marks a record changed even when the value is
+    /// the same, and every changed record is exported to CloudKit again.
     func unlinkAll() throws(RepositoryError) {
-        let records = try fetchBikes()
-        for record in records {
+        let linked = try fetchBikes().filter { $0.gearID != nil }
+        guard !linked.isEmpty else { return }
+        for record in linked {
             record.gearID = nil
         }
         try save("unlinkAll")
-        Logger.persistence.notice("Bikes unlinked: \(records.count, privacy: .public) bikes")
+        Logger.persistence.notice("Bikes unlinked: \(linked.count, privacy: .public) bikes")
     }
 
     private func fetchBikes() throws(RepositoryError) -> [BikeRecord] {
