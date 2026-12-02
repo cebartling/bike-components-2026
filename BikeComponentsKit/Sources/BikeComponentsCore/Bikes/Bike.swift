@@ -8,10 +8,16 @@ public struct Bike: Sendable, Equatable {
     /// clears it). Unique among the bikes that have one (ADR-0003, as amended by ADR-0024),
     /// which `ReconcileBikes` restores after duplicates arrive from another device (ADR-0009).
     package let gearID: String?
+    /// The name the user typed, never a value copied from Strava (ADR-0026). `nil` when the
+    /// user hasn't named the bike.
+    package let name: String?
 
     /// An empty `gearID` is stored as `nil`, so an empty value never links bikes to each other.
-    package init(id: UUID, gearID: String?) {
+    /// `name` is trimmed at its ends, and an empty one is stored as `nil` (ADR-0026).
+    package init(id: UUID, gearID: String?, name: String?) {
         self.id = id
         self.gearID = gearID?.isEmpty == true ? nil : gearID
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.name = trimmed?.isEmpty == true ? nil : trimmed
     }
 }

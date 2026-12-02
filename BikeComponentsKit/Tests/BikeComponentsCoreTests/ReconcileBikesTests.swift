@@ -8,7 +8,7 @@ private func id(_ last: Int) -> UUID {
 }
 
 private func bike(_ last: Int, _ gearID: String?) -> Bike {
-    Bike(id: id(last), gearID: gearID)
+    Bike(id: id(last), gearID: gearID, name: nil)
 }
 
 struct `Bike merges` {
@@ -78,5 +78,42 @@ struct `Reconciling bikes` {
 
         #expect(repository.calls == (method == .bikes ? [.bikes] : [.bikes, .merge]))
         #expect(repository.storedBikes == [bike(1, "b1"), bike(2, "b1")])
+    }
+}
+
+private func named(_ last: Int, _ name: String?) -> Bike {
+    Bike(id: id(last), gearID: "b1", name: name)
+}
+
+private func stored(_ bikes: Bike...) -> [UUID: Bike] {
+    Dictionary(uniqueKeysWithValues: bikes.map { ($0.id, $0) })
+}
+
+/// ADR-0026: the name a merged bike keeps.
+struct `Names kept by a merge` {
+    private let merge = BikeMerge(winner: id(1), losers: [id(2), id(3), id(4)])
+
+    @Test func `the winner keeps its own name`() {
+        let bikes = stored(named(1, "Winner"), named(2, "Loser"))
+
+        #expect(merge.keptName(in: bikes) == "Winner")
+    }
+
+    @Test func `an unnamed winner takes the first named loser in UUID order`() {
+        let bikes = stored(named(1, nil), named(2, nil), named(3, "Third"), named(4, "Fourth"))
+
+        #expect(merge.keptName(in: bikes) == "Third")
+    }
+
+    @Test func `a loser that is gone is skipped`() {
+        let bikes = stored(named(1, nil), named(3, nil), named(4, "Fourth"))
+
+        #expect(merge.keptName(in: bikes) == "Fourth")
+    }
+
+    @Test func `no names keeps none`() {
+        let bikes = stored(named(1, nil), named(2, nil), named(3, nil), named(4, nil))
+
+        #expect(merge.keptName(in: bikes) == nil)
     }
 }
