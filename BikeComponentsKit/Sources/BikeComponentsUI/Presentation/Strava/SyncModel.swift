@@ -7,20 +7,10 @@ import Observation
 ///
 /// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
 /// time, and requests of the same kind that arrive meanwhile combine into one run after it. A
-/// disconnect runs first (ADR-0025), then connects, then a sync. Reconciliation and bike linking
-/// join with #4.
+/// disconnect runs first (ADR-0025), then connects, then a sync. Bike reconciliation runs as part
+/// of becoming active and of every sync; bike linking joins with #4.
 @Observable
 public final class SyncModel {
-    /// What the sync is doing, for the sync status a screen shows.
-    enum Activity: Equatable {
-        case idle
-        case syncing(ridesSaved: Int)
-        /// Waiting out a rate limit that resets at `until`.
-        case waiting(until: Date)
-        /// Stopped with its progress saved; the next trigger after `resumesAfter` carries on.
-        case paused(SourceError, resumesAfter: Date?)
-    }
-
     /// A connect waiting for the work before it.
     private struct PendingConnect {
         let callback: URL
@@ -39,13 +29,15 @@ public final class SyncModel {
 
     private let connection: any SourceConnection
     private let cache: any StravaCache
+    private let reconciliation: ReconcileBikes
     private let sync: SyncStrava
     private let disconnection: DisconnectStrava
     private let now: () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     /// A sync that stopped with `.paused` and hasn't carried on yet.
     private var pause: SyncPause?
-    /// The `failure` a cache read set, which the next successful read clears.
+    /// The `failure` the store calls before a sync decision set (the purge, reconciliation and
+    /// cache read), which the next successful read clears.
     private var readFailure: SyncError?
     /// The rides the current run has reported saved, shown again when it carries on after a wait.
     private var ridesSaved = 0
@@ -72,18 +64,21 @@ public final class SyncModel {
         bikes: any BikeSource,
         rides: any RideSource,
         cache: any StravaCache,
+        bikeRepository: any BikeRepository,
         now: @escaping () -> Date,
         sleep: @escaping @Sendable (Duration) async throws -> Void,
     ) {
         self.connection = connection
         self.cache = cache
-        sync = SyncStrava(bikes: bikes, rides: rides, cache: cache)
-        disconnection = DisconnectStrava(connection: connection, cache: cache)
+        reconciliation = ReconcileBikes(repository: bikeRepository)
+        sync = SyncStrava(bikes: bikes, rides: rides, cache: cache, bikeRepository: bikeRepository)
+        disconnection = DisconnectStrava(connection: connection, cache: cache, bikeRepository: bikeRepository)
         self.now = now
         self.sleep = sleep
     }
 
-    /// At launch and whenever the app becomes active: purges, then syncs when one is due.
+    /// At launch and whenever the app becomes active: purges, reconciles bikes (ADR-0009), then
+    /// syncs when one is due.
     func appBecameActive() async {
         inForeground = true
         await request(.becameActive)
@@ -238,9 +233,10 @@ public final class SyncModel {
             pause = nil
             activity = .idle
             failure = nil
-        case .failure(.source):
-            // Deleting the tokens failed, after the cache was deleted. (A cancelled revoke, which
-            // deletes nothing, can't happen here: nothing cancels the worker.)
+        case .failure(.source), .failure(.unlink):
+            // Unlinking the bikes or deleting the tokens failed, after the cache was deleted, so a
+            // pause has no saved progress left. (A cancelled revoke, which deletes nothing, can't
+            // happen here: nothing cancels the worker.)
             pause = nil
             activity = .idle
         case .failure(.repository):
@@ -276,6 +272,8 @@ public final class SyncModel {
         do throws(RepositoryError) {
             if trigger == .becameActive {
                 try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now()))
+                // Whether or not a sync is due or possible (ADR-0025). A sync reconciles again.
+                try await reconciliation.run()
             }
             state = try await cache.load().state
         } catch {

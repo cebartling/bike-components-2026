@@ -88,4 +88,28 @@ struct `Bike repository` {
 
         #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "Third")])
     }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `unlinking clears every gear ID and keeps the bikes and their names`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [
+            bike(1, "b1", name: "Gravel Machine"), bike(2, "b2"), bike(3, nil, name: "Unlinked"),
+        ])
+
+        try await repository.unlinkAll()
+
+        #expect(try await sortedBikes(repository) == [
+            bike(1, nil, name: "Gravel Machine"), bike(2, nil), bike(3, nil, name: "Unlinked"),
+        ])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `unlinking an empty store succeeds`(_ implementation: BikeRepositoryImplementation) async throws {
+        let repository = try implementation.repository(with: [])
+
+        try await repository.unlinkAll()
+
+        #expect(try await repository.bikes().isEmpty)
+    }
 }

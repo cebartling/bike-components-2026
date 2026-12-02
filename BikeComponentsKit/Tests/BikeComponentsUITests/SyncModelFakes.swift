@@ -30,6 +30,14 @@ func cache(lastSynced age: TimeInterval) -> FakeStravaCache {
     return FakeStravaCache(snapshot: snapshot, failures: [:])
 }
 
+/// Two bikes sharing gear ID `b1`, the first the smaller `UUID`, so it wins a merge.
+func duplicateBikes() -> [Bike] {
+    [
+        Bike(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, gearID: "b1", name: nil),
+        Bike(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, gearID: "b1", name: "Named"),
+    ]
+}
+
 /// The model's current date, which a test moves.
 final class Clock {
     var date = now
@@ -132,6 +140,7 @@ struct Fakes {
     var bikes = FakeBikeSource(bikes: [.fixture(gearID: "b1")])
     var rides = FakeRideSource(activities: someRides(3), pageSizeCap: nil, interruptions: [:])
     var cache = FakeStravaCache(snapshot: .empty, failures: [:])
+    var bikeRepository = FakeBikeRepository(bikes: [], failures: [:])
 
     func model(
         clock: Clock = Clock(),
@@ -144,6 +153,7 @@ struct Fakes {
             bikes: bikes,
             rides: rides,
             cache: cache,
+            bikeRepository: bikeRepository,
             now: { clock.date },
             sleep: sleep,
         )

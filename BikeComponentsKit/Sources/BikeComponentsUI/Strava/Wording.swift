@@ -78,14 +78,14 @@ enum Wording {
     static func disconnect(_ error: DisconnectError, _ dates: DateContext) -> LocalizedStringResource {
         switch error {
         case let .source(error): source(error, dates)
-        case let .repository(error): repository(error)
+        case let .repository(error), let .unlink(error): repository(error)
         }
     }
 
     static func detail(_ error: DisconnectError) -> String? {
         switch error {
         case let .source(error): detail(error)
-        case let .repository(error): detail(error)
+        case let .repository(error), let .unlink(error): detail(error)
         }
     }
 

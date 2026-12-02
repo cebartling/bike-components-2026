@@ -17,9 +17,13 @@ private func callsAfterDeletion(_ cache: FakeStravaCache) -> ArraySlice<FakeStra
 }
 
 struct `Sync model disconnecting` {
-    @Test func `a disconnect revokes, then deletes this device's Strava data and tokens`() async {
+    @Test func `a disconnect revokes, then deletes Strava data, unlinks the bikes and deletes the tokens`() async {
         var fakes = Fakes()
         fakes.cache = cache(lastSynced: hour)
+        fakes.bikeRepository = FakeBikeRepository(
+            bikes: [Bike(id: UUID(), gearID: "b1", name: "Gravel Machine")],
+            failures: [:],
+        )
         let model = fakes.model()
         await model.appBecameActive()
         let changesBefore = model.savedChanges
@@ -30,6 +34,8 @@ struct `Sync model disconnecting` {
         #expect(result == .success(.revoked))
         #expect(fakes.connection.calls == [.revoke, .deleteTokens])
         #expect(fakes.cache.snapshot == .empty)
+        #expect(fakes.bikeRepository.storedBikes.map(\.gearID) == [nil])
+        #expect(fakes.bikeRepository.storedBikes.map(\.name) == ["Gravel Machine"])
         #expect(model.lastCompletedSync == nil)
         #expect(model.savedChanges == changesBefore + 1)
         #expect(fakes.bikes.callCount == 0)
@@ -75,6 +81,24 @@ struct `Sync model disconnecting` {
         #expect(result == .failure(.repository(failed)))
         #expect(model.activity == .paused(.rateLimited(resetsAt: reset), resumesAfter: reset))
         #expect(fakes.rides.requests.count == 1)
+    }
+
+    @Test func `a disconnect whose unlink fails keeps the tokens and drops the pause of the deleted cache`() async {
+        var fakes = Fakes()
+        let reset = now.addingTimeInterval(5 * hour)
+        let failed = RepositoryError.storeFailed(detail: "Store save (unlinkAll): invented")
+        fakes.rides = Fakes.rateLimitedRides(resettingAt: reset)
+        fakes.bikeRepository = FakeBikeRepository(bikes: [], failures: [.unlinkAll: failed])
+        let model = fakes.model()
+        await model.appBecameActive()
+
+        let result = await model.disconnect()
+
+        #expect(result == .failure(.unlink(failed)))
+        #expect(fakes.connection.hasTokens)
+        #expect(fakes.cache.snapshot == .empty)
+        #expect(model.activity == .idle)
+        #expect(model.lastCompletedSync == nil)
     }
 
     @Test func `the cache read after a disconnect clears an earlier read's failure`() async {

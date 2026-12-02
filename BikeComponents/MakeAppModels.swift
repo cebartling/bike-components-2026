@@ -3,9 +3,22 @@ import BikeComponentsStrava
 import BikeComponentsUI
 import Foundation
 
-/// The launch's `start` (ADR-0010): builds the adapters once and returns the app-wide models.
-/// A missing or bad `TokenBrokerHost` fails the launch with `StravaConfigurationError` (ADR-0013).
+/// The CloudKit container the store syncs through (ADR-0009), as the entitlements name it.
+private let cloudKitContainer = "iCloud.com.pintailconsultingllc.BikeComponents"
+
+/// The launch's `start` (ADR-0010): opens the store, builds the adapters once and returns the
+/// app-wide models. A store that can't be opened fails the launch with `AppDataStoreError`
+/// (ADR-0007), and a missing or bad `TokenBrokerHost` with `StravaConfigurationError` (ADR-0013).
 func makeAppModels() async throws -> AppModels {
+    let storeURL = URL.applicationSupportDirectory.appending(path: "BikeComponents.store")
+    #if DEBUG
+        // ADR-0009: initialize the CloudKit development schema by hand, after a schema change,
+        // when the launch argument asks.
+        if ProcessInfo.processInfo.arguments.contains("-InitializeCloudKitSchema") {
+            try await initializeCloudKitSchema(at: storeURL, cloudKitContainer: cloudKitContainer)
+        }
+    #endif
+    let bikeRepository = try await openAppDataStore(at: storeURL, cloudKitContainer: cloudKitContainer)
     let brokerHost = Bundle.main.object(forInfoDictionaryKey: "TokenBrokerHost") as? String ?? ""
     let session = URLSessionConfiguration.ephemeral
     session.timeoutIntervalForRequest = 30
@@ -22,6 +35,7 @@ func makeAppModels() async throws -> AppModels {
         bikes: strava.bikes,
         rides: strava.rides,
         cache: cache,
+        bikeRepository: bikeRepository,
     )
     return AppModels(
         syncModel: syncModel,
