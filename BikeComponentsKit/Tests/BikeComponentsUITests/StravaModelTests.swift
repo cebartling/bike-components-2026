@@ -95,11 +95,12 @@ struct `Strava screen` {
 
     @Test func `a failed disconnect keeps its error for the alert`() async {
         var fakes = Fakes()
-        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.deleteAll: .storeFailed(detail: "Cache delete: X 1")])
+        let failure = RepositoryError.storeFailed(detail: "Cache delete: X 1")
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.deleteAll: failure])
         let model = model(fakes)
 
         await model.disconnect()
 
-        #expect(model.disconnectResult == .failure(.repository(.storeFailed(detail: "Cache delete: X 1"))))
+        #expect(model.disconnectResult == .failure(.repository(failure)))
     }
 }
