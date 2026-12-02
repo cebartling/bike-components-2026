@@ -17,5 +17,10 @@ func makeAppModels() async throws -> AppModels {
     )
     // Caches: left out of device backups, as ADR-0024 wants for Strava data.
     let cache = StravaCacheFile(url: URL.cachesDirectory.appending(path: "StravaCache.json"))
-    return AppModels(syncModel: makeSyncModel(strava: strava, cache: cache))
+    return AppModels(syncModel: makeSyncModel(
+        connection: strava.connection,
+        bikes: strava.bikes,
+        rides: strava.rides,
+        cache: cache,
+    ))
 }
