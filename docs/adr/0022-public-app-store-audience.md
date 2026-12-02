@@ -1,6 +1,6 @@
 # 22. Public App Store audience
 
-- Status: Accepted
+- Status: Superseded by ADR-0027
 - Date: 2026-11-29
 
 ## Context

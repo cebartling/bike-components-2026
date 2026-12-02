@@ -27,11 +27,12 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0019](0019-design-system-and-accessibility-baseline.md) | Design system and accessibility baseline | Accepted | 2026-11-28 |
 | [0020](0020-accent-color-contrast-in-dark-mode.md) | Accent color contrast in dark mode | Accepted | 2026-11-28 |
 | [0021](0021-debug-app-icon-with-blueprint.md) | Debug app icon with blueprint | Accepted | 2026-11-29 |
-| [0022](0022-public-app-store-audience.md) | Public App Store audience | Accepted | 2026-11-29 |
+| [0022](0022-public-app-store-audience.md) | Public App Store audience | Superseded by ADR-0027 | 2026-11-29 |
 | [0023](0023-oauth-token-broker-on-cloudflare-workers.md) | OAuth token broker on Cloudflare Workers | Accepted | 2026-11-29 |
 | [0024](0024-strava-data-as-a-short-lived-cache.md) | Strava data as a short-lived cache | Accepted | 2026-11-29 |
 | [0025](0025-strava-connection-and-sync.md) | Strava connection and sync | Accepted | 2026-11-29 |
 | [0026](0026-app-owned-bike-name.md) | App-owned bike name | Accepted | 2026-12-01 |
+| [0027](0027-author-only-spike.md) | Author-only spike | Accepted | 2026-12-02 |
 
 ## Adding an ADR
 
