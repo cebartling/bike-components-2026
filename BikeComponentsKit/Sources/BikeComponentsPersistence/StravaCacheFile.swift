@@ -9,34 +9,34 @@ import os
 /// caller's actor (ADR-0005). The composition root puts the file in Caches, which device
 /// backups leave out. A missing file is an empty cache; a file that doesn't decode, or has
 /// another format version, is deleted and the cache starts empty (no migrations).
-actor StravaCacheFile: StravaCache {
+public actor StravaCacheFile: StravaCache {
     private let url: URL
 
-    init(url: URL) {
+    public init(url: URL) {
         self.url = url
     }
 
-    func load() throws(RepositoryError) -> StravaSnapshot {
+    public func load() throws(RepositoryError) -> StravaSnapshot {
         try read()
     }
 
-    func saveBikes(_ bikes: [StravaBike], seenBy: Date) throws(RepositoryError) {
+    public func saveBikes(_ bikes: [StravaBike], seenBy: Date) throws(RepositoryError) {
         try update("saveBikes") { $0.saveBikes(bikes, seenBy: seenBy) }
     }
 
-    func saveRides(_ rides: [StravaActivity], seenBy: Date, resumeBefore: Date) throws(RepositoryError) {
+    public func saveRides(_ rides: [StravaActivity], seenBy: Date, resumeBefore: Date) throws(RepositoryError) {
         try update("saveRides") { $0.saveRides(rides, seenBy: seenBy, resumeBefore: resumeBefore) }
     }
 
-    func completeSync(startedAt: Date) throws(RepositoryError) {
+    public func completeSync(startedAt: Date) throws(RepositoryError) {
         try update("completeSync") { $0.completeSync(startedAt: startedAt) }
     }
 
-    func purge(olderThan cutoff: Date) throws(RepositoryError) {
+    public func purge(olderThan cutoff: Date) throws(RepositoryError) {
         try update("purge") { $0.purge(olderThan: cutoff) }
     }
 
-    func deleteAll() throws(RepositoryError) {
+    public func deleteAll() throws(RepositoryError) {
         try remove()
         Logger.persistence.notice("Strava cache deleted")
     }
