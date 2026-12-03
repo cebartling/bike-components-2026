@@ -216,6 +216,11 @@ The skeleton exists (#37): `BikeComponents.xcodeproj` (app target, `@main` and c
   - Brand, model, frame type, distance and primary flag stay Strava's: read from the cache, not editable.
 - Odometer (ADR-0029; answers #4's odometer question):
   - A bike's odometer is its cached `StravaBike.distance`, shown under ADR-0026's visibility (while `SyncPolicy.showsCachedData` holds and the gear ID is cached), else unlinked or not synced, through the same Core lookup as ADR-0026's name shown (not written yet), not one repeated in a model. Not stored, not editable, no starting distance, no sum of rides as a second total; formatted with `DistanceFormat`. Wear still comes from cached rides (ADR-0024), so a mismatch with the rides the app counts is expected, not an error.
+- Retired bikes (ADR-0030; answers #4's and #3's retired-bike question):
+  - `GET /athlete` lists retired bikes: observed on the author's account (2026-12-02), undocumented (no `retired` field in Strava's reference). Retired bikes are ordinary cached bikes: cached, shown and linkable like the rest, with no rule of their own. The app doesn't read or show a retired flag.
+  - #4's link list offers cached bikes not linked yet, nothing else: no gear IDs taken from rides, no `GET /gear/{id}` for missing gear. `BikeSource`, the sync, the cache format and the schema don't change.
+  - ADR-0026's name lookup (and so ADR-0029's odometer) gains a third no-name case: cached data shown but the gear ID not among the cached bikes is "not in Strava's bike list"; "not synced" means no cached data shown. Such a bike has no odometer. Wear still comes from cached rides with its gear ID.
+  - If Strava stops listing retired bikes, a new ADR decides whether to link gear IDs found on rides.
 
 ## Open decisions
 
