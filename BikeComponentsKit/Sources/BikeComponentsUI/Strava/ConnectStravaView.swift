@@ -5,8 +5,9 @@ import SwiftUI
 /// The connect sheet (ADR-0024, ADR-0025): the consent text, then Strava's sign-in in the web
 /// authentication session, whose result goes to the model.
 ///
-/// The consent text is a draft: the privacy policy and support contact links (ADR-0024) must
-/// be added before any TestFlight build (bead az2.2).
+/// The consent text keeps a draft line where ADR-0024's privacy policy and support contact
+/// links would go: ADR-0027 dropped them while the author is the only user (bead az2.7 weighs
+/// that against Strava's API Policy).
 struct ConnectStravaView: View {
     @State private var model: ConnectStravaModel
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
@@ -30,10 +31,22 @@ struct ConnectStravaView: View {
                     Text(.connectConsentDraftNotice)
                 }
                 Section {
-                    Button(.connectWithStravaButton) {
+                    // Strava's own "Connect with Strava" button, unmodified (ADR-0028): its
+                    // guidelines want it 48 points tall, and it links to Strava's authorize page
+                    // through the broker's redirect.
+                    Button {
                         Task { await connect() }
+                    } label: {
+                        Image(.connectWithStrava)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 48)
+                            .accessibilityLabel(Text(.connectWithStravaButton))
                     }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
                     .disabled(model.isConnecting)
+                    .listRowBackground(Color.clear)
                 }
             }
             .navigationTitle(.connectTitle)
