@@ -34,6 +34,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0026](0026-app-owned-bike-name.md) | App-owned bike name | Accepted | 2026-12-01 |
 | [0027](0027-author-only-spike.md) | Author-only spike | Accepted | 2026-12-02 |
 | [0028](0028-strava-connect-button-asset.md) | Strava's connect button asset | Accepted | 2026-12-02 |
+| [0029](0029-odometer-is-stravas-bike-distance.md) | Odometer is Strava's bike distance | Accepted | 2026-12-02 |
 
 ## Adding an ADR
 
