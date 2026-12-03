@@ -58,8 +58,15 @@ struct `Linking a Strava bike` {
         #expect(repository.storedBikes == [Bike(id: id(2), gearID: nil, name: nil)])
     }
 
-    @Test(arguments: [LinkTarget.newBike(name: nil), .existingBike(id(1))])
-    func `a gear ID another bike holds is thrown at once`(target: LinkTarget) async throws {
+    /// No reconciliation (`bikes`, `merge`) and no retry: reconciling keeps the gear ID on its holder.
+    @Test(arguments: [
+        (LinkTarget.newBike(name: nil), [FakeBikeRepository.Method.insert]),
+        (.existingBike(id(1)), [.bikes, .save]),
+    ])
+    func `a gear ID another bike holds is thrown at once`(
+        target: LinkTarget,
+        calls: [FakeBikeRepository.Method],
+    ) async throws {
         let holder = Bike(id: id(2), gearID: "b1", name: nil)
         let repository = FakeBikeRepository(bikes: [Bike(id: id(1), gearID: nil, name: nil), holder], failures: [:])
 
@@ -67,7 +74,7 @@ struct `Linking a Strava bike` {
             try await LinkStravaBike(repository: repository).run(stravaBike, as: target)
         }
 
-        #expect(repository.calls.filter { $0 == .insert || $0 == .save }.count == 1)
+        #expect(repository.calls == calls)
         #expect(repository.storedBikes == [Bike(id: id(1), gearID: nil, name: nil), holder])
     }
 
