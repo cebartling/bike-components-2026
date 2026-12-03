@@ -39,7 +39,7 @@ We will let the user delete a bike from its screen, behind a confirmation. The d
 
 - **#4's step 4** (`1k5.7`) gains the delete: the port method, `FakeBikeRepository`, the SwiftData store and a shared `BikeRepositoryTests` case, the bike screen model's intent with its model tests, and the confirmation and its catalog entries. Its bike save reports a bike that is gone instead of inserting it, with its own shared test.
 - **ADR-0007 (amended):** a save of an existing bike doesn't insert it when its `UUID` is gone. Upserts of other records are unchanged until their own ADRs say otherwise.
-- **The component ADR** adds components, installations and service records to the deletion and to its shared test. A component moved off this bike earlier loses the installations it had on it, and so the wear it built up here. A new ADR is needed to keep that wear, for example by keeping such installations with the bike's gear ID.
+- **The component ADR** adds components, installations and service records to the deletion and to its shared test. A component moved off this bike earlier loses the installations it had on it, and so the wear it built up here. A new ADR is needed to keep that wear.
 - **Concurrent edits** follow the framework (ADR-0009). A component added on another device to a bike this device deleted arrives without its bike. Reading it as a component on no bike (ADR-0003), or skipping it as incomplete (ADR-0009), is decided with components.
 - **A mistaken delete can't be undone.** Linking the Strava bike again restores Strava's data and the rides, but not the app's name, components or service records.
 - **The open question** in #4 is answered. #4's "never delete it automatically" still holds.
