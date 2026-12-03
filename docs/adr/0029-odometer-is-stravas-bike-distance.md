@@ -27,7 +27,7 @@ We will show Strava's `distance` from the cached `StravaBike` as a bike's odomet
 ### Options considered
 
 - **Strava's `distance` (chosen).** Matches the number the user sees in Strava, and needs no new rule. A bike's odometer and the totals of its components may not add up.
-- **The sum of the bike's cached cycling rides.** Agrees with wear, since both use the same rides and filter. Rejected: it adds a Core rule to say a number Strava already gives, it can differ from Strava's with no visible reason, and a sync still in progress would show a partial total.
+- **The sum of the bike's cached cycling rides.** Agrees with wear, since both use the same rides and filter. Rejected: it adds a Core rule to say a number Strava already gives, and it can differ from Strava's with no visible reason.
 - **Both.** Rejected: two distances for one bike, where the second helps only to debug a mismatch nobody has seen yet.
 
 ## Consequences
