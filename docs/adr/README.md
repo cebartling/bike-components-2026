@@ -33,6 +33,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0025](0025-strava-connection-and-sync.md) | Strava connection and sync | Accepted | 2026-11-29 |
 | [0026](0026-app-owned-bike-name.md) | App-owned bike name | Accepted | 2026-12-01 |
 | [0027](0027-author-only-spike.md) | Author-only spike | Accepted | 2026-12-02 |
+| [0028](0028-strava-connect-button-asset.md) | Strava's connect button asset | Accepted | 2026-12-02 |
 
 ## Adding an ADR
 
