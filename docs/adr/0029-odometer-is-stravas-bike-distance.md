@@ -10,7 +10,7 @@
 Later decisions narrow the question:
 
 - **The cache holds the whole history.** A sync is a full refresh that reads every page of `GET /athlete/activities` (ADR-0024, ADR-0025), so the cached rides go back to the athlete's first activity, not to when a bike was linked. "Rides that predate the import" no longer exist.
-- **The cache keeps cycling activities only.** `SyncStrava` drops an activity with no `sport_type` or a sport type outside its cycling list, even one carrying the bike's `gear_id`. Whether Strava lets a bike stay on such an activity, and how Strava totals a bike's `distance` (lag after an edit, deleted activities, rounding), is undocumented. Where these differ, the two numbers differ.
+- **The cache keeps cycling activities only.** `SyncStrava` drops an activity with no `sport_type` or one outside its cycling list, even if it carries the bike's `gear_id`. Strava doesn't document whether such an activity can keep a bike, or how it totals a bike's `distance` (lag after an edit, deleted activities, rounding). Each of these can make Strava's `distance` differ from the sum of the cached rides.
 - **Wear doesn't depend on it.** Component wear and mileage come from the cached rides inside each installation's window (ADR-0024), whatever the bike's odometer shows. The odometer is a number on the bike's screens only.
 - **Nothing derived is stored** (ADR-0024), and every Strava value is shown only while the last completed sync is under 48 hours old. Both options follow those rules.
 - ADR-0026 made a bike's distance one of the fields that stay Strava's, read from the cache, and left the odometer to this question. The Strava screen already shows each cached bike's `distance`.
