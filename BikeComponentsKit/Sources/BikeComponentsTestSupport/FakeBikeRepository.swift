@@ -68,9 +68,10 @@ package final class FakeBikeRepository: BikeRepository {
 
     package func save(_ bike: Bike) async throws(RepositoryError) -> BikeSaveOutcome {
         try perform(.save) { (bikes: inout [Bike]) throws(RepositoryError) -> BikeSaveOutcome in
-            guard let index = bikes.firstIndex(where: { $0.id == bike.id }) else { return .gone }
+            guard bikes.contains(where: { $0.id == bike.id }) else { return .gone }
             try Self.checkGearID(of: bike, in: bikes)
-            bikes[index] = bike
+            // Every bike with the UUID, like the store, which updates every record holding it.
+            bikes = bikes.map { $0.id == bike.id ? bike : $0 }
             return .saved
         }
     }
