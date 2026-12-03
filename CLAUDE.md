@@ -221,6 +221,12 @@ The skeleton exists (#37): `BikeComponents.xcodeproj` (app target, `@main` and c
   - #4's link list offers cached bikes not linked yet, nothing else: no gear IDs taken from rides, no `GET /gear/{id}` for missing gear. `BikeSource`, the sync, the cache format and the schema don't change.
   - ADR-0026's name lookup (and so ADR-0029's odometer) gains a third no-name case: cached data shown but the gear ID not among the cached bikes is "not in Strava's bike list"; "not synced" means no cached data shown. Such a bike has no odometer. Wear still comes from cached rides with its gear ID.
   - If Strava stops listing retired bikes, a new ADR decides whether to link gear IDs found on rides.
+- Deleting a bike (ADR-0031; answers #4's removing-a-bike question):
+  - The user deletes a bike from its screen (the root screen's detail column) only, behind a confirmation dialog (view `@State`) saying the bike, its components and their service history are deleted on every device and can't be undone, and its rides stay in Strava. No sidebar swipe or bulk delete. Only the user deletes a bike (besides ADR-0009's reconciliation losers).
+  - Everything on it goes in one port call and one save: the bike, the components on it, their installations and service records (each record type joins when its code is written, checked by the shared `BikeRepositoryTests`; `.cascade` or explicit deletes, never `.deny`). `BikeRepository.delete(_ id: UUID) async throws(RepositoryError)`; a bike already gone succeeds and deletes nothing. Written with #4's step 4.
+  - Not `SyncModel` work: the bike screen's model calls the port in its own intent, which returns success and increments its saved-writes counter; the sidebar reload finds the selection gone and clears it (ADR-0014). A failure is an alert (ADR-0011).
+  - Linking the Strava bike again needs no rule: its gear ID is free, so the link list offers it while cached, and linking creates a new bike (new `UUID`, no old name, components or service records). No list of deleted gear IDs.
+  - A component moved off the bike earlier loses its installations on it, and that wear. Keeping it, and how a component arriving for a deleted bike is read, are the component ADR's to decide.
 
 ## Open decisions
 
