@@ -48,6 +48,8 @@ package struct LinkStravaBike: Sendable {
             return .linked
         case let .existingBike(id):
             // The stored name, not a caller's copy: a link never changes a bike's name (ADR-0026).
+            // A rename saved between `bikes()` and `save(_:)` (another device's, through CloudKit)
+            // is still overwritten: a narrow window two store calls can't close.
             guard let stored = bikes.first(where: { $0.id == id }) else { return .gone }
             guard Self.offers(stravaBike, in: snapshot, besides: bikes, now: now) else { return .notOffered }
             let linked = Bike(id: id, gearID: stravaBike.gearID, name: stored.name)
