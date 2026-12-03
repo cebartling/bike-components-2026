@@ -190,6 +190,20 @@ struct `Bike repository` {
         #expect(try await sortedBikes(repository) == [bike(2, "b2")])
     }
 
+    /// A stale copy of a bike merged away, whose gear ID its winner holds now (ADR-0031): gone,
+    /// not `gearIDTaken`, so the caller doesn't reconcile and retry.
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a bike that is gone is reported gone even when another bike holds its gear ID`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(2, "b2")])
+
+        let outcome = try await repository.save(bike(1, "b2", name: "Stale"))
+
+        #expect(outcome == .gone)
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
+
     @Test(arguments: BikeRepositoryImplementation.allCases)
     func `a delete removes the bike and keeps the others`(_ implementation: BikeRepositoryImplementation) async throws {
         let repository = try implementation.repository(with: [bike(1, "b1", name: "Gone"), bike(2, "b2")])
