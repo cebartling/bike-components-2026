@@ -15,4 +15,14 @@ public protocol BikeRepository: Sendable {
     /// Clears every bike's gear ID in one save, keeping the bikes and their app-owned data: a
     /// disconnect unlinks every bike on every device (ADR-0024).
     func unlinkAll() async throws(RepositoryError)
+    /// Stores a new bike: linking a Strava bike as a new bike is the only write that inserts one
+    /// (ADR-0031). Throws `gearIDTaken` when another bike holds its gear ID (ADR-0007).
+    func insert(_ bike: Bike) async throws(RepositoryError)
+    /// Replaces an existing bike's gear ID and name. A bike whose `UUID` is gone is never
+    /// re-created: the save inserts nothing and returns `.gone` (ADR-0031). Throws `gearIDTaken`
+    /// when another bike holds its gear ID (ADR-0007).
+    func save(_ bike: Bike) async throws(RepositoryError) -> BikeSaveOutcome
+    /// Deletes the bike and everything that refers to it in one save (ADR-0031). A bike that is
+    /// already gone succeeds and deletes nothing.
+    func delete(_ id: UUID) async throws(RepositoryError)
 }

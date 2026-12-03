@@ -112,4 +112,115 @@ struct `Bike repository` {
 
         #expect(try await repository.bikes().isEmpty)
     }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `an inserted bike is stored beside the others`(_ implementation: BikeRepositoryImplementation) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1")])
+
+        try await repository.insert(bike(2, "b2", name: "Gravel Machine"))
+
+        #expect(try await sortedBikes(repository) == [bike(1, "b1"), bike(2, "b2", name: "Gravel Machine")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `inserting a bike whose gear ID another bike holds stores nothing`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1")])
+
+        await #expect(throws: RepositoryError.gearIDTaken(heldBy: id(1))) {
+            try await repository.insert(bike(2, "b1"))
+        }
+        #expect(try await sortedBikes(repository) == [bike(1, "b1")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a save replaces the bike's gear ID and name`(_ implementation: BikeRepositoryImplementation) async throws {
+        let repository = try implementation.repository(with: [bike(1, nil, name: "Old"), bike(2, "b2")])
+
+        let outcome = try await repository.save(bike(1, "b1", name: "New"))
+
+        #expect(outcome == .saved)
+        #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "New"), bike(2, "b2")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a save keeping the bike's own gear ID succeeds`(_ implementation: BikeRepositoryImplementation) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1")])
+
+        let outcome = try await repository.save(bike(1, "b1", name: "Renamed"))
+
+        #expect(outcome == .saved)
+        #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "Renamed")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `unlinked bikes don't hold a gear ID against each other`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, nil), bike(2, nil)])
+
+        let outcome = try await repository.save(bike(1, nil, name: "Renamed"))
+
+        #expect(outcome == .saved)
+        #expect(try await sortedBikes(repository) == [bike(1, nil, name: "Renamed"), bike(2, nil)])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `saving a bike with a gear ID another bike holds changes nothing`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, nil, name: "Old"), bike(2, "b2")])
+
+        await #expect(throws: RepositoryError.gearIDTaken(heldBy: id(2))) {
+            try await repository.save(bike(1, "b2", name: "New"))
+        }
+        #expect(try await sortedBikes(repository) == [bike(1, nil, name: "Old"), bike(2, "b2")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `saving a bike that is gone inserts nothing and reports it gone`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(2, "b2")])
+
+        let outcome = try await repository.save(bike(1, "b1", name: "Deleted"))
+
+        #expect(outcome == .gone)
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
+
+    /// A stale copy of a bike merged away, whose gear ID its winner holds now (ADR-0031): gone,
+    /// not `gearIDTaken`, so the caller doesn't reconcile and retry.
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a bike that is gone is reported gone even when another bike holds its gear ID`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(2, "b2")])
+
+        let outcome = try await repository.save(bike(1, "b2", name: "Stale"))
+
+        #expect(outcome == .gone)
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a delete removes the bike and keeps the others`(_ implementation: BikeRepositoryImplementation) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1", name: "Gone"), bike(2, "b2")])
+
+        try await repository.delete(id(1))
+
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `deleting a bike that is already gone succeeds and deletes nothing`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(2, "b2")])
+
+        try await repository.delete(id(1))
+
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
 }

@@ -67,6 +67,65 @@ actor AppDataStore: BikeRepository {
         Logger.persistence.notice("Bikes unlinked: \(linked.count, privacy: .public) bikes")
     }
 
+    func insert(_ bike: Bike) throws(RepositoryError) {
+        try checkGearID(of: bike, in: fetchBikes())
+        context.insert(BikeRecord(uuid: bike.id, gearID: bike.gearID, name: bike.name))
+        try save("insert")
+        Logger.persistence.info("Bike inserted: \(bike.id.uuidString, privacy: .private(mask: .hash))")
+    }
+
+    /// Never inserts (ADR-0031), and assigns only the fields that changed: an assignment marks a
+    /// record changed even when the value is the same, and every changed record is exported to
+    /// CloudKit again.
+    func save(_ bike: Bike) throws(RepositoryError) -> BikeSaveOutcome {
+        let records = try fetchBikes()
+        let matching = records.filter { $0.uuid == bike.id }
+        guard !matching.isEmpty else {
+            Logger.persistence.info("Bike save: gone \(bike.id.uuidString, privacy: .private(mask: .hash))")
+            return .gone
+        }
+        try checkGearID(of: bike, in: records)
+        for record in matching {
+            if record.gearID != bike.gearID {
+                record.gearID = bike.gearID
+            }
+            if record.name != bike.name {
+                record.name = bike.name
+            }
+        }
+        try save("save")
+        Logger.persistence.info("Bike saved: \(bike.id.uuidString, privacy: .private(mask: .hash))")
+        return .saved
+    }
+
+    /// Only the bike exists yet: components and service records join the deletion when their
+    /// code is written (ADR-0031).
+    func delete(_ id: UUID) throws(RepositoryError) {
+        let matching = try fetchBikes().filter { $0.uuid == id }
+        guard !matching.isEmpty else {
+            Logger.persistence.info("Bike delete: gone \(id.uuidString, privacy: .private(mask: .hash))")
+            return
+        }
+        for record in matching {
+            context.delete(record)
+        }
+        try save("delete")
+        Logger.persistence.info("Bike deleted: \(id.uuidString, privacy: .private(mask: .hash))")
+    }
+
+    /// ADR-0007's check, in the same actor call as the write: no other bike may hold the bike's
+    /// gear ID. Core enforces the rule; the store has no unique constraint (ADR-0009).
+    private func checkGearID(of bike: Bike, in records: [BikeRecord]) throws(RepositoryError) {
+        guard let gearID = bike.gearID else { return }
+        for record in records where record.gearID == gearID && record.uuid != bike.id {
+            let holder = try Self.bike(from: record)
+            Logger.persistence.notice("""
+            Bike write: gearIDTaken, held by \(holder.id.uuidString, privacy: .private(mask: .hash))
+            """)
+            throw .gearIDTaken(heldBy: holder.id)
+        }
+    }
+
     private func fetchBikes() throws(RepositoryError) -> [BikeRecord] {
         do {
             return try context.fetch(FetchDescriptor<BikeRecord>())
