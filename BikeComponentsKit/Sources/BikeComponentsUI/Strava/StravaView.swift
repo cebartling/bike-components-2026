@@ -21,6 +21,8 @@ struct StravaView: View {
             bikesSection
         }
         .navigationTitle(.stravaTitle)
+        // Strava's brand guidelines: the Strava name no larger than the text around it.
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: model.syncModel.savedChanges) { await model.load() }
         .sheet(item: $model.sheet, onDismiss: { Task { await model.load() } }, content: { sheet in
             switch sheet {
