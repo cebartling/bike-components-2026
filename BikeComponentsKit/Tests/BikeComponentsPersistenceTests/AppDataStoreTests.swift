@@ -37,4 +37,26 @@ struct `App data store` {
             try await store.bikes()
         }
     }
+
+    /// The gear ID check maps the record holding the gear ID, so one without a UUID fails loudly
+    /// rather than passing as free or naming no holder (ADR-0007).
+    @Test func `inserting a bike whose gear ID a record without a UUID holds is unreadable`() async throws {
+        let store = try inMemoryStore(withRecords: [BikeRecord(uuid: nil, gearID: "b1", name: nil)])
+
+        await #expect(throws: RepositoryError.unreadableRecord(detail: "BikeRecord without a uuid")) {
+            try await store.insert(Bike(id: UUID(), gearID: "b1", name: nil))
+        }
+    }
+
+    @Test func `saving a bike whose gear ID a record without a UUID holds is unreadable`() async throws {
+        let id = UUID()
+        let store = try inMemoryStore(withRecords: [
+            BikeRecord(uuid: id, gearID: nil, name: "Old"),
+            BikeRecord(uuid: nil, gearID: "b1", name: nil),
+        ])
+
+        await #expect(throws: RepositoryError.unreadableRecord(detail: "BikeRecord without a uuid")) {
+            try await store.save(Bike(id: id, gearID: "b1", name: "New"))
+        }
+    }
 }
