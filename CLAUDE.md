@@ -215,7 +215,7 @@ The skeleton exists (#37): `BikeComponents.xcodeproj` (app target, `@main` and c
   - Reconciliation keeps the winner's name, else the first named loser's in `BikeMerge`'s order (losers sorted by `UUID`); the fake and the SwiftData store follow it, checked by the shared `BikeRepositoryTests`.
   - Brand, model, frame type, distance and primary flag stay Strava's: read from the cache, not editable.
 - Odometer (ADR-0029; answers #4's odometer question):
-  - A bike's odometer is its cached `StravaBike.distance`, shown under ADR-0026's visibility (while `SyncPolicy.showsCachedData` holds and the gear ID is cached), else unlinked or not synced. Not stored, not editable, no starting distance, no sum of rides as a second total; formatted with `DistanceFormat`. Wear still comes from cached rides (ADR-0024), so a mismatch with the rides the app counts is expected, not an error.
+  - A bike's odometer is its cached `StravaBike.distance`, shown under ADR-0026's visibility (while `SyncPolicy.showsCachedData` holds and the gear ID is cached), else unlinked or not synced, through the same Core lookup as ADR-0026's name shown (not written yet), not one repeated in a model. Not stored, not editable, no starting distance, no sum of rides as a second total; formatted with `DistanceFormat`. Wear still comes from cached rides (ADR-0024), so a mismatch with the rides the app counts is expected, not an error.
 
 ## Open decisions
 

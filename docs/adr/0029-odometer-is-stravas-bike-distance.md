@@ -32,7 +32,7 @@ We will show Strava's `distance` from the cached `StravaBike` as a bike's odomet
 
 ## Consequences
 
-- **#4's bike screens** (its step 4) read the odometer from the cache beside Strava's name, under the visibility ADR-0026's name rule already applies. No new Core rule.
+- **#4's bike screens** (its step 4) show the odometer beside Strava's name. ADR-0026's Core rule for the name shown (not written yet) finds the bike's cached `StravaBike`, or says why there is none (unlinked or not synced). The name and the odometer both read from that one lookup in Core, so the odometer adds no rule of its own and no model repeats the lookup.
 - **#4's acceptance criterion** "imported bikes show Strava's current … distance after a sync" holds as written.
 - **A mismatch** between a bike's odometer and the rides the app counts is expected and isn't an error. If it turns out to confuse in use, a new ADR can add the ride total.
 - **#4's open question** on the odometer is answered.
