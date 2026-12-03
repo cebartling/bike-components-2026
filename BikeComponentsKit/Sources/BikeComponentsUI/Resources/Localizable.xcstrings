@@ -110,7 +110,7 @@
       }
     },
     "connectWithStravaButton" : {
-      "comment" : "Button in the connect sheet that starts the Strava sign-in.",
+      "comment" : "Accessibility label of Strava's image button in the connect sheet, which starts the Strava sign-in.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
