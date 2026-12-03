@@ -7,7 +7,7 @@ import Synchronization
 /// `BikeMerge.keptName(in:)` picks and deletes the losers: names are the only app-owned data yet.
 package final class FakeBikeRepository: BikeRepository {
     package enum Method: Sendable, Hashable {
-        case bikes, merge, unlinkAll
+        case bikes, merge, unlinkAll, insert, save, delete
     }
 
     private struct State {
@@ -59,14 +59,47 @@ package final class FakeBikeRepository: BikeRepository {
         }
     }
 
-    private func perform<T>(_ method: Method, _ change: (inout [Bike]) -> T) throws(RepositoryError) -> T {
+    package func insert(_ bike: Bike) async throws(RepositoryError) {
+        try perform(.insert) { (bikes: inout [Bike]) throws(RepositoryError) in
+            try Self.checkGearID(of: bike, in: bikes)
+            bikes.append(bike)
+        }
+    }
+
+    package func save(_ bike: Bike) async throws(RepositoryError) -> BikeSaveOutcome {
+        try perform(.save) { (bikes: inout [Bike]) throws(RepositoryError) -> BikeSaveOutcome in
+            guard let index = bikes.firstIndex(where: { $0.id == bike.id }) else { return .gone }
+            try Self.checkGearID(of: bike, in: bikes)
+            bikes[index] = bike
+            return .saved
+        }
+    }
+
+    package func delete(_ id: UUID) async throws(RepositoryError) {
+        try perform(.delete) { bikes in
+            bikes.removeAll { $0.id == id }
+        }
+    }
+
+    /// The store's rule (ADR-0007): no other bike may hold the bike's gear ID.
+    private static func checkGearID(of bike: Bike, in bikes: [Bike]) throws(RepositoryError) {
+        guard let gearID = bike.gearID,
+              let holder = bikes.first(where: { $0.gearID == gearID && $0.id != bike.id })
+        else { return }
+        throw .gearIDTaken(heldBy: holder.id)
+    }
+
+    private func perform<T>(
+        _ method: Method,
+        _ change: (inout [Bike]) throws(RepositoryError) -> T,
+    ) throws(RepositoryError) -> T {
         let failure = failures[method]
         return try state.withLock { (state: inout State) throws(RepositoryError) -> T in
             state.calls.append(method)
             if let failure {
                 throw failure
             }
-            return change(&state.bikes)
+            return try change(&state.bikes)
         }
     }
 }
