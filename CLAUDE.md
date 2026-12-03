@@ -213,7 +213,9 @@ The skeleton exists (#37): `BikeComponents.xcodeproj` (app target, `@main` and c
   - `Bike.name: String?` is app data in the synced store (an optional attribute in `SchemaV1`), typed by the user, trimmed, empty stored as `nil`. Never filled from a Strava value, not even as an editable default (ADR-0024); a name field may show Strava's cached name as its placeholder prompt. Set when linking a Strava bike or later on the bike's screen; no sync, link, reconnect or disconnect changes it. No uniqueness rule.
   - The name shown is a Core rule (a pure function of the bike, the cached snapshot and `now`): the bike's own name, else Strava's cached name while ADR-0024 shows cached data and the gear ID is cached, else no name as one of two cases, unlinked or not synced, which views word.
   - Reconciliation keeps the winner's name, else the first named loser's in `BikeMerge`'s order (losers sorted by `UUID`); the fake and the SwiftData store follow it, checked by the shared `BikeRepositoryTests`.
-  - Brand, model, frame type, distance and primary flag stay Strava's: read from the cache, not editable. The odometer is a separate #4 question.
+  - Brand, model, frame type, distance and primary flag stay Strava's: read from the cache, not editable.
+- Odometer (ADR-0029; answers #4's odometer question):
+  - A bike's odometer is its cached `StravaBike.distance`, shown under ADR-0026's visibility (while `SyncPolicy.showsCachedData` holds and the gear ID is cached), else unlinked or not synced. Not stored, not editable, no starting distance, no sum of rides as a second total; formatted with `DistanceFormat`. Wear still comes from cached rides (ADR-0024), so a mismatch with the rides the app counts is expected, not an error.
 
 ## Open decisions
 
