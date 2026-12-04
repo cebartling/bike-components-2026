@@ -6,7 +6,8 @@ import Observation
 /// kept in `AppModels`. Core's `SyncPolicy` decides when to sync; this model applies it.
 ///
 /// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
-/// time, and requests of the same kind that arrive meanwhile combine into one run after it. A
+/// time. Sync requests that arrive meanwhile combine into one run after it, and so do
+/// disconnects; connects and bike links each run on their own, in the order asked. A
 /// disconnect runs first (ADR-0025), then connects, then bike links, then a sync. Bike
 /// reconciliation runs as part of becoming active and of every sync.
 @Observable
