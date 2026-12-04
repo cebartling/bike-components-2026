@@ -22,6 +22,14 @@ enum Wording {
         }
     }
 
+    /// An alert's message is one `Text`, so a detail follows the words on its own line.
+    static func alertMessage(_ words: LocalizedStringResource, detail: String?, locale: Locale) -> Text {
+        guard let detail else { return Text(words) }
+        var words = words
+        words.locale = locale
+        return Text(verbatim: String(localized: words) + "\n\n" + detail)
+    }
+
     static func source(_ error: SourceError, _ dates: DateContext) -> LocalizedStringResource {
         switch error {
         case .notConnected: .sourceNotConnected

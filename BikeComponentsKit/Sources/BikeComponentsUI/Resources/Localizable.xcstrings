@@ -1,6 +1,114 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "bikeBrand" : {
+      "comment" : "Label of the Strava brand row on the bike screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand"
+          }
+        }
+      }
+    },
+    "bikeDeleteButton" : {
+      "comment" : "Destructive button on the bike screen, and in its confirmation, that deletes the bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Bike"
+          }
+        }
+      }
+    },
+    "bikeDeleteConfirmMessage" : {
+      "comment" : "Message of the confirmation before deleting a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bike is deleted on every device, and this can't be undone. Its rides stay in Strava."
+          }
+        }
+      }
+    },
+    "bikeDeleteConfirmTitle" : {
+      "comment" : "Title of the confirmation before deleting a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete This Bike?"
+          }
+        }
+      }
+    },
+    "bikeDeleteFailedTitle" : {
+      "comment" : "Title of the alert when deleting a bike failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Delete the Bike"
+          }
+        }
+      }
+    },
+    "bikeGoneTitle" : {
+      "comment" : "Shown on the bike screen when the bike was deleted or merged with a duplicate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Bike No Longer Exists"
+          }
+        }
+      }
+    },
+    "bikeLoadFailedTitle" : {
+      "comment" : "Shown on the bike screen when the bike couldn't be read; a detail and a retry follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read the Bike"
+          }
+        }
+      }
+    },
+    "bikeModel" : {
+      "comment" : "Label of the Strava model row on the bike screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "bikeNameField" : {
+      "comment" : "Label of the name field in the rename alert; Strava's name is its prompt when cached.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
     "bikeNotInStravaBikeList" : {
       "comment" : "Why a linked bike shows no Strava name or details: the last sync didn't find its Strava bike.",
       "extractionState" : "manual",
@@ -21,6 +129,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strava details appear after a sync"
+          }
+        }
+      }
+    },
+    "bikeOdometer" : {
+      "comment" : "Label of the bike screen's odometer row: the distance Strava has recorded on the bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odometer"
+          }
+        }
+      }
+    },
+    "bikeRenameButton" : {
+      "comment" : "Toolbar button on the bike screen that opens the rename alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
+    "bikeRenameFailedTitle" : {
+      "comment" : "Title of the alert when renaming a bike failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Rename the Bike"
+          }
+        }
+      }
+    },
+    "bikeRenameMessage" : {
+      "comment" : "Message of the alert that renames a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave it empty to remove the bike's own name."
+          }
+        }
+      }
+    },
+    "bikeRenameSaveButton" : {
+      "comment" : "Button in the rename alert that saves the name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "bikeRenameTitle" : {
+      "comment" : "Title of the alert that renames a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename Bike"
+          }
+        }
+      }
+    },
+    "bikeStravaName" : {
+      "comment" : "Label of the bike screen's row showing the Strava bike's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava Name"
+          }
+        }
+      }
+    },
+    "bikeStravaSection" : {
+      "comment" : "Header of the bike screen's section of Strava details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava"
           }
         }
       }

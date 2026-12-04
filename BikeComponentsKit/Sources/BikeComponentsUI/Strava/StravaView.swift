@@ -217,16 +217,8 @@ struct StravaView: View {
         case .success(.revokeFailed):
             Text(.stravaDisconnectedRevokeFailedMessage)
         case let .failure(error):
-            message(Wording.disconnect(error, dates), detail: Wording.detail(error))
+            Wording.alertMessage(Wording.disconnect(error, dates), detail: Wording.detail(error), locale: locale)
         }
-    }
-
-    /// An alert's message is one `Text`, so a detail follows the words on its own line.
-    private func message(_ words: LocalizedStringResource, detail: String?) -> Text {
-        guard let detail else { return Text(words) }
-        var words = words
-        words.locale = locale
-        return Text(verbatim: String(localized: words) + "\n\n" + detail)
     }
 }
 

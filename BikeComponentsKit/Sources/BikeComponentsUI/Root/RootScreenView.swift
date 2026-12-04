@@ -32,7 +32,8 @@ struct RootScreenView: View {
             }
         }
         .navigationTitle(.bikesTitle)
-        .task(id: model.syncModel.savedChanges) { await model.load() }
+        // After a sync's changes and after the detail's own writes (ADR-0014).
+        .task(id: [model.syncModel.savedChanges, model.detailSavedChanges]) { await model.load() }
     }
 
     @ViewBuilder
@@ -67,17 +68,8 @@ struct RootScreenView: View {
     @ViewBuilder
     private var detail: some View {
         switch model.detail {
-        case let .bike(id):
-            // Until the bike screen (#4, step 4.5).
-            if let name = model.name(of: id) {
-                ContentUnavailableView {
-                    Label {
-                        BikeNameView(name: name)
-                    } icon: {
-                        Image(systemName: "bicycle")
-                    }
-                }
-            }
+        case let .bike(bikeModel):
+            BikeView(model: bikeModel)
         case let .strava(stravaModel):
             StravaView(model: stravaModel)
         case nil:
