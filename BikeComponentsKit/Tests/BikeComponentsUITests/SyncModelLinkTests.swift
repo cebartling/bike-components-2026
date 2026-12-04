@@ -17,6 +17,15 @@ private func rides(hookOnSecondRequest hook: @escaping @Sendable () async -> Voi
     FakeRideSource(activities: someRides(3), pageSizeCap: 2, interruptions: [2: .run(hook)])
 }
 
+/// The bike repository's calls when the connection last connected.
+private final class RepositoryCallsSeen {
+    private(set) var calls: [FakeBikeRepository.Method]?
+
+    func note(_ calls: [FakeBikeRepository.Method]) {
+        self.calls = calls
+    }
+}
+
 struct `Sync model linking` {
     @Test func `a link to a new bike inserts it, and screens reload`() async {
         var fakes = Fakes()
@@ -144,6 +153,34 @@ struct `Sync model linking` {
         #expect(fakes.bikes.callCount == 2)
         // The link's read and insert, then the second sync's reconciliation.
         #expect(fakes.bikeRepository.calls.suffix(3) == [.bikes, .insert, .bikes])
+    }
+
+    @Test func `a connect waiting runs before a link waiting`() async {
+        var fakes = Fakes()
+        let box = ModelBox()
+        let later = LaterRequests()
+        let seen = RepositoryCallsSeen()
+        let repository = fakes.bikeRepository
+        fakes.connection.whileConnecting {
+            await seen.note(repository.calls)
+        }
+        fakes.rides = rides(hookOnSecondRequest: {
+            guard let model = await box.model else { return }
+            // Asked in the other order, so only the queue's order puts the connect first.
+            await later.make([.link(.fixture(gearID: "b1"), target: .newBike(name: nil)), .connect], on: model)
+        })
+        let model = fakes.model()
+        box.model = model
+
+        await model.appBecameActive()
+        await later.finished()
+        // Returns once the sync the connect asked for has run.
+        await model.appBecameActive()
+
+        #expect(later.connects == [.connected])
+        #expect(later.links == [.linked])
+        // The link hadn't inserted its bike when the connect ran.
+        #expect(seen.calls.map { $0.contains(.insert) } == false)
     }
 
     @Test func `a link asked for during a disconnect is dropped`() async {
