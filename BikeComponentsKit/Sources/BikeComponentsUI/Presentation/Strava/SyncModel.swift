@@ -117,8 +117,10 @@ public final class SyncModel {
 
     /// Links a cached Strava bike to a new or an unlinked bike (ADR-0030), after the work before
     /// it, and returns how it ended. A running sync finishes first, so the link list it checks is
-    /// the sync's. Dropped while a disconnect waits or runs: the disconnect deletes the cache the
-    /// link list comes from, and unlinks every bike.
+    /// the sync's. That includes its rate-limit wait, up to 15 minutes until the app leaves the
+    /// foreground, so a screen asking for a link shouldn't hold the user until it returns.
+    /// Dropped while a disconnect waits or runs: the disconnect deletes the cache the link list
+    /// comes from, and unlinks every bike.
     func link(_ stravaBike: StravaBike, as target: LinkTarget) async -> LinkRequestOutcome {
         guard !queue.isDisconnecting else {
             return .dropped
