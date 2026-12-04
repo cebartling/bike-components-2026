@@ -164,6 +164,25 @@ struct Fakes {
         )
     }
 
+    /// The root screen's model over these fakes, with `syncModel` behind it and its Strava screen.
+    func rootModel(syncModel: SyncModel) -> RootModel {
+        RootModel(
+            bikeRepository: bikeRepository,
+            cache: cache,
+            syncModel: syncModel,
+            now: { now },
+            makeStravaModel: {
+                StravaModel(
+                    connection: connection,
+                    cache: cache,
+                    syncModel: syncModel,
+                    now: { now },
+                    makeConnectModel: { ConnectStravaModel(connection: connection, syncModel: syncModel) },
+                )
+            },
+        )
+    }
+
     /// Rides that answer `429` resetting at `reset` on the first request, then page normally.
     static func rateLimitedRides(resettingAt reset: Date) -> FakeRideSource {
         FakeRideSource(

@@ -132,3 +132,14 @@ extension ConnectionStatus {
         }
     }
 }
+
+/// Why a bike shows none of Strava's details (ADR-0026, ADR-0030).
+extension MissingStravaDetails {
+    var words: LocalizedStringResource {
+        switch self {
+        case .unlinked: .bikeUnlinked
+        case .notSynced: .bikeNotSynced
+        case .notInBikeList: .bikeNotInStravaBikeList
+        }
+    }
+}
