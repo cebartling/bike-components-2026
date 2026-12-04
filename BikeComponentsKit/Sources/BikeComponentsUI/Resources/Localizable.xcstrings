@@ -1,6 +1,90 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "bikeNotInStravaBikeList" : {
+      "comment" : "Why a linked bike shows no Strava name or details: the last sync didn't find its Strava bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in Strava's bike list"
+          }
+        }
+      }
+    },
+    "bikeNotSynced" : {
+      "comment" : "Why a linked bike shows no Strava name or details: no sync completed in the last 48 hours.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava details appear after a sync"
+          }
+        }
+      }
+    },
+    "bikeUnlinked" : {
+      "comment" : "Why a bike shows no Strava name or details: it isn't linked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not linked to a Strava bike"
+          }
+        }
+      }
+    },
+    "bikeUnnamed" : {
+      "comment" : "A bike with neither its own name nor a Strava name shown; why follows under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unnamed Bike"
+          }
+        }
+      }
+    },
+    "bikesEmptyTitle" : {
+      "comment" : "Shown in the sidebar when the app has no bikes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Bikes"
+          }
+        }
+      }
+    },
+    "bikesLoadFailedTitle" : {
+      "comment" : "Shown in the sidebar when the bikes couldn't be read; a detail and a retry follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read the Bikes"
+          }
+        }
+      }
+    },
+    "bikesTitle" : {
+      "comment" : "Title of the root screen's sidebar, which lists the bikes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bikes"
+          }
+        }
+      }
+    },
     "cancelButton" : {
       "comment" : "Button that closes a sheet without doing anything.",
       "extractionState" : "manual",
@@ -201,6 +285,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "rootNoSelectionTitle" : {
+      "comment" : "Placeholder in the root screen's detail column when nothing is selected in the sidebar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a Bike"
           }
         }
       }
@@ -662,7 +758,7 @@
       }
     },
     "stravaTitle" : {
-      "comment" : "Title of the Strava screen.",
+      "comment" : "Title of the Strava screen, and its entry in the root screen's sidebar.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

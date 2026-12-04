@@ -6,15 +6,7 @@ private struct OpenFailed: Error, Equatable {}
 private func appModels() -> AppModels {
     let fakes = Fakes()
     let syncModel = fakes.model()
-    return AppModels(syncModel: syncModel, makeStravaModel: {
-        StravaModel(
-            connection: fakes.connection,
-            cache: fakes.cache,
-            syncModel: syncModel,
-            now: { now },
-            makeConnectModel: { ConnectStravaModel(connection: fakes.connection, syncModel: syncModel) },
-        )
-    })
+    return AppModels(syncModel: syncModel, makeRootModel: { fakes.rootModel(syncModel: syncModel) })
 }
 
 /// Counts `start` calls and records the model's state while `start` runs.
