@@ -8,10 +8,12 @@ package struct ReconcileBikes: Sendable {
         self.repository = repository
     }
 
-    /// Writes nothing when no bikes share a gear ID.
-    package func run() async throws(RepositoryError) {
+    /// Writes nothing when no bikes share a gear ID. Returns whether it merged, so screens
+    /// showing bikes can reload.
+    package func run() async throws(RepositoryError) -> Bool {
         let merges = try await BikeMerge.merges(in: repository.bikes())
-        guard !merges.isEmpty else { return }
+        guard !merges.isEmpty else { return false }
         try await repository.merge(merges)
+        return true
     }
 }

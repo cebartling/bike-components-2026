@@ -53,8 +53,9 @@ struct `Reconciling bikes` {
             failures: [:],
         )
 
-        try await ReconcileBikes(repository: repository).run()
+        let merged = try await ReconcileBikes(repository: repository).run()
 
+        #expect(merged)
         #expect(repository.calls == [.bikes, .merge])
         #expect(repository.storedBikes == [bike(1, "b1"), bike(3, "b2"), bike(5, nil), bike(6, "b3")])
     }
@@ -62,8 +63,9 @@ struct `Reconciling bikes` {
     @Test func `no duplicates writes nothing`() async throws {
         let repository = FakeBikeRepository(bikes: [bike(1, "b1"), bike(2, nil), bike(3, nil)], failures: [:])
 
-        try await ReconcileBikes(repository: repository).run()
+        let merged = try await ReconcileBikes(repository: repository).run()
 
+        #expect(!merged)
         #expect(repository.calls == [.bikes])
     }
 

@@ -24,6 +24,28 @@ struct `Sync model reconciling` {
         #expect(model.failure == nil)
     }
 
+    @Test func `a merge on becoming active counts as a saved change, so screens showing bikes reload`() async {
+        var fakes = Fakes()
+        fakes.cache = cache(lastSynced: hour)
+        fakes.bikeRepository = FakeBikeRepository(bikes: duplicateBikes(), failures: [:])
+        let model = fakes.model()
+
+        await model.appBecameActive()
+
+        #expect(model.savedChanges == 1)
+    }
+
+    @Test func `becoming active with nothing to merge saves no change`() async {
+        var fakes = Fakes()
+        fakes.cache = cache(lastSynced: hour)
+        fakes.bikeRepository = FakeBikeRepository(bikes: [duplicateBikes()[0]], failures: [:])
+        let model = fakes.model()
+
+        await model.appBecameActive()
+
+        #expect(model.savedChanges == 0)
+    }
+
     @Test func `a failed reconciliation is the failure, without a sync`() async {
         let failure = RepositoryError.unreadableRecord(detail: "BikeRecord without a uuid")
         var fakes = Fakes()

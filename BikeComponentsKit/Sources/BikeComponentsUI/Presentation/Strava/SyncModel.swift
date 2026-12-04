@@ -17,8 +17,9 @@ public final class SyncModel {
     private(set) var lastCompletedSync: Date?
     /// Why the last sync failed, cleared by the next one that completes. Never a cancellation.
     private(set) var failure: SyncError?
-    /// Incremented after every saved page, completed sync, deleted cache and linked bike, so
-    /// screens showing Strava data or bikes reload with `.task(id:)` (ADR-0008).
+    /// Incremented after every saved page, completed sync, deleted cache, linked bike and merge
+    /// on becoming active, so screens showing Strava data or bikes reload with `.task(id:)`
+    /// (ADR-0008).
     private(set) var savedChanges = 0
 
     private let connection: any SourceConnection
@@ -271,7 +272,10 @@ public final class SyncModel {
             if trigger == .becameActive {
                 try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now()))
                 // Whether or not a sync is due or possible (ADR-0025). A sync reconciles again.
-                try await reconciliation.run()
+                // A merge deleted bikes, so screens showing bikes reload.
+                if try await reconciliation.run() {
+                    savedChanges += 1
+                }
             }
             state = try await cache.load().state
         } catch {

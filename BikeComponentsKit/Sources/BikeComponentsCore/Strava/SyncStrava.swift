@@ -73,7 +73,7 @@ package struct SyncStrava: Sendable {
         try await repository { () async throws(RepositoryError) in
             try await cache.purge(olderThan: SyncPolicy.purgeCutoff(now: now))
         }
-        try await repository { () async throws(RepositoryError) in try await reconciliation.run() }
+        _ = try await repository { () async throws(RepositoryError) in try await reconciliation.run() }
         let snapshot = try await repository { () async throws(RepositoryError) in try await cache.load() }
 
         let startedAt: Date
