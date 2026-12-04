@@ -7,24 +7,17 @@ import Observation
 ///
 /// It is the one-at-a-time guard ADR-0007 and ADR-0009 ask for: one piece of work runs at a
 /// time, and requests of the same kind that arrive meanwhile combine into one run after it. A
-/// disconnect runs first (ADR-0025), then connects, then a sync. Bike reconciliation runs as part
-/// of becoming active and of every sync; bike linking joins with #4.
+/// disconnect runs first (ADR-0025), then connects, then bike links, then a sync. Bike
+/// reconciliation runs as part of becoming active and of every sync.
 @Observable
 public final class SyncModel {
-    /// A connect waiting for the work before it.
-    private struct PendingConnect {
-        let callback: URL
-        let request: AuthorizationRequest
-        let waiter: CheckedContinuation<ConnectOutcome, Never>
-    }
-
     private(set) var activity = Activity.idle
     /// When the last completed sync started, as the cache records it.
     private(set) var lastCompletedSync: Date?
     /// Why the last sync failed, cleared by the next one that completes. Never a cancellation.
     private(set) var failure: SyncError?
-    /// Incremented after every saved page, completed sync and deleted cache, so screens showing
-    /// Strava data reload with `.task(id:)` (ADR-0008).
+    /// Incremented after every saved page, completed sync, deleted cache and linked bike, so
+    /// screens showing Strava data or bikes reload with `.task(id:)` (ADR-0008).
     private(set) var savedChanges = 0
 
     private let connection: any SourceConnection
@@ -32,6 +25,7 @@ public final class SyncModel {
     private let reconciliation: ReconcileBikes
     private let sync: SyncStrava
     private let disconnection: DisconnectStrava
+    private let linking: LinkStravaBike
     private let now: () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     /// A sync that stopped with `.paused` and hasn't carried on yet.
@@ -47,13 +41,7 @@ public final class SyncModel {
     /// The sync running now, so leaving the foreground can cancel its wait and a disconnect can
     /// stop it.
     private var running: Task<Void, Never>?
-    /// Sync requests waiting for the work before them, combined into one run.
-    private var pendingSync: (trigger: SyncTrigger, waiters: [CheckedContinuation<Void, Never>])?
-    /// Disconnect requests waiting to run, and then those that joined the one running.
-    private var pendingDisconnect: [CheckedContinuation<DisconnectResult, Never>]?
-    private var disconnecting: [CheckedContinuation<DisconnectResult, Never>]?
-    /// Connects waiting to run, in the order asked. Each callback is its own, so they never combine.
-    private var pendingConnects: [PendingConnect] = []
+    private var queue = Queue()
     /// Runs the waiting work, one piece at a time; `nil` when there is none.
     private var worker: Task<Void, Never>?
 
@@ -73,6 +61,7 @@ public final class SyncModel {
         reconciliation = ReconcileBikes(repository: bikeRepository)
         sync = SyncStrava(bikes: bikes, rides: rides, cache: cache, bikeRepository: bikeRepository)
         disconnection = DisconnectStrava(connection: connection, cache: cache, bikeRepository: bikeRepository)
+        linking = LinkStravaBike(repository: bikeRepository, cache: cache)
         self.now = now
         self.sleep = sleep
     }
@@ -100,19 +89,13 @@ public final class SyncModel {
 
     /// Disconnects this device from Strava (ADR-0025), and returns how it ended. It stops a sync
     /// or rate-limit wait that is running (its saved progress stays, about to be deleted), drops
-    /// the syncs and connects waiting, and runs next. A connect already running finishes first.
+    /// the syncs, connects and links waiting, and runs next. A connect or link already running
+    /// finishes first.
     /// A disconnect asked for while one waits or runs joins it.
     func disconnect() async -> DisconnectResult {
         await withCheckedContinuation { waiter in
-            if disconnecting != nil {
-                disconnecting?.append(waiter)
-                return
-            }
-            pendingDisconnect = (pendingDisconnect ?? []) + [waiter]
-            pendingSync?.waiters.forEach { $0.resume() }
-            pendingSync = nil
-            pendingConnects.forEach { $0.waiter.resume(returning: .dropped) }
-            pendingConnects = []
+            queue.addDisconnect(waiter)
+            // Nothing to cancel or start when it joined a running disconnect.
             running?.cancel()
             startWorker()
         }
@@ -123,11 +106,25 @@ public final class SyncModel {
     /// runs: its token deletion would undo the connect, or the connect its disconnect. A running
     /// sync finishes first, a rate-limit wait too, so the sheet is offered only when not `.connected`.
     func connect(callback: URL, request: AuthorizationRequest) async -> ConnectOutcome {
-        guard pendingDisconnect == nil, disconnecting == nil else {
+        guard !queue.isDisconnecting else {
             return .dropped
         }
         return await withCheckedContinuation { waiter in
-            pendingConnects.append(PendingConnect(callback: callback, request: request, waiter: waiter))
+            queue.add(PendingConnect(callback: callback, request: request, waiter: waiter))
+            startWorker()
+        }
+    }
+
+    /// Links a cached Strava bike to a new or an unlinked bike (ADR-0030), after the work before
+    /// it, and returns how it ended. A running sync finishes first, so the link list it checks is
+    /// the sync's. Dropped while a disconnect waits or runs: the disconnect deletes the cache the
+    /// link list comes from, and unlinks every bike.
+    func link(_ stravaBike: StravaBike, as target: LinkTarget) async -> LinkRequestOutcome {
+        guard !queue.isDisconnecting else {
+            return .dropped
+        }
+        return await withCheckedContinuation { waiter in
+            queue.add(PendingLink(stravaBike: stravaBike, target: target, waiter: waiter))
             startWorker()
         }
     }
@@ -136,28 +133,12 @@ public final class SyncModel {
     private func request(_ trigger: SyncTrigger) async {
         // A sync asked for while a disconnect waits or runs is dropped: it would run without
         // tokens or refill the cache being deleted (ADR-0025).
-        guard pendingDisconnect == nil, disconnecting == nil else {
+        guard !queue.isDisconnecting else {
             return
         }
         await withCheckedContinuation { waiter in
-            enqueueSync(trigger, waiter: waiter)
+            queue.addSync(trigger, waiter: waiter)
             startWorker()
-        }
-    }
-
-    /// Adds a sync to the one waiting, or makes it the one waiting. `waiter` is `nil` when no
-    /// caller waits for the run.
-    private func enqueueSync(_ trigger: SyncTrigger, waiter: CheckedContinuation<Void, Never>?) {
-        let waiters = waiter.map { [$0] } ?? []
-        if var pending = pendingSync {
-            // A sync asked for outranks a check on becoming active.
-            if trigger == .syncNow {
-                pending.trigger = .syncNow
-            }
-            pending.waiters += waiters
-            pendingSync = pending
-        } else {
-            pendingSync = (trigger, waiters)
         }
     }
 
@@ -170,33 +151,28 @@ public final class SyncModel {
         worker = Task { await work() }
     }
 
-    /// Runs the waiting work, a disconnect before a connect before a sync, until none is left.
+    /// Runs the waiting work, in the queue's order, until none is left.
     private func work() async {
-        while true {
-            if let waiters = pendingDisconnect {
-                pendingDisconnect = nil
-                disconnecting = waiters
+        while let next = queue.next() {
+            switch next {
+            case .disconnect:
                 let result = await runDisconnect()
-                let joined = disconnecting ?? []
-                disconnecting = nil
-                joined.forEach { $0.resume(returning: result) }
-            } else if !pendingConnects.isEmpty {
-                let pending = pendingConnects.removeFirst()
+                queue.endDisconnect().forEach { $0.resume(returning: result) }
+            case let .connect(pending):
                 await pending.waiter.resume(returning: runConnect(callback: pending.callback, request: pending.request))
-            } else if let pending = pendingSync {
-                pendingSync = nil
+            case let .link(pending):
+                await pending.waiter.resume(returning: runLink(pending.stravaBike, as: pending.target))
+            case let .sync(trigger, waiters):
                 // A task of its own, so leaving the foreground or a disconnect cancels the sync
                 // and nothing else.
-                let task = Task { await perform(pending.trigger) }
+                let task = Task { await perform(trigger) }
                 running = task
                 await task.value
                 running = nil
-                pending.waiters.forEach { $0.resume() }
-            } else {
-                worker = nil
-                return
+                waiters.forEach { $0.resume() }
             }
         }
+        worker = nil
     }
 
     /// Runs `SourceConnection.connect`, then asks for a sync that nobody waits for, so the connect
@@ -213,10 +189,29 @@ public final class SyncModel {
             failure = nil
         }
         // A disconnect asked for while this connect ran drops the sync, as it drops any other.
-        if pendingDisconnect == nil {
-            enqueueSync(.syncNow, waiter: nil)
+        if !queue.isDisconnecting {
+            queue.addSync(.syncNow, waiter: nil)
         }
         return .connected
+    }
+
+    /// Runs `LinkStravaBike`. A failure is the caller's to show, not the sync's `failure`.
+    private func runLink(_ stravaBike: StravaBike, as target: LinkTarget) async -> LinkRequestOutcome {
+        let outcome: LinkOutcome
+        do throws(RepositoryError) {
+            outcome = try await linking.run(stravaBike, as: target, now: now())
+        } catch {
+            return .failed(error)
+        }
+        switch outcome {
+        case .linked:
+            savedChanges += 1
+            return .linked
+        case .gone:
+            return .gone
+        case .notOffered:
+            return .notOffered
+        }
     }
 
     /// Runs `DisconnectStrava`. Whatever it deleted, a later sync starts from the cache as it now

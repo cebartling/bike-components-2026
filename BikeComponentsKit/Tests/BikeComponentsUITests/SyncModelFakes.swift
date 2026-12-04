@@ -85,12 +85,15 @@ final class WaitCounter {
 final class LaterRequests {
     enum Request {
         case becomeActive, syncNow, disconnect, connect
+        case link(StravaBike, target: LinkTarget)
     }
 
     /// What each `.disconnect` request returned, in the order they returned.
     private(set) var disconnects: [Result<DisconnectOutcome, DisconnectError>] = []
     /// What each `.connect` request returned, in the order they returned.
     private(set) var connects: [ConnectOutcome] = []
+    /// What each `.link` request returned, in the order they returned.
+    private(set) var links: [LinkRequestOutcome] = []
     private var tasks: [Task<Void, Never>] = []
     private var arrived = 0
     private var allArrived: CheckedContinuation<Void, Never>?
@@ -112,6 +115,8 @@ final class LaterRequests {
                     await disconnects.append(model.disconnect())
                 case .connect:
                     await connects.append(model.connect(callback: callback, request: FakeSourceConnection.request))
+                case let .link(stravaBike, target):
+                    await links.append(model.link(stravaBike, as: target))
                 }
             })
         }
