@@ -7,7 +7,7 @@ import Synchronization
 /// `BikeMerge.keptName(in:)` picks and deletes the losers: names are the only app-owned data yet.
 package final class FakeBikeRepository: BikeRepository {
     package enum Method: Sendable, Hashable {
-        case bikes, merge, unlinkAll, insert, save, delete
+        case bikes, merge, unlinkAll, insert, save, rename, delete
     }
 
     private struct State {
@@ -72,6 +72,14 @@ package final class FakeBikeRepository: BikeRepository {
             try Self.checkGearID(of: bike, in: bikes)
             // Every bike with the UUID, like the store, which updates every record holding it.
             bikes = bikes.map { $0.id == bike.id ? bike : $0 }
+            return .saved
+        }
+    }
+
+    package func rename(_ id: UUID, to name: String?) async throws(RepositoryError) -> BikeSaveOutcome {
+        try perform(.rename) { bikes in
+            guard bikes.contains(where: { $0.id == id }) else { return .gone }
+            bikes = bikes.map { $0.id == id ? Bike(id: id, gearID: $0.gearID, name: name) : $0 }
             return .saved
         }
     }

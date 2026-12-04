@@ -98,6 +98,23 @@ actor AppDataStore: BikeRepository {
         return .saved
     }
 
+    /// Assigns the name only, and only where it changed, for the same reason as `save(_:)`. The
+    /// name is normalized by `Bike`'s initializer, the one place its rule lives (ADR-0026).
+    func rename(_ id: UUID, to name: String?) throws(RepositoryError) -> BikeSaveOutcome {
+        let matching = try fetchBikes().filter { $0.uuid == id }
+        guard !matching.isEmpty else {
+            Logger.persistence.info("Bike rename: gone \(id.uuidString, privacy: .private(mask: .hash))")
+            return .gone
+        }
+        let name = Bike(id: id, gearID: nil, name: name).name
+        for record in matching where record.name != name {
+            record.name = name
+        }
+        try save("rename")
+        Logger.persistence.info("Bike renamed: \(id.uuidString, privacy: .private(mask: .hash))")
+        return .saved
+    }
+
     /// Only the bike exists yet: components and service records join the deletion when their
     /// code is written (ADR-0031).
     func delete(_ id: UUID) throws(RepositoryError) {
