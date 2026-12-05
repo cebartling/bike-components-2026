@@ -66,12 +66,15 @@ struct `Bike screen` {
         #expect(shown.details.strava == .missing(why))
     }
 
-    @Test func `a bike that is gone shows that it no longer exists`() async {
+    /// Counted once, so the sidebar reloads and clears the selection (ADR-0014).
+    @Test func `a bike that is gone shows that it no longer exists and is counted once`() async {
         let model = model(fakes(bikes: []))
 
         await model.load()
+        await model.load()
 
         #expect(model.content == .gone)
+        #expect(model.savedChanges == 1)
     }
 
     @Test func `a store that can't be read fails the load`() async {
@@ -133,7 +136,7 @@ struct `Bike screen` {
         await model.rename(to: "New")
 
         #expect(model.content == .gone)
-        #expect(model.savedChanges == 0)
+        #expect(model.savedChanges == 1)
         #expect(model.failure == nil)
     }
 

@@ -30,7 +30,8 @@ public final class BikeModel {
 
     private(set) var content = Content.loading
     private(set) var failure: Failure?
-    /// Counts this screen's writes, for the root screen's sidebar reload (ADR-0014).
+    /// Counts this screen's writes, and finding its bike gone (deleted elsewhere or merged away),
+    /// for the root screen's sidebar reload, which then clears the selection (ADR-0014).
     private(set) var savedChanges = 0
 
     let id: UUID
@@ -58,7 +59,7 @@ public final class BikeModel {
     func load() async {
         do throws(RepositoryError) {
             guard let bike = try await bikeRepository.bikes().first(where: { $0.id == id }) else {
-                content = .gone
+                showGone()
                 return
             }
             let snapshot = try await cache.load()
@@ -77,7 +78,7 @@ public final class BikeModel {
                 savedChanges += 1
                 await load()
             case .gone:
-                content = .gone
+                showGone()
             }
         } catch {
             failure = .rename(error)
@@ -90,8 +91,7 @@ public final class BikeModel {
     func delete() async {
         do throws(RepositoryError) {
             try await bikeRepository.delete(id)
-            content = .gone
-            savedChanges += 1
+            showGone()
         } catch {
             failure = .delete(error)
         }
@@ -100,5 +100,12 @@ public final class BikeModel {
     /// The failure's alert was closed.
     func dismissFailure() {
         failure = nil
+    }
+
+    /// Counted once, when the screen first finds the bike gone.
+    private func showGone() {
+        guard content != .gone else { return }
+        content = .gone
+        savedChanges += 1
     }
 }
