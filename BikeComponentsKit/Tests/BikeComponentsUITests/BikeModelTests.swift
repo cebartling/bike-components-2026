@@ -127,11 +127,11 @@ struct `Bike screen` {
         #expect(shown.details.name == .unnamed(.unlinked))
     }
 
-    @Test func `renaming a bike that is gone shows that it no longer exists`() async {
+    @Test func `renaming a bike that is gone shows that it no longer exists`() async throws {
         let fakes = fakes(bikes: [Bike(id: bikeID, gearID: nil, name: "Old")])
         let model = model(fakes)
         await model.load()
-        try? await fakes.bikeRepository.delete(bikeID)
+        try await fakes.bikeRepository.delete(bikeID)
 
         await model.rename(to: "New")
 
