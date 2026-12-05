@@ -69,7 +69,9 @@ public final class RootModel {
     }
 
     /// The detail's saved writes, so the view reloads the sidebar after them (ADR-0014). The
-    /// Strava screen's writes move `syncModel.savedChanges` instead.
+    /// Strava screen's writes move `syncModel.savedChanges` instead. Only the current detail's
+    /// counter is read: a write that finishes after the selection changed isn't seen until the
+    /// sidebar's next reload, and replacing the detail after a write reloads the sidebar once more.
     var detailSavedChanges: Int {
         switch detail {
         case let .bike(bikeModel): bikeModel.savedChanges
