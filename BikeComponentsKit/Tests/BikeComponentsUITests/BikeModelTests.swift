@@ -150,7 +150,9 @@ struct `Bike screen` {
         #expect(model.savedChanges == 0)
     }
 
-    @Test func `a delete removes the bike and counts the write`() async {
+    /// The screen shows the bike gone even if the sidebar's reload, which clears the selection,
+    /// fails.
+    @Test func `a delete removes the bike, shows it gone and counts the write`() async {
         let fakes = fakes(bikes: [Bike(id: bikeID, gearID: "b1", name: "Old")])
         let model = model(fakes)
         await model.load()
@@ -158,6 +160,7 @@ struct `Bike screen` {
         await model.delete()
 
         #expect(fakes.bikeRepository.storedBikes.isEmpty)
+        #expect(model.content == .gone)
         #expect(model.savedChanges == 1)
         #expect(model.failure == nil)
     }

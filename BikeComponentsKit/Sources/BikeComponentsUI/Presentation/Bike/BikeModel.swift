@@ -85,10 +85,12 @@ public final class BikeModel {
     }
 
     /// Deletes the bike everywhere (ADR-0031). The sidebar's reload then finds it gone and
-    /// clears the selection (ADR-0014).
+    /// clears the selection (ADR-0014); until then, or if that reload fails, the screen shows it
+    /// gone.
     func delete() async {
         do throws(RepositoryError) {
             try await bikeRepository.delete(id)
+            content = .gone
             savedChanges += 1
         } catch {
             failure = .delete(error)
