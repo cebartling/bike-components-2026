@@ -32,7 +32,7 @@ custom_rules:
   no_localizable_literals:
     name: Localizable Literals
     included: 'BikeComponentsKit/Sources/BikeComponentsUI/'
-    regex: '(?:\b(?:Text|Label|Button|LocalizedStringKey|LocalizedStringResource)|\.(?:navigationTitle|accessibilityLabel|accessibilityHint|accessibilityValue|alert|confirmationDialog|help))\(\s*#*"|\bString\(\s*localized:\s*#*"'
+    regex: '(?:\b(?:Text|TextField|Label|LabeledContent|Button|LocalizedStringKey|LocalizedStringResource)|\.(?:navigationTitle|accessibilityLabel|accessibilityHint|accessibilityValue|alert|confirmationDialog|help))\(\s*#*"|\bString\(\s*localized:\s*#*"'
     message: Use a generated catalog symbol, or Text(verbatim:) for text that isn't localized (ADR-0018).
     excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field]
     severity: error

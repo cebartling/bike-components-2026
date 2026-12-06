@@ -15,8 +15,7 @@ public final class RootModel {
 
     /// The selected entry's screen.
     enum Detail {
-        /// A placeholder named for the bike, until #4's bike screen (step 4.5).
-        case bike(UUID)
+        case bike(BikeModel)
         case strava(StravaModel)
     }
 
@@ -50,6 +49,7 @@ public final class RootModel {
     private let bikeRepository: any BikeRepository
     private let cache: any StravaCache
     private let now: () -> Date
+    private let makeBikeModel: (UUID) -> BikeModel
     private let makeStravaModel: () -> StravaModel
 
     public init(
@@ -57,18 +57,31 @@ public final class RootModel {
         cache: any StravaCache,
         syncModel: SyncModel,
         now: @escaping () -> Date,
+        makeBikeModel: @escaping (UUID) -> BikeModel,
         makeStravaModel: @escaping () -> StravaModel,
     ) {
         self.bikeRepository = bikeRepository
         self.cache = cache
         self.syncModel = syncModel
         self.now = now
+        self.makeBikeModel = makeBikeModel
         self.makeStravaModel = makeStravaModel
     }
 
+    /// The detail's saved writes, so the view reloads the sidebar after them (ADR-0014). The
+    /// Strava screen's writes move `syncModel.savedChanges` instead. Only the current detail's
+    /// counter is read: a write that finishes after the selection changed isn't seen until the
+    /// sidebar's next reload, and replacing the detail after a write reloads the sidebar once more.
+    var detailSavedChanges: Int {
+        switch detail {
+        case let .bike(bikeModel): bikeModel.savedChanges
+        case .strava, nil: 0
+        }
+    }
+
     /// Reads the bikes and the cache for their names shown. The view calls it on appearing and
-    /// whenever `syncModel.savedChanges` moves (ADR-0008). A selected bike that is gone clears
-    /// the selection (ADR-0014).
+    /// whenever `syncModel.savedChanges` or `detailSavedChanges` moves (ADR-0008, ADR-0014). A
+    /// selected bike that is gone clears the selection (ADR-0014).
     func load() async {
         do throws(RepositoryError) {
             let stored = try await bikeRepository.bikes()
@@ -86,15 +99,9 @@ public final class RootModel {
         }
     }
 
-    /// The bike's name shown, or `nil` when the sidebar doesn't list it.
-    func name(of id: UUID) -> BikeName? {
-        guard case let .shown(shown) = bikes else { return nil }
-        return shown.first { $0.id == id }?.name
-    }
-
     private func makeDetail(_ selection: Selection?) -> Detail? {
         switch selection {
-        case let .bike(id): .bike(id)
+        case let .bike(id): .bike(makeBikeModel(id))
         case .strava: .strava(makeStravaModel())
         case nil: nil
         }

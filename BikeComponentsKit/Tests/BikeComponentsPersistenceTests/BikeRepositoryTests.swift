@@ -204,6 +204,57 @@ struct `Bike repository` {
         #expect(try await sortedBikes(repository) == [bike(2, "b2")])
     }
 
+    /// Only the name is written, so a stale copy of the bike can't undo a link (#4 step 4.5).
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a rename replaces the name and keeps the stored gear ID`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1", name: "Old"), bike(2, "b2")])
+
+        let outcome = try await repository.rename(id(1), to: "New")
+
+        #expect(outcome == .saved)
+        #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "New"), bike(2, "b2")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a rename trims the name, and an empty one clears it`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1", name: "Old"), bike(2, nil, name: "Old")])
+
+        _ = try await repository.rename(id(1), to: "  New  ")
+        _ = try await repository.rename(id(2), to: " ")
+
+        #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "New"), bike(2, nil)])
+    }
+
+    /// A duplicate from another device waits for reconciliation (ADR-0009): the rename doesn't
+    /// write the gear ID, so it has no gear ID check to fail.
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `a rename succeeds while another bike holds the same gear ID`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(1, "b1"), bike(2, "b1")])
+
+        let outcome = try await repository.rename(id(1), to: "New")
+
+        #expect(outcome == .saved)
+        #expect(try await sortedBikes(repository) == [bike(1, "b1", name: "New"), bike(2, "b1")])
+    }
+
+    @Test(arguments: BikeRepositoryImplementation.allCases)
+    func `renaming a bike that is gone inserts nothing and reports it gone`(
+        _ implementation: BikeRepositoryImplementation,
+    ) async throws {
+        let repository = try implementation.repository(with: [bike(2, "b2")])
+
+        let outcome = try await repository.rename(id(1), to: "Deleted")
+
+        #expect(outcome == .gone)
+        #expect(try await sortedBikes(repository) == [bike(2, "b2")])
+    }
+
     @Test(arguments: BikeRepositoryImplementation.allCases)
     func `a delete removes the bike and keeps the others`(_ implementation: BikeRepositoryImplementation) async throws {
         let repository = try implementation.repository(with: [bike(1, "b1", name: "Gone"), bike(2, "b2")])

@@ -22,6 +22,11 @@ public protocol BikeRepository: Sendable {
     /// re-created: the save inserts nothing and returns `.gone` (ADR-0031). Throws `gearIDTaken`
     /// when another bike holds its gear ID (ADR-0007).
     func save(_ bike: Bike) async throws(RepositoryError) -> BikeSaveOutcome
+    /// Replaces an existing bike's name only, trimmed, an empty one stored as `nil` (ADR-0026).
+    /// It writes no gear ID, so a stale copy of the bike can't undo a link, and it has no gear ID
+    /// check to fail while a duplicate waits for reconciliation (ADR-0009). A bike whose `UUID`
+    /// is gone is never re-created: the rename inserts nothing and returns `.gone` (ADR-0031).
+    func rename(_ id: UUID, to name: String?) async throws(RepositoryError) -> BikeSaveOutcome
     /// Deletes the bike and everything that refers to it in one save (ADR-0031). A bike that is
     /// already gone succeeds and deletes nothing.
     func delete(_ id: UUID) async throws(RepositoryError)

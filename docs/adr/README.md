@@ -37,6 +37,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0029](0029-odometer-is-stravas-bike-distance.md) | Odometer is Strava's bike distance | Accepted | 2026-12-02 |
 | [0030](0030-retired-bikes-are-listed-strava-bikes.md) | Retired bikes are listed Strava bikes | Accepted | 2026-12-02 |
 | [0031](0031-deleting-a-bike.md) | Deleting a bike | Accepted | 2026-12-03 |
+| [0032](0032-renaming-a-bike-writes-its-name-alone.md) | Renaming a bike writes its name alone | Accepted | 2026-12-04 |
 
 ## Adding an ADR
 

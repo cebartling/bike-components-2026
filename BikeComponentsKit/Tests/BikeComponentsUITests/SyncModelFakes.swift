@@ -171,6 +171,7 @@ struct Fakes {
             cache: cache,
             syncModel: syncModel,
             now: { now },
+            makeBikeModel: { bikeModel(id: $0, syncModel: syncModel) },
             makeStravaModel: {
                 StravaModel(
                     connection: connection,
@@ -181,6 +182,11 @@ struct Fakes {
                 )
             },
         )
+    }
+
+    /// The bike screen's model for bike `id` over these fakes, with `syncModel` behind it.
+    func bikeModel(id: UUID, syncModel: SyncModel) -> BikeModel {
+        BikeModel(id: id, bikeRepository: bikeRepository, cache: cache, syncModel: syncModel, now: { now })
     }
 
     /// Rides that answer `429` resetting at `reset` on the first request, then page normally.

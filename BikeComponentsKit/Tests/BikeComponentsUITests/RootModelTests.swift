@@ -107,10 +107,11 @@ struct `Root screen` {
 
         model.selection = .bike(id(1))
 
-        guard case .bike(id(1)) = model.detail else {
+        guard case let .bike(bikeModel) = model.detail else {
             Issue.record("Expected bike 1, got \(String(describing: model.detail))")
             return
         }
+        #expect(bikeModel.id == id(1))
     }
 
     @Test func `clearing the selection clears the detail`() {
@@ -145,10 +146,11 @@ struct `Root screen` {
 
         model.selection = .bike(id(1))
 
-        guard case .bike(id(1)) = model.detail else {
+        guard case let .bike(bikeModel) = model.detail else {
             Issue.record("Expected bike 1, got \(String(describing: model.detail))")
             return
         }
+        #expect(bikeModel.id == id(1))
     }
 
     @Test func `a reload that finds the selected bike gone clears the selection`() async {
@@ -193,13 +195,38 @@ struct `Root screen` {
         #expect(model.selection == .strava)
     }
 
-    @Test func `a bike's name shown is the sidebar's`() async {
+    @Test func `the detail's saved writes are counted for the sidebar's reload`() async {
+        var fakes = Fakes()
+        fakes.bikeRepository = FakeBikeRepository(bikes: [Bike(id: id(1), gearID: nil, name: "Road")], failures: [:])
+        let model = model(fakes)
+        #expect(model.detailSavedChanges == 0)
+        model.selection = .bike(id(1))
+        guard case let .bike(bikeModel) = model.detail else {
+            Issue.record("Expected bike 1, got \(String(describing: model.detail))")
+            return
+        }
+
+        await bikeModel.rename(to: "Commuter")
+
+        #expect(model.detailSavedChanges == 1)
+    }
+
+    @Test func `deleting the selected bike clears the selection on the sidebar's reload`() async {
         var fakes = Fakes()
         fakes.bikeRepository = FakeBikeRepository(bikes: [Bike(id: id(1), gearID: nil, name: "Road")], failures: [:])
         let model = model(fakes)
         await model.load()
+        model.selection = .bike(id(1))
+        guard case let .bike(bikeModel) = model.detail else {
+            Issue.record("Expected bike 1, got \(String(describing: model.detail))")
+            return
+        }
 
-        #expect(model.name(of: id(1)) == .named("Road"))
-        #expect(model.name(of: id(2)) == nil)
+        await bikeModel.delete()
+        await model.load()
+
+        #expect(model.bikes == .shown([]))
+        #expect(model.selection == nil)
+        #expect(model.detail == nil)
     }
 }
