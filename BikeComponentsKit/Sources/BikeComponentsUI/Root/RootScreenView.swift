@@ -50,7 +50,7 @@ struct RootScreenView: View {
         case .loading:
             ProgressView()
         case let .shown(bikes) where bikes.isEmpty:
-            // Linking is the only way a bike is added (ADR-0030), so the empty state points there.
+            // Linking is the only way a bike is added (ADR-0031), so the empty state points there.
             ContentUnavailableView {
                 Label(.bikesEmptyTitle, systemImage: "bicycle")
             } description: {
