@@ -23,6 +23,42 @@ private final class LinkResults {
     }
 }
 
+/// Taps Link twice from inside a sync, and notes what the sheet showed while the first link
+/// waited behind it.
+private final class LinkDuringSync {
+    struct Seen: Equatable {
+        let isLinking: Bool
+        let canLink: Bool
+    }
+
+    var model: LinkBikeModel?
+    private(set) var seen: Seen?
+    private(set) var first: Task<Bool, Never>?
+    private(set) var second: Task<Bool, Never>?
+    private var arrived: CheckedContinuation<Void, Never>?
+
+    func start() async {
+        guard let model else { return }
+        first = await tap(model)
+        seen = Seen(isLinking: model.isLinking, canLink: model.canLink)
+        // Not awaited here: a second link that queued would wait for this sync, which waits for us.
+        second = await tap(model)
+    }
+
+    /// Starts `link()` in its own task and returns once that task has queued its link or
+    /// returned: it can't start before this suspends, and runs from its arrival to there without
+    /// suspending, as `LaterRequests` does (ADR-0012: no yield, sleep or poll).
+    private func tap(_ model: LinkBikeModel) async -> Task<Bool, Never> {
+        let task = Task {
+            arrived?.resume()
+            arrived = nil
+            return await model.link()
+        }
+        await withCheckedContinuation { arrived = $0 }
+        return task
+    }
+}
+
 private func fakes(
     stravaBikes: [StravaBike] = [.fixture(gearID: "b1", name: "Road")],
     bikes: [Bike] = [],
@@ -121,6 +157,31 @@ struct `Link sheet` {
 
         #expect(model.selectedGearID == "b1")
         #expect(model.canLink)
+    }
+
+    /// The sheet waits for a link queued behind a sync (ADR-0025): it shows the link running and
+    /// takes no second one meanwhile.
+    @Test func `while a link waits behind a sync, the sheet shows it and takes no second link`() async {
+        var fakes = fakes()
+        let probe = LinkDuringSync()
+        fakes.rides = FakeRideSource(activities: someRides(3), pageSizeCap: 2, interruptions: [2: .run {
+            await probe.start()
+        }])
+        let syncModel = fakes.model()
+        let model = fakes.linkBikeModel(.newBike, syncModel: syncModel)
+        probe.model = model
+        await model.load()
+        model.selectedGearID = "b1"
+
+        await syncModel.syncNow()
+
+        #expect(probe.seen == LinkDuringSync.Seen(isLinking: true, canLink: false))
+        #expect(await probe.first?.value == true)
+        // A second link that ran would find Strava's bike taken and set `notOffered`.
+        #expect(await probe.second?.value == false)
+        #expect(model.failure == nil)
+        #expect(!model.isLinking)
+        #expect(fakes.bikeRepository.storedBikes.map(\.gearID) == ["b1"])
     }
 
     @Test func `a link as a new bike saves the typed name, never Strava's, and closes the sheet`() async {
