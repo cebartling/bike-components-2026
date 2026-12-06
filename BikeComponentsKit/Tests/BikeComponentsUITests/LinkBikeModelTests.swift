@@ -1,0 +1,209 @@
+import BikeComponentsCore
+import BikeComponentsTestSupport
+@testable import BikeComponentsUI
+import Foundation
+import Testing
+
+private let bikeID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+
+/// A cache holding `stravaBikes`, from a sync that completed an hour ago.
+private func syncedCache(_ stravaBikes: [StravaBike]) -> FakeStravaCache {
+    var snapshot = StravaSnapshot.empty
+    snapshot.saveBikes(stravaBikes, seenBy: ago(hour))
+    snapshot.completeSync(startedAt: ago(hour))
+    return FakeStravaCache(snapshot: snapshot, failures: [:])
+}
+
+/// What each `link()` asked for during a disconnect answered.
+private final class LinkResults {
+    private(set) var results: [Bool] = []
+
+    func note(_ result: Bool) {
+        results.append(result)
+    }
+}
+
+private func fakes(
+    stravaBikes: [StravaBike] = [.fixture(gearID: "b1", name: "Road")],
+    bikes: [Bike] = [],
+    failures: [FakeBikeRepository.Method: RepositoryError] = [:],
+) -> Fakes {
+    var fakes = Fakes()
+    fakes.cache = syncedCache(stravaBikes)
+    fakes.bikeRepository = FakeBikeRepository(bikes: bikes, failures: failures)
+    return fakes
+}
+
+struct `Link sheet` {
+    @Test func `it offers the cached Strava bikes no bike is linked to, primary first then by name`() async {
+        let fakes = fakes(
+            stravaBikes: [
+                .fixture(gearID: "b1", name: "bike 10", isPrimary: false),
+                .fixture(gearID: "b2", name: "Bike 9", isPrimary: false),
+                .fixture(gearID: "b3", name: "Linked", isPrimary: false),
+                .fixture(gearID: "b4", name: "Zed", isPrimary: true),
+            ],
+            bikes: [Bike(id: bikeID, gearID: "b3", name: nil)],
+        )
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+
+        await model.load()
+
+        #expect(model.offer == .shown(["b4", "b2", "b1"].map { gearID in
+            fakes.cache.snapshot.bikes[gearID]!.value
+        }))
+    }
+
+    @Test func `nothing is offered before a sync`() async {
+        let fakes = Fakes()
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+
+        await model.load()
+
+        #expect(model.offer == .notSynced)
+    }
+
+    @Test func `nothing is offered once every Strava bike is linked`() async {
+        let fakes = fakes(bikes: [Bike(id: bikeID, gearID: "b1", name: nil)])
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+
+        await model.load()
+
+        #expect(model.offer == .allLinked)
+    }
+
+    @Test func `a store that can't be read fails the load`() async {
+        let failed = RepositoryError.unreadableRecord(detail: "BikeRecord: invented")
+        let fakes = fakes(failures: [.bikes: failed])
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+
+        await model.load()
+
+        #expect(model.offer == .failed(failed))
+    }
+
+    @Test func `linking needs a Strava bike chosen from the list`() async {
+        let fakes = fakes()
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        #expect(!model.canLink)
+
+        model.selectedGearID = "b9"
+        #expect(!model.canLink)
+        #expect(await !model.link())
+        #expect(fakes.bikeRepository.storedBikes.isEmpty)
+
+        model.selectedGearID = "b1"
+        #expect(model.canLink)
+    }
+
+    @Test func `a reload drops a choice the list no longer offers`() async {
+        let fakes = fakes()
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+
+        try? await fakes.bikeRepository.insert(Bike(id: bikeID, gearID: "b1", name: nil))
+        await model.load()
+
+        #expect(model.selectedGearID == nil)
+    }
+
+    @Test func `a link as a new bike saves the typed name, never Strava's, and closes the sheet`() async {
+        let fakes = fakes()
+        let syncModel = fakes.model()
+        let model = fakes.linkBikeModel(.newBike, syncModel: syncModel)
+        await model.load()
+        model.selectedGearID = "b1"
+        model.name = "  Commuter "
+
+        let closes = await model.link()
+
+        #expect(closes)
+        #expect(fakes.bikeRepository.storedBikes.map(\.gearID) == ["b1"])
+        #expect(fakes.bikeRepository.storedBikes.map(\.name) == ["Commuter"])
+        #expect(model.failure == nil)
+        #expect(!model.isLinking)
+        #expect(syncModel.savedChanges == 1)
+    }
+
+    @Test func `a new bike without a typed name has none`() async {
+        let fakes = fakes()
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+
+        #expect(await model.link())
+        #expect(fakes.bikeRepository.storedBikes.map(\.name) == [nil])
+    }
+
+    @Test func `a link to an existing bike keeps its name`() async {
+        let fakes = fakes(bikes: [Bike(id: bikeID, gearID: nil, name: "Old")])
+        let model = fakes.linkBikeModel(.existingBike(bikeID), syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+        // The sheet shows no name field for an existing bike; a stray value is ignored.
+        model.name = "Ignored"
+
+        #expect(await model.link())
+        #expect(fakes.bikeRepository.storedBikes == [Bike(id: bikeID, gearID: "b1", name: "Old")])
+    }
+
+    /// The bike screen behind the sheet reloads and shows the bike gone (ADR-0031).
+    @Test func `a link to a bike that is gone closes the sheet`() async {
+        let fakes = fakes()
+        let model = fakes.linkBikeModel(.existingBike(bikeID), syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+
+        #expect(await model.link())
+        #expect(model.failure == nil)
+        #expect(fakes.bikeRepository.storedBikes.isEmpty)
+    }
+
+    @Test func `a Strava bike the list no longer offers is an alert, and the list reloads`() async {
+        let fakes = fakes()
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+        try? await fakes.bikeRepository.insert(Bike(id: bikeID, gearID: "b1", name: nil))
+
+        #expect(await !model.link())
+        #expect(model.failure == .notOffered)
+        #expect(model.offer == .allLinked)
+        #expect(!model.isLinking)
+    }
+
+    @Test func `a link dropped by a disconnect is an alert`() async {
+        let fakes = fakes()
+        let syncModel = fakes.model()
+        let model = fakes.linkBikeModel(.newBike, syncModel: syncModel)
+        await model.load()
+        model.selectedGearID = "b1"
+        let closed = LinkResults()
+        // The link is asked for while the disconnect revokes, so the disconnect drops it.
+        fakes.connection.whileRevoking {
+            await closed.note(model.link())
+        }
+
+        _ = await syncModel.disconnect()
+
+        #expect(closed.results == [false])
+        #expect(model.failure == .disconnecting)
+        #expect(fakes.bikeRepository.storedBikes.isEmpty)
+    }
+
+    @Test func `a failed link is an alert, which closing clears`() async {
+        let failed = RepositoryError.storeFailed(detail: "Bike insert: invented")
+        let fakes = fakes(failures: [.insert: failed])
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+
+        #expect(await !model.link())
+        #expect(model.failure == .repository(failed))
+
+        model.dismissFailure()
+        #expect(model.failure == nil)
+    }
+}

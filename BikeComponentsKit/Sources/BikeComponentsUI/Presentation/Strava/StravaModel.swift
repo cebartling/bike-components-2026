@@ -62,7 +62,7 @@ public final class StravaModel {
                 bikes = .syncNeeded
                 return
             }
-            bikes = .shown(snapshot.bikes.values.map(\.value).sorted(by: Self.listOrder))
+            bikes = .shown(snapshot.bikes.values.map(\.value).sorted(by: StravaBike.listOrder))
         } catch {
             bikes = .failed(error)
         }
@@ -91,12 +91,5 @@ public final class StravaModel {
     /// The confirmation or alert was closed.
     func dismissDisconnectResult() {
         disconnectResult = nil
-    }
-
-    private static func listOrder(_ lhs: StravaBike, _ rhs: StravaBike) -> Bool {
-        if lhs.isPrimary != rhs.isPrimary {
-            return lhs.isPrimary
-        }
-        return lhs.name.compare(rhs.name, options: [.caseInsensitive, .numeric]) == .orderedAscending
     }
 }

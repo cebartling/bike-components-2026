@@ -3,15 +3,22 @@ import BikeComponentsUI
 import Foundation
 
 /// The root screen's model factory, with the bike and Strava screens' factories for its detail
-/// column (ADR-0010, ADR-0014).
+/// column and the link sheet's, shared by the sidebar's add button and the bike screen
+/// (ADR-0010, ADR-0014).
 func makeRootModelFactory(
     bikeRepository: any BikeRepository,
     cache: any StravaCache,
     syncModel: SyncModel,
-    makeBikeModel: @escaping (UUID) -> BikeModel,
     makeStravaModel: @escaping () -> StravaModel,
 ) -> () -> RootModel {
-    {
+    let makeLinkBikeModel = makeLinkBikeModelFactory(bikeRepository: bikeRepository, cache: cache, syncModel: syncModel)
+    let makeBikeModel = makeBikeModelFactory(
+        bikeRepository: bikeRepository,
+        cache: cache,
+        syncModel: syncModel,
+        makeLinkBikeModel: makeLinkBikeModel,
+    )
+    return {
         RootModel(
             bikeRepository: bikeRepository,
             cache: cache,
@@ -19,6 +26,7 @@ func makeRootModelFactory(
             now: { Date.now },
             makeBikeModel: makeBikeModel,
             makeStravaModel: makeStravaModel,
+            makeLinkBikeModel: makeLinkBikeModel,
         )
     }
 }

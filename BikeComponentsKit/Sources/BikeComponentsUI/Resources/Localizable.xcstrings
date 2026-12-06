@@ -73,6 +73,18 @@
         }
       }
     },
+    "bikeLinkButton" : {
+      "comment" : "Button on an unlinked bike's screen that opens the link sheet for that bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to a Strava Bike"
+          }
+        }
+      }
+    },
     "bikeLoadFailedTitle" : {
       "comment" : "Shown on the bike screen when the bike couldn't be read; a detail and a retry follow.",
       "extractionState" : "manual",
@@ -98,7 +110,7 @@
       }
     },
     "bikeNameField" : {
-      "comment" : "Label of the name field in the rename alert; Strava's name is its prompt when cached.",
+      "comment" : "Label of the name field in the rename alert and the link sheet; Strava's name is its prompt when known.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -253,6 +265,18 @@
         }
       }
     },
+    "bikesEmptyDescription" : {
+      "comment" : "Shown under the sidebar's empty title when the app has no bikes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link a Strava bike to add it here."
+          }
+        }
+      }
+    },
     "bikesEmptyTitle" : {
       "comment" : "Shown in the sidebar when the app has no bikes.",
       "extractionState" : "manual",
@@ -261,6 +285,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Bikes"
+          }
+        }
+      }
+    },
+    "bikesLinkButton" : {
+      "comment" : "Sidebar toolbar button (a plus icon) that opens the link sheet to add a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link Strava Bike"
           }
         }
       }
@@ -417,6 +453,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app couldn't open its data."
+          }
+        }
+      }
+    },
+    "linkBikeAllLinkedDescription" : {
+      "comment" : "Shown under linkBikeAllLinkedTitle in the link sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each bike in Strava's bike list is linked to a bike here."
+          }
+        }
+      }
+    },
+    "linkBikeAllLinkedTitle" : {
+      "comment" : "Shown in the link sheet when every cached Strava bike is linked to a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Strava Bike Is Linked"
+          }
+        }
+      }
+    },
+    "linkBikeConfirmButton" : {
+      "comment" : "Toolbar button in the link sheet that links the chosen Strava bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        }
+      }
+    },
+    "linkBikeDisconnecting" : {
+      "comment" : "Why a link failed: a disconnect was running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava was disconnecting, so nothing was linked."
+          }
+        }
+      }
+    },
+    "linkBikeFailedTitle" : {
+      "comment" : "Title of the alert when a link failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Link the Bike"
+          }
+        }
+      }
+    },
+    "linkBikeLinking" : {
+      "comment" : "Shown in the link sheet while a link waits or runs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking… A sync that is running finishes first. Closing this sheet doesn't stop the link."
+          }
+        }
+      }
+    },
+    "linkBikeLoadFailedTitle" : {
+      "comment" : "Shown in the link sheet when its list couldn't be read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Load Strava Bikes"
+          }
+        }
+      }
+    },
+    "linkBikeNameFooter" : {
+      "comment" : "Footer under the name field in the link sheet, when linking as a new bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Without a name, the bike shows Strava's name while Strava's data is shown."
+          }
+        }
+      }
+    },
+    "linkBikeNotOffered" : {
+      "comment" : "Why a link failed: the link list no longer offers the Strava bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Strava bike can no longer be linked: another bike was linked to it, or Strava's data needs a sync."
+          }
+        }
+      }
+    },
+    "linkBikeNotSyncedDescription" : {
+      "comment" : "Shown under linkBikeNotSyncedTitle in the link sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect and sync Strava on the Strava screen, then link a bike here."
+          }
+        }
+      }
+    },
+    "linkBikeNotSyncedTitle" : {
+      "comment" : "Shown in the link sheet when no Strava data from the last 48 hours is cached.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Strava Bikes"
+          }
+        }
+      }
+    },
+    "linkBikeStravaBikePicker" : {
+      "comment" : "Header of the link sheet's list of Strava bikes to choose from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava Bike"
+          }
+        }
+      }
+    },
+    "linkBikeTitle" : {
+      "comment" : "Title of the link sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link Strava Bike"
           }
         }
       }
