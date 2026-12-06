@@ -109,6 +109,20 @@ struct `Link sheet` {
         #expect(model.selectedGearID == nil)
     }
 
+    /// The sheet reloads on every saved sync page, so a reload mustn't clear the choice.
+    @Test func `a reload keeps a choice the list still offers`() async {
+        let fakes = fakes(stravaBikes: [.fixture(gearID: "b1"), .fixture(gearID: "b2")])
+        let model = fakes.linkBikeModel(.newBike, syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+
+        try? await fakes.bikeRepository.insert(Bike(id: bikeID, gearID: "b2", name: nil))
+        await model.load()
+
+        #expect(model.selectedGearID == "b1")
+        #expect(model.canLink)
+    }
+
     @Test func `a link as a new bike saves the typed name, never Strava's, and closes the sheet`() async {
         let fakes = fakes()
         let syncModel = fakes.model()
