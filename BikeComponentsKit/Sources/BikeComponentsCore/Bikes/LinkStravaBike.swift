@@ -13,6 +13,9 @@ package enum LinkOutcome: Sendable, Equatable {
     case linked
     /// The existing bike was deleted or merged away, so nothing was saved.
     case gone
+    /// The existing bike was linked since the link was asked for (by an earlier link queued
+    /// behind a sync, or on another device), so nothing was saved: a link never replaces one.
+    case alreadyLinked
     /// The link list no longer offers the Strava bike, so nothing was saved: another bike holds
     /// its gear ID, or cached data isn't shown (a disconnect deleted the cache, or the last
     /// completed sync is over 48 hours old).
@@ -51,6 +54,7 @@ package struct LinkStravaBike: Sendable {
             // A rename saved between `bikes()` and `save(_:)` (another device's, through CloudKit)
             // is still overwritten: a narrow window two store calls can't close.
             guard let stored = bikes.first(where: { $0.id == id }) else { return .gone }
+            guard stored.gearID == nil else { return .alreadyLinked }
             guard Self.offers(stravaBike, in: snapshot, besides: bikes, now: now) else { return .notOffered }
             let linked = Bike(id: id, gearID: stravaBike.gearID, name: stored.name)
             switch try await repository.save(linked) {

@@ -32,6 +32,9 @@ public final class LinkBikeModel {
         /// The Strava bike is no longer offered: another bike was linked to it, or cached data
         /// stopped being shown.
         case notOffered
+        /// The bike was linked since the sheet opened, by an earlier link that was still waiting
+        /// when the sheet closed, or on another device. Nothing was replaced.
+        case alreadyLinked
         /// A disconnect was running, so nothing was linked.
         case disconnecting
         case repository(RepositoryError)
@@ -115,6 +118,9 @@ public final class LinkBikeModel {
         case .notOffered:
             failure = .notOffered
             await load()
+            return false
+        case .alreadyLinked:
+            failure = .alreadyLinked
             return false
         case .dropped:
             failure = .disconnecting

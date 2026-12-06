@@ -174,6 +174,23 @@ struct `Link sheet` {
         #expect(!model.isLinking)
     }
 
+    /// A link queued behind a sync, left by closing the sheet, can link the bike before a second
+    /// one runs: the second never replaces it.
+    @Test func `a link to a bike linked since is an alert`() async {
+        let fakes = fakes(
+            stravaBikes: [.fixture(gearID: "b1"), .fixture(gearID: "b2")],
+            bikes: [Bike(id: bikeID, gearID: nil, name: nil)],
+        )
+        let model = fakes.linkBikeModel(.existingBike(bikeID), syncModel: fakes.model())
+        await model.load()
+        model.selectedGearID = "b1"
+        _ = try? await fakes.bikeRepository.save(Bike(id: bikeID, gearID: "b2", name: nil))
+
+        #expect(await !model.link())
+        #expect(model.failure == .alreadyLinked)
+        #expect(fakes.bikeRepository.storedBikes == [Bike(id: bikeID, gearID: "b2", name: nil)])
+    }
+
     @Test func `a link dropped by a disconnect is an alert`() async {
         let fakes = fakes()
         let syncModel = fakes.model()

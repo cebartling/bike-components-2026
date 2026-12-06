@@ -211,10 +211,9 @@ public final class SyncModel {
         case .linked:
             savedChanges += 1
             return .linked
-        case .gone:
-            return .gone
-        case .notOffered:
-            return .notOffered
+        case .gone: return .gone
+        case .alreadyLinked: return .alreadyLinked
+        case .notOffered: return .notOffered
         }
     }
 

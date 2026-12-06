@@ -116,6 +116,7 @@ enum Wording {
     static func link(_ failure: LinkBikeModel.Failure) -> LocalizedStringResource {
         switch failure {
         case .notOffered: .linkBikeNotOffered
+        case .alreadyLinked: .linkBikeAlreadyLinked
         case .disconnecting: .linkBikeDisconnecting
         case let .repository(error): repository(error)
         }
@@ -124,7 +125,7 @@ enum Wording {
     static func detail(_ failure: LinkBikeModel.Failure) -> String? {
         switch failure {
         case let .repository(error): detail(error)
-        case .notOffered, .disconnecting: nil
+        case .notOffered, .alreadyLinked, .disconnecting: nil
         }
     }
 }

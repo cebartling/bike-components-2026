@@ -66,6 +66,20 @@ struct `Sync model linking` {
         #expect(model.savedChanges == 0)
     }
 
+    @Test func `a link to a bike linked since saves nothing`() async {
+        var fakes = Fakes()
+        fakes.cache = cache(holding: [.fixture(gearID: "b1"), .fixture(gearID: "b2")])
+        let id = UUID()
+        fakes.bikeRepository = FakeBikeRepository(bikes: [Bike(id: id, gearID: "b2", name: nil)], failures: [:])
+        let model = fakes.model()
+
+        let outcome = await model.link(.fixture(gearID: "b1"), as: .existingBike(id))
+
+        #expect(outcome == .alreadyLinked)
+        #expect(fakes.bikeRepository.storedBikes == [Bike(id: id, gearID: "b2", name: nil)])
+        #expect(model.savedChanges == 0)
+    }
+
     @Test func `a link the link list no longer offers saves nothing`() async {
         let fakes = Fakes()
         let model = fakes.model()

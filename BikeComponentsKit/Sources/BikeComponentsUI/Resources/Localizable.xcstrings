@@ -481,6 +481,18 @@
         }
       }
     },
+    "linkBikeAlreadyLinked" : {
+      "comment" : "Why a link failed: the bike was linked to a Strava bike since the sheet opened, so nothing was replaced.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This bike is already linked to a Strava bike, so nothing was changed."
+          }
+        }
+      }
+    },
     "linkBikeConfirmButton" : {
       "comment" : "Toolbar button in the link sheet that links the chosen Strava bike.",
       "extractionState" : "manual",
