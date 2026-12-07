@@ -16,6 +16,10 @@ struct RootScreenView: View {
             }
             .id(model.selection)
         }
+        // After a sync's changes and after the detail's own writes (ADR-0014). On the split view,
+        // not the sidebar: in a compact width the pushed detail covers the sidebar, whose task
+        // would then miss a delete until the user goes back, leaving the gone bike on screen.
+        .task(id: [model.syncModel.savedChanges, model.detailSavedChanges]) { await model.load() }
     }
 
     // MARK: Sidebar
@@ -40,8 +44,6 @@ struct RootScreenView: View {
             case .linkNewBike: LinkBikeView(makeModel: model.makeLinkModel)
             }
         })
-        // After a sync's changes and after the detail's own writes (ADR-0014).
-        .task(id: [model.syncModel.savedChanges, model.detailSavedChanges]) { await model.load() }
     }
 
     @ViewBuilder
