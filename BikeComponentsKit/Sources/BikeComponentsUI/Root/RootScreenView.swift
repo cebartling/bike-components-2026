@@ -32,6 +32,14 @@ struct RootScreenView: View {
             }
         }
         .navigationTitle(.bikesTitle)
+        .toolbar {
+            Button(.bikesLinkButton, systemImage: "plus") { model.showLink() }
+        }
+        .sheet(item: $model.sheet, onDismiss: { Task { await model.load() } }, content: { sheet in
+            switch sheet {
+            case .linkNewBike: LinkBikeView(makeModel: model.makeLinkModel)
+            }
+        })
         // After a sync's changes and after the detail's own writes (ADR-0014).
         .task(id: [model.syncModel.savedChanges, model.detailSavedChanges]) { await model.load() }
     }
@@ -42,7 +50,12 @@ struct RootScreenView: View {
         case .loading:
             ProgressView()
         case let .shown(bikes) where bikes.isEmpty:
-            ContentUnavailableView(.bikesEmptyTitle, systemImage: "bicycle")
+            // Linking is the only way a bike is added (ADR-0031), so the empty state points there.
+            ContentUnavailableView {
+                Label(.bikesEmptyTitle, systemImage: "bicycle")
+            } description: {
+                Text(.bikesEmptyDescription)
+            }
         case let .shown(bikes):
             ForEach(bikes) { bike in
                 NavigationLink(value: RootModel.Selection.bike(bike.id)) {

@@ -181,12 +181,25 @@ struct Fakes {
                     makeConnectModel: { ConnectStravaModel(connection: connection, syncModel: syncModel) },
                 )
             },
+            makeLinkBikeModel: { linkBikeModel($0, syncModel: syncModel) },
         )
     }
 
     /// The bike screen's model for bike `id` over these fakes, with `syncModel` behind it.
     func bikeModel(id: UUID, syncModel: SyncModel) -> BikeModel {
-        BikeModel(id: id, bikeRepository: bikeRepository, cache: cache, syncModel: syncModel, now: { now })
+        BikeModel(
+            id: id,
+            bikeRepository: bikeRepository,
+            cache: cache,
+            syncModel: syncModel,
+            now: { now },
+            makeLinkBikeModel: { linkBikeModel($0, syncModel: syncModel) },
+        )
+    }
+
+    /// The link sheet's model for `target` over these fakes, with `syncModel` behind it.
+    func linkBikeModel(_ target: LinkBikeModel.Target, syncModel: SyncModel) -> LinkBikeModel {
+        LinkBikeModel(target: target, bikeRepository: bikeRepository, cache: cache, syncModel: syncModel, now: { now })
     }
 
     /// Rides that answer `429` resetting at `reset` on the first request, then page normally.

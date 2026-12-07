@@ -4,7 +4,7 @@ import SwiftUI
 /// The bike screen (ADR-0026, ADR-0029, ADR-0031): the name shown, Strava's cached details or
 /// why there are none, renaming and deleting.
 struct BikeView: View {
-    let model: BikeModel
+    @Bindable var model: BikeModel
     @State private var renaming = false
     @State private var draftName = ""
     @State private var confirmingDelete = false
@@ -44,6 +44,11 @@ struct BikeView: View {
             } message: {
                 Text(.bikeDeleteConfirmMessage)
             }
+            .sheet(item: $model.sheet, onDismiss: { Task { await model.load() } }, content: { sheet in
+                switch sheet {
+                case .link: LinkBikeView(makeModel: model.makeLinkModel)
+                }
+            })
             .alert(failureTitle, isPresented: failureShown) {
                 Button(.okButton, role: .cancel) {}
             } message: {
@@ -120,6 +125,9 @@ struct BikeView: View {
                 }
             case let .missing(why):
                 Text(why.words).foregroundStyle(.secondary)
+                if model.canLink {
+                    Button(.bikeLinkButton) { model.showLink() }
+                }
             }
         } header: {
             Text(.bikeStravaSection)

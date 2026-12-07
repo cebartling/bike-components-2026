@@ -229,4 +229,13 @@ struct `Root screen` {
         #expect(model.selection == nil)
         #expect(model.detail == nil)
     }
+
+    @Test func `the add button presents the link sheet for a new bike`() {
+        let model = model(Fakes())
+
+        model.showLink()
+
+        #expect(model.sheet == .linkNewBike)
+        #expect(model.makeLinkModel().target == .newBike)
+    }
 }

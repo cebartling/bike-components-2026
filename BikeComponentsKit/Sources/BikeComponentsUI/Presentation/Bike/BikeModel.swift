@@ -28,7 +28,18 @@ public final class BikeModel {
         case delete(RepositoryError)
     }
 
+    /// The sheet the bike screen presents (ADR-0014).
+    enum Sheet: Identifiable, Hashable {
+        /// The link sheet, linking a Strava bike to this bike.
+        case link
+
+        var id: Self {
+            self
+        }
+    }
+
     private(set) var content = Content.loading
+    var sheet: Sheet?
     private(set) var failure: Failure?
     /// Counts this screen's writes, and finding its bike gone (deleted elsewhere or merged away),
     /// for the root screen's sidebar reload, which then clears the selection (ADR-0014).
@@ -39,6 +50,7 @@ public final class BikeModel {
     private let bikeRepository: any BikeRepository
     private let cache: any StravaCache
     private let now: () -> Date
+    private let makeLinkBikeModel: (LinkBikeModel.Target) -> LinkBikeModel
 
     public init(
         id: UUID,
@@ -46,12 +58,29 @@ public final class BikeModel {
         cache: any StravaCache,
         syncModel: SyncModel,
         now: @escaping () -> Date,
+        makeLinkBikeModel: @escaping (LinkBikeModel.Target) -> LinkBikeModel,
     ) {
         self.id = id
         self.bikeRepository = bikeRepository
         self.cache = cache
         self.syncModel = syncModel
         self.now = now
+        self.makeLinkBikeModel = makeLinkBikeModel
+    }
+
+    /// Whether the bike is shown and unlinked, so the screen offers the link sheet (ADR-0030).
+    var canLink: Bool {
+        guard case let .shown(shown) = content else { return false }
+        return shown.details.strava == .missing(.unlinked)
+    }
+
+    func showLink() {
+        sheet = .link
+    }
+
+    /// The link sheet's model for this bike, which its view keeps (ADR-0014).
+    func makeLinkModel() -> LinkBikeModel {
+        makeLinkBikeModel(.existingBike(id))
     }
 
     /// Reads the bike and the cache. The view calls it on appearing and whenever

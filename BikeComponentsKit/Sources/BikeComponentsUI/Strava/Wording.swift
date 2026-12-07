@@ -112,6 +112,22 @@ enum Wording {
         case .disconnecting: nil
         }
     }
+
+    static func link(_ failure: LinkBikeModel.Failure) -> LocalizedStringResource {
+        switch failure {
+        case .notOffered: .linkBikeNotOffered
+        case .alreadyLinked: .linkBikeAlreadyLinked
+        case .disconnecting: .linkBikeDisconnecting
+        case let .repository(error): repository(error)
+        }
+    }
+
+    static func detail(_ failure: LinkBikeModel.Failure) -> String? {
+        switch failure {
+        case let .repository(error): detail(error)
+        case .notOffered, .alreadyLinked, .disconnecting: nil
+        }
+    }
 }
 
 /// The connection status's words, symbol and color (ADR-0019): the color goes on the symbol only.

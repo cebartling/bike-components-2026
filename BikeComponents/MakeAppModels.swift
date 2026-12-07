@@ -43,7 +43,6 @@ func makeAppModels() async throws -> AppModels {
             bikeRepository: bikeRepository,
             cache: cache,
             syncModel: syncModel,
-            makeBikeModel: makeBikeModelFactory(bikeRepository: bikeRepository, cache: cache, syncModel: syncModel),
             makeStravaModel: makeStravaModelFactory(connection: strava.connection, cache: cache, syncModel: syncModel),
         ),
     )

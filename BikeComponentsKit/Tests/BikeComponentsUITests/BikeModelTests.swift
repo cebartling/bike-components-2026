@@ -189,4 +189,30 @@ struct `Bike screen` {
 
         #expect(model.failure == nil)
     }
+
+    @Test func `an unlinked bike offers the link sheet, which links this bike`() async {
+        let model = model(fakes(bikes: [Bike(id: bikeID, gearID: nil, name: nil)]))
+        await model.load()
+        #expect(model.canLink)
+
+        model.showLink()
+
+        #expect(model.sheet == .link)
+        #expect(model.makeLinkModel().target == .existingBike(bikeID))
+    }
+
+    @Test(arguments: ["b1", "b9"])
+    func `a linked bike offers no link`(gearID: String) async {
+        var fakes = fakes(bikes: [Bike(id: bikeID, gearID: gearID, name: nil)])
+        fakes.cache = syncedCache([.fixture(gearID: "b1")])
+        let model = model(fakes)
+
+        await model.load()
+
+        #expect(!model.canLink)
+    }
+
+    @Test func `a bike not loaded yet offers no link`() {
+        #expect(!model(fakes(bikes: [Bike(id: bikeID, gearID: nil, name: nil)])).canLink)
+    }
 }

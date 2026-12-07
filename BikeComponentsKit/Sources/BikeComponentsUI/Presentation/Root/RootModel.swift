@@ -33,7 +33,18 @@ public final class RootModel {
         case failed(RepositoryError)
     }
 
+    /// The sheet the root screen presents (ADR-0014).
+    enum Sheet: Identifiable, Hashable {
+        /// The link sheet, linking a Strava bike as a new bike.
+        case linkNewBike
+
+        var id: Self {
+            self
+        }
+    }
+
     private(set) var bikes = Bikes.loading
+    var sheet: Sheet?
     /// Bound to the sidebar's list. A new value rebuilds the detail, with no port call.
     var selection: Selection? {
         didSet {
@@ -51,6 +62,7 @@ public final class RootModel {
     private let now: () -> Date
     private let makeBikeModel: (UUID) -> BikeModel
     private let makeStravaModel: () -> StravaModel
+    private let makeLinkBikeModel: (LinkBikeModel.Target) -> LinkBikeModel
 
     public init(
         bikeRepository: any BikeRepository,
@@ -59,6 +71,7 @@ public final class RootModel {
         now: @escaping () -> Date,
         makeBikeModel: @escaping (UUID) -> BikeModel,
         makeStravaModel: @escaping () -> StravaModel,
+        makeLinkBikeModel: @escaping (LinkBikeModel.Target) -> LinkBikeModel,
     ) {
         self.bikeRepository = bikeRepository
         self.cache = cache
@@ -66,6 +79,17 @@ public final class RootModel {
         self.now = now
         self.makeBikeModel = makeBikeModel
         self.makeStravaModel = makeStravaModel
+        self.makeLinkBikeModel = makeLinkBikeModel
+    }
+
+    /// The sidebar's add button: link a Strava bike as a new bike.
+    func showLink() {
+        sheet = .linkNewBike
+    }
+
+    /// The link sheet's model, which its view keeps (ADR-0014).
+    func makeLinkModel() -> LinkBikeModel {
+        makeLinkBikeModel(.newBike)
     }
 
     /// The detail's saved writes, so the view reloads the sidebar after them (ADR-0014). The

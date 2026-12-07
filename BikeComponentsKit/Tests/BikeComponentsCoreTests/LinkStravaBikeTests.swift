@@ -91,6 +91,25 @@ struct `Linking a Strava bike` {
         #expect(repository.storedBikes == [Bike(id: id(2), gearID: nil, name: nil)])
     }
 
+    /// A link queued behind a sync can find its bike linked since, by an earlier queued link or
+    /// another device: it never replaces that link. Checked before the link list, so a bike
+    /// already holding this Strava bike's gear ID reads as linked too.
+    @Test(arguments: ["b0", "b1"])
+    func `an existing bike linked since is reported, writing nothing`(gearID: String) async throws {
+        let linked = Bike(id: id(1), gearID: gearID, name: nil)
+        let repository = FakeBikeRepository(bikes: [linked], failures: [:])
+
+        let outcome = try await link(
+            .existingBike(id(1)),
+            repository: repository,
+            cache: cache([stravaBike, .fixture(gearID: "b0")]),
+        )
+
+        #expect(outcome == .alreadyLinked)
+        #expect(repository.calls == [.bikes])
+        #expect(repository.storedBikes == [linked])
+    }
+
     /// A link queued behind a sync can run after a disconnect deleted the cache and unlinked
     /// every bike (ADR-0025), or after the 48 hours (ADR-0024): it must not link again.
     @Test(arguments: [LinkTarget.newBike(name: nil), .existingBike(id(1))])
