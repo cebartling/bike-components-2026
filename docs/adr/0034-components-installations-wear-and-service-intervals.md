@@ -40,18 +40,19 @@ We will track components as app data. Installations are windows of time on a bik
 - **Wear** is the distance and moving time of the rides counted for a component, added up. A cached ride is counted once if it starts inside one of the component's installations (`start <= ride.start < end`, an open one running to `now`) and its `gearID` is that installation's bike's current gear ID. Elapsed time and elevation aren't used.
 - **Trainer rides,** those with `isTrainer` or the `VirtualRide` sport type, count for drivetrain kinds only.
 - **No starting wear.** Wear from rides that aren't in Strava isn't counted. A part already ridden is installed with its real date, and its earlier rides count.
-- **When wear is known.** A Core function of the component, its installations, the bikes, the cached snapshot and `now` computes it, or says why it can't:
-  - `notSynced`: cached data isn't shown (ADR-0024).
-  - `unlinked`: one of the component's installations is on a bike with no gear ID. Its rides can't be found, and counting nothing for it would make the wear too low, which could show an overdue part as fine.
-  - Otherwise it is known. A bike whose gear ID isn't in Strava's bike list still counts its rides (ADR-0030). A component never installed has no wear, whatever the cache holds.
 - **Two totals:** the lifetime wear, over every installation, and the wear since the interval's start (below). Neither is stored (ADR-0024).
+- **When a total is known.** A Core function of the component, its installations, the bikes, the cached snapshot and `now` computes each total, or says why it can't. It looks only at the installations that overlap that total's time: every installation for the lifetime total, and those after the interval's start for the other.
+  - With no such installation, the total is zero and known, whether or not anything is synced. A component never installed has no wear.
+  - `unlinked`: one of those installations is on a bike with no gear ID. Its rides can't be found, and counting nothing for it would make the total too low, which could show an overdue part as fine. This reason comes first, as in `BikeDetails`.
+  - `notSynced`: cached data isn't shown (ADR-0024).
+  - Otherwise the total is known. A bike whose gear ID isn't in Strava's bike list still counts its rides (ADR-0030).
 
 ### Service intervals and status
 
 - **`ServiceInterval`** has an optional `distance: Measurement<UnitLength>`, an optional `rideTime: Duration` and an optional number of `months`, at least one of them, each a whole number as entered (km or mi, hours, months). A component has one interval or none. A component with none isn't tracked.
 - **The interval starts** at the latest service record's date, or else at the component's earliest installation. Distance and ride time count the wear since then. Months count calendar time since then, with the `Calendar` passed in (ADR-0010), whether or not the component is on a bike. A component never installed or serviced hasn't started its interval, and is fine.
 - **Each measure** is due from 90% of its interval and overdue past 100%. For months, the share is of the time from the start to the start plus that many months.
-- **`ServiceStatus`** is `fine`, `due`, `overdue`, or `unknown` with the reason wear isn't known, when a distance or ride-time measure needs it. A component's status is its most urgent measure, in the order overdue, unknown, due, fine: an overdue calendar measure shows even when wear isn't known, and unknown wear hides a measure that is only due. Retired components and components without an interval have no status. Views word and color it through one mapping (ADR-0019), and the component's screen shows each measure's progress.
+- **`ServiceStatus`** is `fine`, `due`, `overdue`, or `unknown` with the reason the wear since the interval's start isn't known, when a distance or ride-time measure needs it. A component's status is its most urgent measure, in the order overdue, unknown, due, fine: an overdue calendar measure shows even when wear isn't known, and unknown wear hides a measure that is only due. Retired components and components without an interval have no status. Views word and color it through one mapping (ADR-0019), and the component's screen shows each measure's progress.
 
 ### Service records and replacement
 
@@ -116,5 +117,5 @@ We will track components as app data. Installations are windows of time on a bik
 - **The schema** grows inside `SchemaV1`. If a build reaches TestFlight before the models are written, they go in a `SchemaV2` with a lightweight stage and its migration test instead. The author initializes the CloudKit development schema again with `-InitializeCloudKitSchema`, and deploys it to production before the first TestFlight build (ADR-0009).
 - **The privacy policy** (`docs/privacy-policy.md`) changes with the first code that stores components (ADR-0033).
 - **#83's step plan** follows this ADR: Core's types and rules, the port with the fake and the store, then the screens.
-- **Harder:** wear is unknown after a disconnect until every bike in a component's history is linked again. A kind added later makes a record unreadable on a device that hasn't updated. A mistaken retirement can't be undone. Wear from rides outside Strava is never counted.
+- **Harder:** after a disconnect, a total is unknown until a sync completes and every bike its installations are on is linked again. A kind added later makes a record unreadable on a device that hasn't updated. A mistaken retirement can't be undone. Wear from rides outside Strava is never counted.
 - **Not decided here:** named service tasks, defaults per kind, positions, a starting wear and undoing a retirement. Each would need its own ADR.
