@@ -33,6 +33,7 @@ We will track components as app data. Installations are windows of time on a bik
   - A retired component has no open installation and can't be installed.
 - **Actions:** install a spare on a bike at a time; move it to another bike at a time, which ends the open installation and opens the next one at that time; remove it to the spares at a time; edit an installation's start or end, or delete an installation, within the rules. Backdating is allowed, and is how a part already on a bike gets its earlier rides.
 - A component's **bike** is its open installation's bike. A component with no open installation is a spare, or retired.
+- **Stored installations can still break the rules.** The rules check this device's writes only. Edits merged from two devices can store installations that break them (ADR-0009): a component moved on one device and retired on the other, or installed again while its open installation waits for its bike. Reading never fails over it. Core reads a component's installations in start order: each ends no later than the next one's start, and an open one on a retired component ends at `retired`. A rule method checks only the change it makes, against that reading. Editing or deleting installations is how the user repairs them.
 
 ### Wear
 
@@ -109,6 +110,7 @@ We will track components as app data. Installations are windows of time on a bik
 
 - **ADR-0018 (amended):** entering a distance is decided. Elevation's format stays undecided.
 - **ADR-0031 (amended):** service records belong to components. Deleting a bike deletes the service records of the components on it, not those of components moved elsewhere, which keep theirs and lose only their installations on the deleted bike. Spares and retired components with installations on it lose those installations too, and the wear they counted.
+- **ADR-0007's mapping rule** applies to each record alone. Installations that break this ADR's rules together are read as above, never thrown as unreadable.
 - **ADR-0003:** components get their own port, `ComponentRepository`.
 - **ADR-0014:** the component's screen brings `path`, and the sidebar gains its second fixed entry.
 - **The schema** grows inside `SchemaV1`. If a build reaches TestFlight before the models are written, they go in a `SchemaV2` with a lightweight stage and its migration test instead. The author initializes the CloudKit development schema again with `-InitializeCloudKitSchema`, and deploys it to production before the first TestFlight build (ADR-0009).
