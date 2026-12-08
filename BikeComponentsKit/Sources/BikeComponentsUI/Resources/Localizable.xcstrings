@@ -337,18 +337,6 @@
         }
       }
     },
-    "connectConsentDraftNotice" : {
-      "comment" : "Development-only footnote until the privacy policy and support contact exist (az2.2). Remove before any TestFlight build.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Draft: links to the privacy policy and support contact will be added here."
-          }
-        }
-      }
-    },
     "connectConsentHow" : {
       "comment" : "Consent text: how the data is kept (ADR-0024).",
       "extractionState" : "manual",
@@ -649,6 +637,18 @@
         }
       }
     },
+    "privacyPolicyLink" : {
+      "comment" : "Link to the app's privacy policy, on the connect sheet and in the Strava screen's privacy and support section (ADR-0033).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
     "repositoryGearIDTaken" : {
       "comment" : "RepositoryError.gearIDTaken.",
       "extractionState" : "manual",
@@ -801,6 +801,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strava's answer couldn't be read."
+          }
+        }
+      }
+    },
+    "stravaAccountLink" : {
+      "comment" : "Link in the Strava screen's Connection section that opens the user's Strava profile settings (ADR-0033).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Strava Account"
           }
         }
       }
@@ -1057,6 +1069,18 @@
         }
       }
     },
+    "stravaPrivacySupportSection" : {
+      "comment" : "Header of the Strava screen's last section, holding the privacy policy and support links (ADR-0033).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy and Support"
+          }
+        }
+      }
+    },
     "stravaReconnectButton" : {
       "comment" : "Button on the Strava screen that opens the connect sheet after Strava refused the stored access.",
       "extractionState" : "manual",
@@ -1185,6 +1209,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for Strava's request limit until %@"
+          }
+        }
+      }
+    },
+    "supportLink" : {
+      "comment" : "Link to the app's support contact (its repository's issues), on the connect sheet and in the Strava screen's privacy and support section (ADR-0033).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
           }
         }
       }

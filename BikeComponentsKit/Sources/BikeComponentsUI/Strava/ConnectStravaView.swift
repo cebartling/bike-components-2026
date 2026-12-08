@@ -3,11 +3,8 @@ import BikeComponentsCore
 import SwiftUI
 
 /// The connect sheet (ADR-0024, ADR-0025): the consent text, then Strava's sign-in in the web
-/// authentication session, whose result goes to the model.
-///
-/// The consent text keeps a draft line where ADR-0024's privacy policy and support contact
-/// links would go: ADR-0027 dropped them while the author is the only user (bead az2.7 weighs
-/// that against Strava's API Policy).
+/// authentication session, whose result goes to the model. The privacy policy and support
+/// contact links follow the consent text (ADR-0033).
 struct ConnectStravaView: View {
     @State private var model: ConnectStravaModel
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
@@ -27,8 +24,10 @@ struct ConnectStravaView: View {
                     Text(.connectConsentReads)
                     Text(.connectConsentHow)
                     Text(.connectConsentWithdraw)
-                } footer: {
-                    Text(.connectConsentDraftNotice)
+                }
+                Section {
+                    Link(destination: PolicyLinks.privacyPolicy) { Text(.privacyPolicyLink) }
+                    Link(destination: PolicyLinks.support) { Text(.supportLink) }
                 }
                 Section {
                     // Strava's own "Connect with Strava" button, unmodified (ADR-0028): its

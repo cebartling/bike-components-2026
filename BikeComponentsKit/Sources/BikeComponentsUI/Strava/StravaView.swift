@@ -5,6 +5,8 @@ import SwiftUI
 struct StravaView: View {
     /// Where the athlete removes the app's access (ADR-0025: every disconnect links it).
     private static let stravaSettings = URL(string: "https://www.strava.com/settings/apps")!
+    /// The user's Strava account (ADR-0033): their profile settings, since the app keeps no athlete ID.
+    private static let stravaAccount = URL(string: "https://www.strava.com/settings/profile")!
 
     @Bindable var model: StravaModel
     @State private var confirmingDisconnect = false
@@ -19,6 +21,7 @@ struct StravaView: View {
             connectionSection
             syncSection
             bikesSection
+            privacySupportSection
         }
         .navigationTitle(.stravaTitle)
         // Strava's brand guidelines: the Strava name no larger than the text around it.
@@ -71,6 +74,7 @@ struct StravaView: View {
                     Button(.stravaConnectButton) { model.showConnect() }
                 }
                 if status != .notConnected {
+                    Link(destination: Self.stravaAccount) { Text(.stravaAccountLink) }
                     Button(.stravaDisconnectButton, role: .destructive) { confirmingDisconnect = true }
                 }
             } else {
@@ -187,6 +191,18 @@ struct StravaView: View {
             }
         } header: {
             Text(.stravaBikesSection)
+        }
+    }
+
+    // MARK: Privacy and support
+
+    /// Always shown, so both stay reachable after the connect sheet (ADR-0033).
+    private var privacySupportSection: some View {
+        Section {
+            Link(destination: PolicyLinks.privacyPolicy) { Text(.privacyPolicyLink) }
+            Link(destination: PolicyLinks.support) { Text(.supportLink) }
+        } header: {
+            Text(.stravaPrivacySupportSection)
         }
     }
 
