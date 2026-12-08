@@ -31,6 +31,7 @@ We will track components as app data. Installations are windows of time on a bik
   - An installation ends after it starts.
   - No start, end or service date is later than `now`.
   - A retired component has no open installation and can't be installed.
+  - A component is retired no later than `now` and no earlier than its latest installation's end, and its installations end at or before `retired`.
 - **Actions:** install a spare on a bike at a time; move it to another bike at a time, which ends the open installation and opens the next one at that time; remove it to the spares at a time; edit an installation's start or end, or delete an installation, within the rules. Backdating is allowed, and is how a part already on a bike gets its earlier rides.
 - A component's **bike** is its open installation's bike. A component with no open installation is a spare, or retired.
 - **Stored installations can still break the rules.** The rules check this device's writes only. Edits merged from two devices can store installations that break them (ADR-0009): a component moved on one device and retired on the other, or installed again while its open installation waits for its bike. Reading never fails over it. Core reads a component's installations in start order: each ends no later than the next one's start, and an open one on a retired component ends at `retired`. A rule method checks only the change it makes, against that reading. Editing or deleting installations is how the user repairs them.
@@ -61,7 +62,7 @@ We will track components as app data. Installations are windows of time on a bik
 
 ### Retirement and deletion
 
-- **Retiring** a component at a time (default now) ends its open installation at that time and sets `retired`. It keeps its wear and service records, has no status, and can't be installed again.
+- **Retiring** a component at a time (default now) ends its open installation at that time and sets `retired`. It keeps its wear and service records, has no status, and can't be installed, moved or removed again. Its installations can still be edited or deleted, and its service records added, edited or deleted, within the rules.
 - **Deleting** a component, behind a confirmation (view `@State`, ADR-0014), deletes it with its installations and service records in one port call and one save. It is for mistakes. A worn-out part is retired instead.
 
 ### Storage and ports
