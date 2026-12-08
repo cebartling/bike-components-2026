@@ -30,6 +30,8 @@ The app never changes anything in Strava.
 - **The developer's sign-in service.** When you connect, when the app renews its access and when you disconnect, the app sends Strava's authorization code or tokens to a small service the developer runs on Cloudflare Workers. It passes them to Strava and returns Strava's answer. When you connect, that answer includes a summary of your Strava profile (such as your name), which the service drops; if Strava sends it notifications about your account, it drops them too. It stores no codes, tokens or Strava data, and doesn't log them or your Strava ID. It never sees your bikes or rides. Cloudflare processes your device's IP address to deliver these requests and to limit how often they can be made.
 - **Apple,** for iCloud sync (above), and for crash reports if you choose to share them with developers in your device's settings.
 
+The developer, Strava, Cloudflare and Apple may handle this data in the United States and other countries outside the UK and the EEA.
+
 The app has no analytics, advertising or tracking, and no third-party code that collects data. The developer doesn't keep your Strava data, your bikes or your rides, and nothing is sold or shared for any other purpose.
 
 ## Why
