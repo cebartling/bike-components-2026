@@ -40,7 +40,7 @@ The app reads your Strava data because you ask it to, by connecting your Strava 
 
 - **Disconnect** on the app's Strava screen. The app tells Strava to remove its access, deletes the Strava data and sign-in on that device, and removes the Strava ID from every bike, on every device. What you entered stays.
 - **Remove Bike Components in Strava's settings** (<https://www.strava.com/settings/apps>). The next time the app syncs on a device, Strava refuses it, and the app deletes that device's Strava data and asks you to reconnect. Disconnect in the app as well to remove the Strava IDs from your bikes.
-- **Delete the app** to delete everything it keeps on that device. What you entered stays in your iCloud until you delete it in the app or in your iCloud settings.
+- **Delete the app** to delete its Strava data and what you entered on that device. iOS keeps the app's Strava sign-in in the Keychain after the app is deleted, and Strava keeps the app's access, so disconnect in the app first, or remove Bike Components in Strava's settings. What you entered stays in your iCloud until you delete it in the app or in your iCloud settings.
 - **See what the app keeps:** your Strava bikes are shown on the app's Strava screen. Rides aren't shown yet.
 
 Under the GDPR and the UK GDPR you can also ask for access to your data, its correction or deletion, restriction of or objection to its use, and a copy of it, and you can complain to your data protection authority. Because the developer doesn't hold your data, most of these are done in the app as described above. For anything else, open an issue in the app's repository.
