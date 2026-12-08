@@ -11,6 +11,10 @@ struct `String catalog` {
         (.stravaSyncingRides(1), "Syncing: 1 ride saved"),
         (.stravaSyncingRides(3), "Syncing: 3 rides saved"),
         (.launchFailedTitle, "The app couldn't open its data."),
+        (.stravaAccountLink, "Your Strava Account"),
+        (.privacyPolicyLink, "Privacy Policy"),
+        (.supportLink, "Support"),
+        (.stravaPrivacySupportSection, "Privacy and Support"),
     ])
     func `generated symbols resolve to their English text`(symbol: LocalizedStringResource, english: String) {
         #expect(String(localized: symbol) == english)

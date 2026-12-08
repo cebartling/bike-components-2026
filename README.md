@@ -40,6 +40,7 @@ To run the app, open `BikeComponents.xcodeproj` in Xcode, or install the built a
 
 - [`docs/`](docs/) holds longer-form project documentation.
 - [`docs/adr/`](docs/adr/README.md) holds the Architecture Decision Records and their index.
+- [`docs/privacy-policy.md`](docs/privacy-policy.md) is the app's privacy policy, which the app links ([ADR-0033](docs/adr/0033-privacy-policy-support-contact-and-strava-account-link.md)). Its support contact is this repository's issues.
 
 ## License
 
