@@ -111,6 +111,7 @@ We will track components as app data. Installations are windows of time on a bik
 
 - **ADR-0018 (amended):** entering a distance is decided. Elevation's format stays undecided.
 - **ADR-0031 (amended):** service records belong to components. Deleting a bike deletes the service records of the components on it, not those of components moved elsewhere, which keep theirs and lose only their installations on the deleted bike. Spares and retired components with installations on it lose those installations too, and the wear they counted.
+- **ADR-0007 (amended):** component writes never insert a component, installation or service record whose `UUID` is gone. Only the actions that create one insert it: ADR-0031's rule for bikes, extended.
 - **ADR-0007's mapping rule** applies to each record alone. Installations that break this ADR's rules together are read as above, never thrown as unreadable.
 - **ADR-0003:** components get their own port, `ComponentRepository`.
 - **ADR-0014:** the component's screen brings `path`, and the sidebar gains its second fixed entry.
