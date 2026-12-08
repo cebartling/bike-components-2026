@@ -20,7 +20,7 @@ The app never changes anything in Strava.
 
 ## Where it is kept
 
-- **Strava data stays on your device.** It is kept in a cache file in the app's storage on each device that connects, which isn't included in device backups. It is refreshed when you open the app and the last refresh is more than a day old, or when you ask. It isn't shown once its last refresh is more than 48 hours old, and the next time the app opens after that, anything no refresh has returned for 7 days is deleted. Anything Strava stops returning is removed when the next refresh completes.
+- **Strava data stays on your device,** apart from each bike's Strava ID (below). It is kept in a cache file in the app's storage on each device that connects, which isn't included in device backups. It is refreshed when you open the app and the last refresh is more than a day old, or when you ask. It isn't shown once its last refresh is more than 48 hours old, and the next time the app opens after that, anything no refresh has returned for 7 days is deleted. Anything Strava stops returning is removed when the next refresh completes.
 - **Your Strava sign-in** (the tokens Strava issues to the app) is kept in the device's Keychain, on that device only. It isn't backed up or synced.
 - **What you enter in the app** (your bikes, their names, and later their components and service records) is kept on your device and synced through your private iCloud database by Apple, so your other devices see it. The only Strava value kept there is each bike's Strava ID, which links it to your Strava bike. Only you can read your private iCloud database; the developer can't. Apple's handling is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
