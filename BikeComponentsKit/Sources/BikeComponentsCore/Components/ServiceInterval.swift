@@ -8,11 +8,11 @@ package struct ServiceInterval: Sendable, Equatable {
     package let rideTime: Duration?
     package let months: Int?
 
-    /// `nil` without a measure, or with a measure of zero or less. A field left empty is no
-    /// measure.
+    /// `nil` without a measure, with a measure of zero or less, or with a distance that isn't a
+    /// finite number. A field left empty is no measure.
     package init?(distance: Measurement<UnitLength>?, rideTime: Duration?, months: Int?) {
         guard distance != nil || rideTime != nil || months != nil else { return nil }
-        if let distance, distance.value <= 0 {
+        if let distance, distance.value <= 0 || !distance.value.isFinite {
             return nil
         }
         if let rideTime, rideTime <= .zero {

@@ -38,6 +38,11 @@ struct `Service intervals` {
         #expect(ServiceInterval(distance: distance, rideTime: hours(50), months: 12) == nil)
     }
 
+    @Test func `a distance that isn't a finite number is refused`() {
+        #expect(ServiceInterval(distance: kilometers(.nan), rideTime: hours(50), months: 12) == nil)
+        #expect(ServiceInterval(distance: kilometers(.infinity), rideTime: hours(50), months: 12) == nil)
+    }
+
     @Test(arguments: [Duration.zero, hours(-1)])
     func `a ride time of zero or less is refused`(rideTime: Duration) {
         #expect(ServiceInterval(distance: kilometers(3000), rideTime: rideTime, months: 12) == nil)
