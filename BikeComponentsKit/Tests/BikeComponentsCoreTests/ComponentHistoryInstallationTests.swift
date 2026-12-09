@@ -3,6 +3,22 @@ import Foundation
 import Testing
 
 struct `Installing a component` {
+    @Test func `a spare can't be installed before a zero length installation from a merge`() throws {
+        var history = ComponentHistory.chain([
+            .chain(1, from: .daysAgo(10), to: .daysAgo(5)),
+            .chain(2, from: .daysAgo(10), to: .daysAgo(5)),
+        ])
+        history.deleteInstallation(.numbered(2))
+
+        expectRefused(.overlaps, history) {
+            try $0.install(on: .bikeB, at: .daysAgo(20), now: .historyNow)
+        }
+        try history.install(on: .bikeB, at: .daysAgo(5), now: .historyNow)
+
+        #expect(history.installations.last?.end == nil)
+        #expect(ComponentHistory.chain(history.installations) == history)
+    }
+
     @Test func `a spare is installed on a bike, open from the time given`() throws {
         var history = ComponentHistory.chain([.chain(1, from: .daysAgo(30), to: .daysAgo(20))])
 

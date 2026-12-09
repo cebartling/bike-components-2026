@@ -3,6 +3,34 @@ import Foundation
 import Testing
 
 struct `Editing an installation` {
+    @Test func `an open installation can't precede a zero length installation from a merge`() {
+        let history = ComponentHistory.chain([
+            .chain(1, from: .daysAgo(10), to: .daysAgo(5)),
+            .chain(2, on: .bikeB, from: .daysAgo(10), to: .daysAgo(5)),
+        ])
+
+        expectRefused(.overlaps, history) {
+            try $0.editInstallation(.numbered(2), start: .daysAgo(20), end: nil, now: .historyNow)
+        }
+    }
+
+    @Test func `opening at a tied start respects UUID order`() throws {
+        var history = ComponentHistory.chain([
+            .chain(1, from: .daysAgo(10), to: .daysAgo(5)),
+            .chain(2, from: .daysAgo(10), to: .daysAgo(5)),
+            .chain(3, from: .daysAgo(10), to: .daysAgo(5)),
+        ])
+        history.deleteInstallation(.numbered(3))
+
+        expectRefused(.overlaps, history) {
+            try $0.editInstallation(.numbered(1), start: .daysAgo(10), end: nil, now: .historyNow)
+        }
+        try history.editInstallation(.numbered(2), start: .daysAgo(10), end: nil, now: .historyNow)
+
+        #expect(history.installations.last?.end == nil)
+        #expect(ComponentHistory.chain(history.installations) == history)
+    }
+
     @Test func `an installation's start and end can be changed`() throws {
         var history = ComponentHistory.chain([
             .chain(1, from: .daysAgo(30), to: .daysAgo(20)),

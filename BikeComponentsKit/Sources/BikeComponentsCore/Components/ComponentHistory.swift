@@ -24,8 +24,9 @@ package struct ComponentHistory: Sendable, Equatable {
         guard component.retired == nil else { throw .retired }
         guard openIndex == nil else { throw .alreadyInstalled }
         guard start <= now else { throw .afterNow }
-        guard !overlapsAnother(start: start, end: nil, besides: nil) else { throw .overlaps }
-        insert(on: bikeID, at: start)
+        let id = UUID()
+        guard !conflictsWithAnother(start: start, end: nil, id: id) else { throw .overlaps }
+        insert(id: id, on: bikeID, at: start)
     }
 
     /// Ends the open installation at `time` and opens one on another bike at the same time.
@@ -57,7 +58,7 @@ package struct ComponentHistory: Sendable, Equatable {
             guard let end else { throw .retired }
             guard end <= retired else { throw .afterRetirement }
         }
-        guard !overlapsAnother(start: start, end: end, besides: id) else { throw .overlaps }
+        guard !conflictsWithAnother(start: start, end: end, id: id) else { throw .overlaps }
         installations[index].start = start
         installations[index].end = end
         installations.sort(by: Self.startOrder)
@@ -120,18 +121,21 @@ package struct ComponentHistory: Sendable, Equatable {
         return open
     }
 
-    /// Whether an installation from `start` to `end` (`nil`: open, running on) would share time
-    /// with another installation besides the one with `id`.
-    private func overlapsAnother(start: Date, end: Date?, besides id: UUID?) -> Bool {
+    /// Whether an installation would overlap another or be open without sorting last.
+    /// Merged installations can have zero length, so overlap alone doesn't enforce the order.
+    private func conflictsWithAnother(start: Date, end: Date?, id: UUID) -> Bool {
         installations.contains { other in
-            other.id != id
-                && max(start, other.start) < min(end ?? .distantFuture, other.end ?? .distantFuture)
+            guard other.id != id else { return false }
+            if end == nil, (start, id) < (other.start, other.id) {
+                return true
+            }
+            return max(start, other.start) < min(end ?? .distantFuture, other.end ?? .distantFuture)
         }
     }
 
     /// Adds an open installation on `bikeID` from `start`, keeping the start order.
-    private mutating func insert(on bikeID: UUID, at start: Date) {
-        let installation = Installation(id: UUID(), componentID: component.id, bikeID: bikeID, start: start, end: nil)
+    private mutating func insert(id: UUID = UUID(), on bikeID: UUID, at start: Date) {
+        let installation = Installation(id: id, componentID: component.id, bikeID: bikeID, start: start, end: nil)
         installations.append(installation)
         installations.sort(by: Self.startOrder)
     }
