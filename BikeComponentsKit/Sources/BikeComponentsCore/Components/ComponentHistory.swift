@@ -24,9 +24,8 @@ package struct ComponentHistory: Sendable, Equatable {
         guard component.retired == nil else { throw .retired }
         guard openIndex == nil else { throw .alreadyInstalled }
         guard start <= now else { throw .afterNow }
-        let id = UUID()
-        guard !conflictsWithAnother(start: start, end: nil, id: id) else { throw .overlaps }
-        insert(id: id, on: bikeID, at: start)
+        let installation = Installation(id: UUID(), componentID: component.id, bikeID: bikeID, start: start, end: nil)
+        try keep(installations + [installation])
     }
 
     /// Ends the open installation at `time` and opens one on another bike at the same time.
@@ -58,10 +57,10 @@ package struct ComponentHistory: Sendable, Equatable {
             guard let end else { throw .retired }
             guard end <= retired else { throw .afterRetirement }
         }
-        guard !conflictsWithAnother(start: start, end: end, id: id) else { throw .overlaps }
-        installations[index].start = start
-        installations[index].end = end
-        installations.sort(by: Self.startOrder)
+        var changed = installations
+        changed[index].start = start
+        changed[index].end = end
+        try keep(changed)
     }
 
     /// Deletes an installation. One that is gone already changes nothing.
@@ -121,21 +120,20 @@ package struct ComponentHistory: Sendable, Equatable {
         return open
     }
 
-    /// Whether an installation would overlap another or be open without sorting last.
-    /// Merged installations can have zero length, so overlap alone doesn't enforce the order.
-    private func conflictsWithAnother(start: Date, end: Date?, id: UUID) -> Bool {
-        installations.contains { other in
-            guard other.id != id else { return false }
-            if end == nil, (start, id) < (other.start, other.id) {
-                return true
-            }
-            return max(start, other.start) < min(end ?? .distantFuture, other.end ?? .distantFuture)
-        }
+    /// Keeps the installations after an install or an edit if Core reads them as they are, so
+    /// the history stays what re-reading it gives. Otherwise the change overlaps another
+    /// installation as Core reads them: it shares time with one, runs past the start of a
+    /// zero-length one from a merge, or is open without being the latest.
+    private mutating func keep(_ changed: [Installation]) throws(ComponentRuleError) {
+        let sorted = changed.sorted(by: Self.startOrder)
+        guard Self.reading(sorted, retired: component.retired) == sorted else { throw .overlaps }
+        installations = sorted
     }
 
-    /// Adds an open installation on `bikeID` from `start`, keeping the start order.
-    private mutating func insert(id: UUID = UUID(), on bikeID: UUID, at start: Date) {
-        let installation = Installation(id: id, componentID: component.id, bikeID: bikeID, start: start, end: nil)
+    /// Adds an open installation on `bikeID` from `start`, for a move, keeping the start order.
+    /// It can't overlap: it starts after the open installation it follows, which is the latest.
+    private mutating func insert(on bikeID: UUID, at start: Date) {
+        let installation = Installation(id: UUID(), componentID: component.id, bikeID: bikeID, start: start, end: nil)
         installations.append(installation)
         installations.sort(by: Self.startOrder)
     }

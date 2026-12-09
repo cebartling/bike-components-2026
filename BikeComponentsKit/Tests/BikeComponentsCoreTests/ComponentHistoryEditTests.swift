@@ -31,6 +31,33 @@ struct `Editing an installation` {
         #expect(ComponentHistory.chain(history.installations) == history)
     }
 
+    @Test func `a closed installation can't enclose a zero length installation from a merge`() {
+        let history = ComponentHistory.chain([
+            .chain(1, from: .daysAgo(30), to: .daysAgo(20)),
+            .chain(2, on: .bikeB, from: .daysAgo(10), to: .daysAgo(10)),
+        ])
+
+        expectRefused(.overlaps, history) {
+            try $0.editInstallation(.numbered(1), start: .daysAgo(30), end: .daysAgo(5), now: .historyNow)
+        }
+    }
+
+    @Test func `a closed installation tied with a zero length installation respects UUID order`() throws {
+        var history = ComponentHistory.chain([
+            .chain(1, from: .daysAgo(30), to: .daysAgo(20)),
+            .chain(2, on: .bikeB, from: .daysAgo(10), to: .daysAgo(10)),
+            .chain(3, from: .daysAgo(40), to: .daysAgo(35)),
+        ])
+
+        expectRefused(.overlaps, history) {
+            try $0.editInstallation(.numbered(1), start: .daysAgo(10), end: .daysAgo(5), now: .historyNow)
+        }
+        try history.editInstallation(.numbered(3), start: .daysAgo(10), end: .daysAgo(5), now: .historyNow)
+
+        #expect(history.installations.last == .chain(3, from: .daysAgo(10), to: .daysAgo(5)))
+        #expect(ComponentHistory.chain(history.installations) == history)
+    }
+
     @Test func `an installation's start and end can be changed`() throws {
         var history = ComponentHistory.chain([
             .chain(1, from: .daysAgo(30), to: .daysAgo(20)),

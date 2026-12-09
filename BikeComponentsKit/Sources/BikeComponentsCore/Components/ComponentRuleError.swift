@@ -7,8 +7,9 @@ package enum ComponentRuleError: Error, Sendable, Equatable {
     case afterNow
     /// An installation would end at or before its start.
     case endNotAfterStart
-    /// An installation would overlap another of the component's. An open one runs to now, so
-    /// only the latest can be open.
+    /// An installation would overlap another of the component's, as Core reads them. An open one
+    /// runs to now, so only the latest can be open, and a zero-length one from a merge still
+    /// marks where the one before it ends.
     case overlaps
     /// The component is retired, so it can't be installed, moved, removed or retired again, and
     /// none of its installations can be open.
