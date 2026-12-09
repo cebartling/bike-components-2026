@@ -154,6 +154,14 @@ struct `Editing an installation` {
         #expect(history.installations == [.chain(1, from: .daysAgo(40), to: .daysAgo(5))])
     }
 
+    @Test func `an installation read as ending before it starts is repaired by editing it`() throws {
+        var history = ComponentHistory.chain(retired: .daysAgo(5), [.chain(1, from: .daysAgo(3), to: nil)])
+
+        try history.editInstallation(.numbered(1), start: .daysAgo(8), end: .daysAgo(5), now: .historyNow)
+
+        #expect(history.installations == [.chain(1, from: .daysAgo(8), to: .daysAgo(5))])
+    }
+
     @Test func `a retired component's installation can't end after its retirement`() {
         let history = ComponentHistory.chain(retired: .daysAgo(5), [.chain(1, from: .daysAgo(30), to: .daysAgo(10))])
 
