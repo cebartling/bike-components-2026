@@ -24,6 +24,10 @@ package struct ComponentHistory: Sendable, Equatable {
         guard component.retired == nil else { throw .retired }
         guard openIndex == nil else { throw .alreadyInstalled }
         guard start <= now else { throw .afterNow }
+        // Core orders installations that start together by `UUID`, and the new one's is random,
+        // so sharing a start (only a zero-length installation from a merge can) would be decided
+        // by chance.
+        guard !installations.contains(where: { $0.start == start }) else { throw .overlaps }
         let installation = Installation(id: UUID(), componentID: component.id, bikeID: bikeID, start: start, end: nil)
         try keep(installations + [installation])
     }

@@ -19,6 +19,25 @@ struct `Installing a component` {
         #expect(ComponentHistory.chain(history.installations) == history)
     }
 
+    /// The new installation's `UUID` is random, so a tie in start would otherwise be ordered by chance.
+    @Test(arguments: [
+        UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+        UUID(uuidString: "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF")!,
+    ])
+    func `a spare can't be installed at the start of a zero length installation from a merge`(stored: UUID) {
+        let zeroLength = Installation(
+            id: stored,
+            componentID: .chainID,
+            bikeID: .bikeA,
+            start: .daysAgo(10),
+            end: .daysAgo(10),
+        )
+
+        expectRefused(.overlaps, .chain([zeroLength])) {
+            try $0.install(on: .bikeB, at: .daysAgo(10), now: .historyNow)
+        }
+    }
+
     @Test func `a spare is installed on a bike, open from the time given`() throws {
         var history = ComponentHistory.chain([.chain(1, from: .daysAgo(30), to: .daysAgo(20))])
 
