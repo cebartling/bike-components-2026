@@ -63,3 +63,12 @@ extension WearTotal {
         ))
     }
 }
+
+extension Calendar {
+    /// The Gregorian calendar in UTC, so the months of an interval don't depend on the machine.
+    static let gregorianUTC: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+}

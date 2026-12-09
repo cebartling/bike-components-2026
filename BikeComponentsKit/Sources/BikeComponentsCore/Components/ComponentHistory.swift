@@ -110,6 +110,12 @@ package struct ComponentHistory: Sendable, Equatable {
         serviceRecords.removeAll { $0.id == id }
     }
 
+    /// When the service interval started (ADR-0034): at the latest service, else at the
+    /// earliest installation. `nil` for a component never installed or serviced.
+    package var intervalStart: Date? {
+        serviceRecords.map(\.date).max() ?? installations.first?.start
+    }
+
     /// The open installation's index. The component is on that installation's bike.
     private var openIndex: Int? {
         installations.lastIndex { $0.end == nil }
