@@ -17,7 +17,6 @@ public struct Bike: Sendable, Equatable {
     package init(id: UUID, gearID: String?, name: String?) {
         self.id = id
         self.gearID = gearID?.isEmpty == true ? nil : gearID
-        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.name = trimmed?.isEmpty == true ? nil : trimmed
+        self.name = typedText(name)
     }
 }
