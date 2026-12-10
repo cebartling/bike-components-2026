@@ -29,6 +29,7 @@ package final class FakeComponentRepository: ComponentRepository {
 
     package func add(_ history: ComponentHistory) async throws(RepositoryError) -> ComponentAddOutcome {
         try perform(.add) { records in
+            guard !records.components.contains(where: { $0.id == history.component.id }) else { return .added }
             guard history.installations.allSatisfy({ records.holds(bike: $0.bikeID) }) else { return .bikeGone }
             records.components.append(history.component)
             records.installations += history.installations

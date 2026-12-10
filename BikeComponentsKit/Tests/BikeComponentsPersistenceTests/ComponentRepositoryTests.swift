@@ -85,6 +85,25 @@ struct `Adding a component` {
         #expect(try await sortedComponents(repositories.components) == [added])
     }
 
+    /// A repeated tap or a retried save: the first add stored it, so the second writes nothing.
+    @Test(arguments: AppDataImplementation.allCases)
+    func `adding a component already stored writes nothing and reports it added`(
+        _ implementation: AppDataImplementation,
+    ) async throws {
+        let repositories = implementation.repositories(bikes: [.fixture(.bike1)])
+        var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
+        try added.install(on: .bike1, at: .daysAgo(1), now: .appDataNow)
+        try added.addServiceRecord(at: .daysAgo(1), notes: "Waxed", now: .appDataNow)
+        var again = ComponentHistory.fixture(.fixture(.chainID, .chain, name: "Second tap"))
+        try again.install(on: .bike1, at: .daysAgo(2), now: .appDataNow)
+
+        _ = try await repositories.components.add(added)
+        let outcome = try await repositories.components.add(again)
+
+        #expect(outcome == .added)
+        #expect(try await sortedComponents(repositories.components) == [added])
+    }
+
     @Test(arguments: AppDataImplementation.allCases)
     func `a component added on a bike that is gone adds nothing and reports the bike gone`(
         _ implementation: AppDataImplementation,
