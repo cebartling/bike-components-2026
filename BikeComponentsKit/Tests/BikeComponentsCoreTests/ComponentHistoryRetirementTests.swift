@@ -55,6 +55,37 @@ struct `Retiring a component` {
 }
 
 struct `A component's service records` {
+    /// So a history a change returns is the one the store reads back (#83 step 3).
+    @Test func `service records are read in date order, then by UUID`() {
+        let history = ComponentHistory.chain(records: [
+            .chain(3, on: .daysAgo(10)),
+            .chain(2, on: .daysAgo(20)),
+            .chain(1, on: .daysAgo(10)),
+        ])
+
+        #expect(history.serviceRecords == [
+            .chain(2, on: .daysAgo(20)),
+            .chain(1, on: .daysAgo(10)),
+            .chain(3, on: .daysAgo(10)),
+        ])
+    }
+
+    @Test func `a service logged before another is kept in date order`() throws {
+        var history = ComponentHistory.chain(records: [.chain(1, on: .daysAgo(10))])
+
+        try history.addServiceRecord(at: .daysAgo(20), notes: nil, now: .historyNow)
+
+        #expect(history.serviceRecords.map(\.date) == [.daysAgo(20), .daysAgo(10)])
+    }
+
+    @Test func `a service record redated before another is kept in date order`() throws {
+        var history = ComponentHistory.chain(records: [.chain(1, on: .daysAgo(20)), .chain(2, on: .daysAgo(10))])
+
+        try history.editServiceRecord(.numbered(2), date: .daysAgo(30), notes: nil, now: .historyNow)
+
+        #expect(history.serviceRecords == [.chain(2, on: .daysAgo(30)), .chain(1, on: .daysAgo(20))])
+    }
+
     @Test func `a service is logged at the date given, with its notes`() throws {
         var history = ComponentHistory.chain()
 
