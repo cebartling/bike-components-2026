@@ -14,7 +14,8 @@ package protocol ComponentRepository: Sendable {
     func add(_ history: ComponentHistory) async throws(RepositoryError) -> ComponentAddOutcome
     /// Applies `change` to the component as stored, through Core's rule method, inside the
     /// call, so a stale copy can't break a rule. A component that is gone, a target bike that
-    /// is gone or a refused change writes nothing and returns that outcome. Otherwise it writes
+    /// is gone or a refused change writes nothing and returns that outcome, checked in that
+    /// order, so the same call gives the same outcome on every implementation. Otherwise it writes
     /// the change and every installation Core read differently from the one stored, which
     /// repairs those merged from two devices, so the store reads back the history it returns.
     /// Installations waiting for their bike stay as they are.

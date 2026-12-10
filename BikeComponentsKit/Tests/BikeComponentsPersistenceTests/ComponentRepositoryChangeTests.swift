@@ -167,6 +167,32 @@ struct `Changing a stored component` {
         #expect(try await sortedComponents(repositories.components) == [.fixture(tyre)])
     }
 
+    /// The outcomes are checked in order: the component, the target bike, then the rule. A
+    /// retired component's install would be refused, but its bike is gone first.
+    @Test(arguments: AppDataImplementation.allCases)
+    func `a gone component is reported before a gone bike, and a gone bike before a refusal`(
+        _ implementation: AppDataImplementation,
+    ) async throws {
+        let repositories = implementation.repositories(
+            bikes: [.fixture(.bike1)],
+            components: [.fixture(.tyreID, .tyre, retired: .daysAgo(5))],
+        )
+
+        let goneComponent = try await repositories.components.change(
+            .chainID,
+            .install(onBike: .bike2, start: .daysAgo(1)),
+            now: .appDataNow,
+        )
+        let goneBike = try await repositories.components.change(
+            .tyreID,
+            .install(onBike: .bike2, start: .daysAgo(1)),
+            now: .appDataNow,
+        )
+
+        #expect(goneComponent == .componentGone)
+        #expect(goneBike == .bikeGone)
+    }
+
     @Test(arguments: AppDataImplementation.allCases)
     func `an install or a move onto a bike that is gone writes nothing and reports the bike gone`(
         _ implementation: AppDataImplementation,
