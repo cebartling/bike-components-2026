@@ -42,9 +42,10 @@ extension ServiceRecord {
 }
 
 extension ComponentHistory {
-    /// The chain's history, retired or not, with its installations as Core reads them.
+    /// The chain's history, retired or not, tracked or not, with its installations as Core reads them.
     static func chain(
         retired: Date? = nil,
+        interval: ServiceInterval? = nil,
         _ installations: [Installation] = [],
         records: [ServiceRecord] = [],
     ) -> ComponentHistory {
@@ -57,7 +58,7 @@ extension ComponentHistory {
             notes: nil,
             purchased: nil,
             retired: retired,
-            interval: nil,
+            interval: interval,
         )
         return ComponentHistory(component: chain, installations: installations, serviceRecords: records)
     }
