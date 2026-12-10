@@ -28,6 +28,7 @@ struct `Changing a stored component` {
     /// Every kind of write: the component's fields, and installations and service records
     /// inserted, updated and deleted. The store reads back what Core's rule made, so a write
     /// that drops or misplaces a value fails even when the outcome is built by reading it back.
+    /// The tyre beside it stays as stored, so a write that reaches past the component fails too.
     @Test(arguments: AppDataImplementation.allCases, [
         ComponentChange.edit(.fixture(.chainID, .chain, name: "Race chain")),
         .move(toBike: .bike2, time: .daysAgo(10)),
@@ -49,11 +50,16 @@ struct `Changing a stored component` {
             .fixture(2, of: .chainID, on: .bike1, from: .daysAgo(30), to: nil),
         ]
         let records: [ServiceRecord] = [.fixture(3, of: .chainID, on: .daysAgo(20))]
+        let tyre = ComponentHistory.fixture(
+            .fixture(.tyreID, .tyre),
+            [.fixture(4, of: .tyreID, on: .bike1, from: .daysAgo(50), to: nil)],
+            records: [.fixture(5, of: .tyreID, on: .daysAgo(8))],
+        )
         let repositories = implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
-            components: [chain],
-            installations: installations,
-            serviceRecords: records,
+            components: [chain, tyre.component],
+            installations: installations + tyre.installations,
+            serviceRecords: records + tyre.serviceRecords,
         )
 
         var expected = ComponentHistory.fixture(chain, installations, records: records)
@@ -61,9 +67,11 @@ struct `Changing a stored component` {
 
         let outcome = try await repositories.components.change(.chainID, change, now: .appDataNow)
 
-        let read = try #require(try await repositories.components.components().first)
+        let stored = try await sortedComponents(repositories.components)
+        let read = try #require(stored.first)
         #expect(outcome == .changed(read))
         #expect(WithoutRecordIDs(read) == WithoutRecordIDs(expected))
+        #expect(Array(stored.dropFirst()) == [tyre])
     }
 
     /// Merged from two devices: the chain is stored open on bike 1 and on bike 2 after it, so
