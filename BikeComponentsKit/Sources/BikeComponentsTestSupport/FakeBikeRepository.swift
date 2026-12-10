@@ -110,6 +110,8 @@ package final class FakeBikeRepository: BikeRepository {
     /// like a change, so their other installations stay as Core read them (ADR-0031, ADR-0034).
     package func delete(_ id: UUID) async throws(RepositoryError) {
         try perform(.delete) { records in
+            // Installations waiting for a bike can't be found by it in the store until it arrives.
+            guard records.holds(bike: id) else { return }
             let histories = records.histories()
             let onBike = Set(histories.filter { $0.bikeID == id }.map(\.component.id))
             for var history in histories where !onBike.contains(history.component.id) {
