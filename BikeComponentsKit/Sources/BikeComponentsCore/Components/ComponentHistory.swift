@@ -10,12 +10,37 @@ package struct ComponentHistory: Sendable, Equatable {
     package private(set) var component: Component
     /// As Core reads them (`reading(_:retired:)`): in start order, then by `UUID`.
     package private(set) var installations: [Installation]
+    /// In date order, then by `UUID`, so a history a change returns is the one the store reads
+    /// back, whatever order it fetches them in.
     package private(set) var serviceRecords: [ServiceRecord]
 
     package init(component: Component, installations: [Installation], serviceRecords: [ServiceRecord]) {
         self.component = component
         self.installations = Self.reading(installations, retired: component.retired)
-        self.serviceRecords = serviceRecords
+        self.serviceRecords = serviceRecords.sorted(by: Self.dateOrder)
+    }
+
+    /// The bike the component is on: its open installation's, as Core reads them. `nil` for a
+    /// spare or a retired component.
+    package var bikeID: UUID? {
+        openIndex.map { installations[$0].bikeID }
+    }
+
+    /// Replaces the component's kind, text fields, purchase date and interval with `edited`'s.
+    /// Its `UUID` and retirement stay: a retirement can't be undone (ADR-0034), and a copy edited
+    /// before one mustn't undo it, nor retire the component without `retire(at:now:)`'s rules.
+    package mutating func edit(_ edited: Component) {
+        component = Component(
+            id: component.id,
+            kind: edited.kind,
+            name: edited.name,
+            brand: edited.brand,
+            model: edited.model,
+            notes: edited.notes,
+            purchased: edited.purchased,
+            retired: component.retired,
+            interval: edited.interval,
+        )
     }
 
     /// Installs a spare on a bike, open from `start`. Backdating is allowed: it is how a part
@@ -91,6 +116,7 @@ package struct ComponentHistory: Sendable, Equatable {
     package mutating func addServiceRecord(at date: Date, notes: String?, now: Date) throws(ComponentRuleError) {
         guard date <= now else { throw .afterNow }
         serviceRecords.append(ServiceRecord(id: UUID(), componentID: component.id, date: date, notes: notes))
+        serviceRecords.sort(by: Self.dateOrder)
     }
 
     /// Changes a service record's date and notes.
@@ -103,6 +129,7 @@ package struct ComponentHistory: Sendable, Equatable {
         guard let index = serviceRecords.firstIndex(where: { $0.id == id }) else { throw .serviceRecordGone }
         guard date <= now else { throw .afterNow }
         serviceRecords[index] = ServiceRecord(id: id, componentID: component.id, date: date, notes: notes)
+        serviceRecords.sort(by: Self.dateOrder)
     }
 
     /// Deletes a service record. One that is gone already changes nothing.
@@ -168,5 +195,9 @@ package struct ComponentHistory: Sendable, Equatable {
 
     private static func startOrder(_ lhs: Installation, _ rhs: Installation) -> Bool {
         (lhs.start, lhs.id) < (rhs.start, rhs.id)
+    }
+
+    private static func dateOrder(_ lhs: ServiceRecord, _ rhs: ServiceRecord) -> Bool {
+        (lhs.date, lhs.id) < (rhs.date, rhs.id)
     }
 }
