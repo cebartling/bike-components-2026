@@ -92,6 +92,11 @@ func sortedComponents(_ repository: any ComponentRepository) async throws -> [Co
 /// components too (ADR-0034). Each test builds new ones from records as stored, which can break
 /// Core's rules together or wait for their parents (ADR-0009). The SwiftData store joins with
 /// its component models (#83 step 4).
+///
+/// Installations waiting for their bike can't be checked through the ports: in the store one
+/// has no bike yet, so a bike inserted later doesn't link it. Step 4 checks in the store itself
+/// that a change and a bike deletion keep them, and that a change writes a repair however it
+/// came about.
 enum AppDataImplementation: CaseIterable {
     case fake
 
