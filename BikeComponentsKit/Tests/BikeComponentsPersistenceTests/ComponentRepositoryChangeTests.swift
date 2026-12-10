@@ -26,7 +26,8 @@ struct `Changing a stored component` {
     }
 
     /// Every kind of write: the component's fields, and installations and service records
-    /// inserted, updated and deleted.
+    /// inserted, updated and deleted. The store reads back what Core's rule made, so a write
+    /// that drops or misplaces a value fails even when the outcome is built by reading it back.
     @Test(arguments: AppDataImplementation.allCases, [
         ComponentChange.edit(.fixture(.chainID, .chain, name: "Race chain")),
         .move(toBike: .bike2, time: .daysAgo(10)),
@@ -55,11 +56,14 @@ struct `Changing a stored component` {
             serviceRecords: records,
         )
 
+        var expected = ComponentHistory.fixture(chain, installations, records: records)
+        try expected.apply(change, now: .appDataNow)
+
         let outcome = try await repositories.components.change(.chainID, change, now: .appDataNow)
 
         let read = try #require(try await repositories.components.components().first)
         #expect(outcome == .changed(read))
-        #expect(read != .fixture(chain, installations, records: records))
+        #expect(WithoutRecordIDs(read) == WithoutRecordIDs(expected))
     }
 
     /// Merged from two devices: the chain is stored open on bike 1 and on bike 2 after it, so
@@ -190,5 +194,30 @@ struct `Changing a stored component` {
         #expect(moved == .bikeGone)
         #expect(installed == .bikeGone)
         #expect(try await sortedComponents(repositories.components) == [.fixture(chain, onBike1), .fixture(tyre)])
+    }
+}
+
+/// A history without its installations' and service records' `UUID`s, to compare one the
+/// store wrote with one Core made: a change that adds a record mints a new `UUID` each time.
+private struct WithoutRecordIDs: Equatable {
+    struct Window: Equatable {
+        let bikeID: UUID
+        let start: Date
+        let end: Date?
+    }
+
+    struct Service: Equatable {
+        let date: Date
+        let notes: String?
+    }
+
+    let component: Component
+    let installations: [Window]
+    let serviceRecords: [Service]
+
+    init(_ history: ComponentHistory) {
+        component = history.component
+        installations = history.installations.map { Window(bikeID: $0.bikeID, start: $0.start, end: $0.end) }
+        serviceRecords = history.serviceRecords.map { Service(date: $0.date, notes: $0.notes) }
     }
 }
