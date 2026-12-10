@@ -2,7 +2,7 @@ import BikeComponentsCore
 import Foundation
 import Testing
 
-// `ComponentRepository`'s rules, run against the fake and the SwiftData store (ADR-0012).
+// `ComponentRepository`'s rules, run against each `AppDataImplementation` (ADR-0012).
 
 struct `Reading components` {
     @Test(arguments: AppDataImplementation.allCases)

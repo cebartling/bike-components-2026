@@ -2,7 +2,7 @@ import BikeComponentsCore
 import Foundation
 import Testing
 
-/// `ComponentRepository.change(_:_:now:)`, run against the fake and the SwiftData store
+/// `ComponentRepository.change(_:_:now:)`, run against each `AppDataImplementation`
 /// (ADR-0012). Core's tests check what each rule does; these check what the store writes.
 struct `Changing a stored component` {
     @Test(arguments: AppDataImplementation.allCases)

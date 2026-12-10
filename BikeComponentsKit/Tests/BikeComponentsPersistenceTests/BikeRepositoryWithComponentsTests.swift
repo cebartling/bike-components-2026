@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// `BikeRepository`'s deletion and merges with components (ADR-0031, ADR-0009, ADR-0034), run
-/// against the fakes and the SwiftData store (ADR-0012).
+/// against each `AppDataImplementation` (ADR-0012).
 struct `Bike repository with components` {
     @Test(arguments: AppDataImplementation.allCases)
     func `deleting a bike deletes the components on it with their installations and service records`(
