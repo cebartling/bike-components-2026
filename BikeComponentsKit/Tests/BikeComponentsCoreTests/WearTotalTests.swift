@@ -110,7 +110,8 @@ struct `Wear totals` {
     }
 
     /// Stored from two devices (ADR-0009), on two bikes holding one gear ID until reconciliation.
-    @Test func `a ride inside two installations as stored counts once`() {
+    /// Core reads the first as ending when the second starts, so the ride is in the second only.
+    @Test func `a ride on a duplicate bike's gear ID counts through installations stored overlapping`() {
         let duplicates = [Bike.linkedA, Bike(id: .bikeB, gearID: "b1", name: nil)]
         let history = ComponentHistory.chain([
             .chain(1, from: .daysAgo(30), to: .daysAgo(5)),
