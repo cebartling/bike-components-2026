@@ -11,8 +11,10 @@ package protocol ComponentRepository: Sendable {
     /// Stores a new component with its installations and service records: adding one is the
     /// only write that inserts a component (ADR-0034). A component whose `UUID` is stored already
     /// was added by an earlier call (a repeated tap or a retried save): the add writes nothing
-    /// and returns `.added`. When a bike one of its installations is on is gone, it adds nothing
-    /// and returns `.bikeGone`.
+    /// and returns `.added`. That is checked first, so the same call gives the same outcome on
+    /// every implementation, even when a bike the first add named has been merged away since.
+    /// Otherwise, when a bike one of its installations is on is gone, it adds nothing and
+    /// returns `.bikeGone`.
     func add(_ history: ComponentHistory) async throws(RepositoryError) -> ComponentAddOutcome
     /// Applies `change` to the component as stored, through Core's rule method, inside the
     /// call, so a stale copy can't break a rule. A component that is gone, a target bike that

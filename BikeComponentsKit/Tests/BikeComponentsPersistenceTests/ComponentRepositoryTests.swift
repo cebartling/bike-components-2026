@@ -104,6 +104,26 @@ struct `Adding a component` {
         #expect(try await sortedComponents(repositories.components) == [added])
     }
 
+    /// The stored `UUID` is checked before the bikes, so a repeat whose bike was merged away
+    /// since the first add still reports what happened: the component was added.
+    @Test(arguments: AppDataImplementation.allCases)
+    func `adding a component again after its bike was merged away still reports it added`(
+        _ implementation: AppDataImplementation,
+    ) async throws {
+        let repositories = implementation.repositories(bikes: [.fixture(.bike1), .fixture(.bike2)])
+        var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
+        try added.install(on: .bike2, at: .daysAgo(1), now: .appDataNow)
+
+        _ = try await repositories.components.add(added)
+        try await repositories.bikes.merge([BikeMerge(winner: .bike1, losers: [.bike2])])
+        let outcome = try await repositories.components.add(added)
+
+        #expect(outcome == .added)
+        let stored = try await sortedComponents(repositories.components)
+        #expect(stored.map(\.component) == [added.component])
+        #expect(stored.first?.bikeID == .bike1)
+    }
+
     @Test(arguments: AppDataImplementation.allCases)
     func `a component added on a bike that is gone adds nothing and reports the bike gone`(
         _ implementation: AppDataImplementation,
