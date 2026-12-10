@@ -53,7 +53,7 @@ package final class FakeComponentRepository: ComponentRepository {
             } catch {
                 return .refused(error)
             }
-            Self.write(history, to: &records)
+            records.write(history)
             return .changed(history)
         }
     }
@@ -64,23 +64,6 @@ package final class FakeComponentRepository: ComponentRepository {
             records.installations.removeAll { $0.componentID == id }
             records.serviceRecords.removeAll { $0.componentID == id }
         }
-    }
-
-    /// Writes `history` over the component's records, so the store reads it back as it is:
-    /// the component's fields, and its readable installations and service records replaced by
-    /// the history's, which repairs those Core read differently (#83 step 3). Installations
-    /// waiting for their bike stay (ADR-0009).
-    private static func write(_ history: ComponentHistory, to records: inout FakeAppData.Records) {
-        let id = history.component.id
-        // Every component with the UUID, like the store, which updates every record holding it.
-        records.components = records.components.map { $0.id == id ? history.component : $0 }
-        let bikes = records.bikes
-        records.installations.removeAll { installation in
-            installation.componentID == id && bikes.contains { $0.id == installation.bikeID }
-        }
-        records.installations += history.installations
-        records.serviceRecords.removeAll { $0.componentID == id }
-        records.serviceRecords += history.serviceRecords
     }
 
     private func perform<T>(

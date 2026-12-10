@@ -78,6 +78,30 @@ struct `Bike repository with components` {
         #expect(try await sortedComponents(repositories.components) == [.fixture(chain, [onBike2])])
     }
 
+    /// Merged from two devices: stored open on bike 1 and on bike 2 after it, the chain reads as
+    /// a spare. Deleting bike 2 writes the first installation's end as Core read it, so the chain
+    /// doesn't read as back on bike 1 (#83 step 3).
+    @Test(arguments: AppDataImplementation.allCases)
+    func `deleting a bike writes the other installations as Core read them, so a spare stays a spare`(
+        _ implementation: AppDataImplementation,
+    ) async throws {
+        let chain = Component.fixture(.chainID, .chain)
+        let repositories = implementation.repositories(
+            bikes: [.fixture(.bike1), .fixture(.bike2)],
+            components: [chain],
+            installations: [
+                .fixture(1, of: .chainID, on: .bike1, from: .daysAgo(100), to: nil),
+                .fixture(2, of: .chainID, on: .bike2, from: .daysAgo(50), to: .daysAgo(40)),
+            ],
+        )
+
+        try await repositories.bikes.delete(.bike2)
+
+        #expect(try await sortedComponents(repositories.components) == [
+            .fixture(chain, [.fixture(1, of: .chainID, on: .bike1, from: .daysAgo(100), to: .daysAgo(50))]),
+        ])
+    }
+
     /// Service records belong to components, so they don't move (ADR-0034).
     @Test(arguments: AppDataImplementation.allCases)
     func `a merge moves the losers' installations to the winner`(

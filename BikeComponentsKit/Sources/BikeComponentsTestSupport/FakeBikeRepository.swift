@@ -106,10 +106,20 @@ package final class FakeBikeRepository: BikeRepository {
     }
 
     /// The components on the bike, as Core reads them, go with their installations and service
-    /// records; the other components lose their installations on it (ADR-0031, ADR-0034).
+    /// records; the other components lose their installations on it through Core's rule, written
+    /// like a change, so their other installations stay as Core read them (ADR-0031, ADR-0034).
     package func delete(_ id: UUID) async throws(RepositoryError) {
         try perform(.delete) { records in
-            let onBike = Set(records.histories().filter { $0.bikeID == id }.map(\.component.id))
+            let histories = records.histories()
+            let onBike = Set(histories.filter { $0.bikeID == id }.map(\.component.id))
+            for var history in histories where !onBike.contains(history.component.id) {
+                let onDeletedBike = history.installations.filter { $0.bikeID == id }
+                guard !onDeletedBike.isEmpty else { continue }
+                for installation in onDeletedBike {
+                    history.deleteInstallation(installation.id)
+                }
+                records.write(history)
+            }
             records.components.removeAll { onBike.contains($0.id) }
             records.installations.removeAll { onBike.contains($0.componentID) || $0.bikeID == id }
             records.serviceRecords.removeAll { onBike.contains($0.componentID) }

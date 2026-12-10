@@ -61,4 +61,21 @@ extension FakeAppData.Records {
     func holds(bike id: UUID) -> Bool {
         bikes.contains { $0.id == id }
     }
+
+    /// Writes `history` over the component's records, so the store reads it back as it is:
+    /// the component's fields, and its readable installations and service records replaced by
+    /// the history's, which repairs those Core read differently (#83 step 3). Installations
+    /// waiting for their bike stay (ADR-0009).
+    mutating func write(_ history: ComponentHistory) {
+        let id = history.component.id
+        // Every component with the UUID, like the store, which updates every record holding it.
+        components = components.map { $0.id == id ? history.component : $0 }
+        let bikes = bikes
+        installations.removeAll { installation in
+            installation.componentID == id && bikes.contains { $0.id == installation.bikeID }
+        }
+        installations += history.installations
+        serviceRecords.removeAll { $0.componentID == id }
+        serviceRecords += history.serviceRecords
+    }
 }

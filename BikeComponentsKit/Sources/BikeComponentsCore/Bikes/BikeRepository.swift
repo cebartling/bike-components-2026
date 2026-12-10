@@ -27,7 +27,9 @@ public protocol BikeRepository: Sendable {
     /// check to fail while a duplicate waits for reconciliation (ADR-0009). A bike whose `UUID`
     /// is gone is never re-created: the rename inserts nothing and returns `.gone` (ADR-0031).
     func rename(_ id: UUID, to name: String?) async throws(RepositoryError) -> BikeSaveOutcome
-    /// Deletes the bike and everything that refers to it in one save (ADR-0031). A bike that is
-    /// already gone succeeds and deletes nothing.
+    /// Deletes the bike and everything that refers to it in one save (ADR-0031). A component that
+    /// loses installations on it has its other installations written as Core read them, as a
+    /// `ComponentRepository` change does, so a spare doesn't read as back on a bike. A bike that
+    /// is already gone succeeds and deletes nothing.
     func delete(_ id: UUID) async throws(RepositoryError)
 }
