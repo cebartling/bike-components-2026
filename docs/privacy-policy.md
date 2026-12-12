@@ -1,6 +1,6 @@
 # Bike Components privacy policy
 
-Last updated: 2026-12-07
+Last updated: 2026-12-12
 
 Bike Components is an iPhone and iPad app that reads your bikes and rides from Strava to track wear on your bikes' components. This policy explains what the app reads, where it keeps it, who else handles it and how to have it deleted. Strava's own handling of your data is covered by [Strava's privacy policy](https://www.strava.com/legal/privacy), which this policy doesn't change.
 
@@ -22,7 +22,7 @@ The app never changes anything in Strava.
 
 - **Strava data stays on your device,** apart from each bike's Strava ID (below). It is kept in a cache file in the app's storage on each device that connects, which isn't included in device backups. It is refreshed when you open the app and the last refresh is more than a day old, or when you ask. It isn't shown once its last refresh is more than 48 hours old, and the next time the app opens after that, anything no refresh has returned for 7 days is deleted. Anything Strava stops returning is removed when the next refresh completes.
 - **Your Strava sign-in** (the tokens Strava issues to the app) is kept in the device's Keychain, on that device only. It isn't synced, and it can't be restored to another device from a backup.
-- **What you enter in the app** (your bikes, their names, and later their components and service records) is kept on your device and synced through your private iCloud database by Apple, so your other devices see it. The only Strava value kept there is each bike's Strava ID, which links it to your Strava bike. Only you can read your private iCloud database; the developer can't. Apple's handling is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
+- **What you enter in the app** is kept on your device and synced through your private iCloud database by Apple, so your other devices see it: your bikes and their names, and your components. For each component, that is its kind, the name, brand, model and notes you give it, its purchase date, when you retired it, its service interval, which bike it was on and when, and the date and notes of each service you log. Its wear isn't kept: the app works it out from your Strava rides on the device when it shows it. The only Strava value kept there is each bike's Strava ID, which links it to your Strava bike. Only you can read your private iCloud database; the developer can't. Apple's handling is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
 ## Who else handles it
 
