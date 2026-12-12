@@ -8,7 +8,7 @@ import SwiftData
 /// Core's rule refuses, writes nothing.
 extension AppDataStore: ComponentRepository {
     func components() throws(RepositoryError) -> [ComponentHistory] {
-        try fetchComponents().map { record throws(RepositoryError) in try Self.history(of: [record]) }
+        try fetchComponents().map { record throws(RepositoryError) in try Self.history(of: record) }
     }
 
     func add(_ history: ComponentHistory) throws(RepositoryError) -> ComponentAddOutcome {
@@ -26,17 +26,15 @@ extension AppDataStore: ComponentRepository {
         try Self.checkKept(history.component)
         let record = ComponentRecord(uuid: id)
         context.insert(record)
-        write(history, over: [record], bikes: bikes)
+        write(history, over: record, bikes: bikes)
         try save("add")
         Logger.persistence.info("Component added: \(id.uuidString, privacy: .private(mask: .hash))")
         return .added
     }
 
-    /// Every record holding the component's `UUID` is changed, like a bike's: the first's
-    /// fields with the installations and service records of all of them make the component.
+    /// `add(_:)` never stores a `UUID` twice, so one record holds the component.
     func change(_ id: UUID, _ change: ComponentChange, now: Date) throws(RepositoryError) -> ComponentChangeOutcome {
-        let matching = try fetchComponents().filter { $0.uuid == id }
-        guard !matching.isEmpty else {
+        guard let record = try fetchComponents().first(where: { $0.uuid == id }) else {
             Logger.persistence.info("Component change: componentGone \(id.uuidString, privacy: .private(mask: .hash))")
             return .componentGone
         }
@@ -45,7 +43,7 @@ extension AppDataStore: ComponentRepository {
             Logger.persistence.info("Component change: bikeGone \(id.uuidString, privacy: .private(mask: .hash))")
             return .bikeGone
         }
-        var history = try Self.history(of: matching)
+        var history = try Self.history(of: record)
         do throws(ComponentRuleError) {
             try history.apply(change, now: now)
         } catch {
@@ -56,7 +54,7 @@ extension AppDataStore: ComponentRepository {
             return .refused(error)
         }
         try Self.checkKept(history.component)
-        write(history, over: matching, bikes: bikes)
+        write(history, over: record, bikes: bikes)
         try save("change")
         Logger.persistence.info("Component changed: \(id.uuidString, privacy: .private(mask: .hash))")
         return .changed(history)
@@ -76,17 +74,15 @@ extension AppDataStore: ComponentRepository {
         Logger.persistence.info("Component deleted: \(id.uuidString, privacy: .private(mask: .hash))")
     }
 
-    /// Writes `history` over the component's `records`, so the store reads it back as it is: the
-    /// fields that changed, and their readable installations and their service records
+    /// Writes `history` over `component`, its record, so the store reads it back as it is: the
+    /// fields that changed, and its readable installations and its service records
     /// inserted, updated or deleted to match, which repairs installations Core read differently
     /// from the ones stored (#83 step 3). Installations waiting for their bike stay as they are
-    /// (ADR-0009). A new record goes on the first component record and on its bike in `bikes`.
-    func write(_ history: ComponentHistory, over records: [ComponentRecord], bikes: [BikeRecord]) {
-        for record in records {
-            Self.assign(history.component, to: record)
-        }
+    /// (ADR-0009). A new installation goes on its bike in `bikes`.
+    func write(_ history: ComponentHistory, over component: ComponentRecord, bikes: [BikeRecord]) {
+        Self.assign(history.component, to: component)
         let installations = Dictionary(history.installations.map { ($0.id, $0) }) { first, _ in first }
-        let storedInstallations = records.flatMap { $0.installations ?? [] }.filter { $0.bike != nil }
+        let storedInstallations = (component.installations ?? []).filter { $0.bike != nil }
         for record in storedInstallations {
             if let installation = record.uuid.flatMap({ installations[$0] }) {
                 assignIfChanged(installation.start, to: \.start, of: record)
@@ -99,11 +95,11 @@ extension AppDataStore: ComponentRepository {
         for installation in history.installations where !storedInstallationIDs.contains(installation.id) {
             let record = InstallationRecord(uuid: installation.id, start: installation.start, end: installation.end)
             context.insert(record)
-            record.component = records.first
+            record.component = component
             record.bike = bikes.first { $0.uuid == installation.bikeID }
         }
         let serviceRecords = Dictionary(history.serviceRecords.map { ($0.id, $0) }) { first, _ in first }
-        let storedServiceRecords = records.flatMap { $0.serviceRecords ?? [] }
+        let storedServiceRecords = component.serviceRecords ?? []
         for record in storedServiceRecords {
             if let serviceRecord = record.uuid.flatMap({ serviceRecords[$0] }) {
                 assignIfChanged(serviceRecord.date, to: \.date, of: record)
@@ -120,7 +116,7 @@ extension AppDataStore: ComponentRepository {
                 notes: serviceRecord.notes,
             )
             context.insert(record)
-            record.component = records.first
+            record.component = component
         }
     }
 
@@ -132,26 +128,20 @@ extension AppDataStore: ComponentRepository {
         }
     }
 
-    /// The component `records` hold, as Core reads it: the first's fields, with every record's
-    /// installations and service records. An installation waiting for its bike is skipped
-    /// (ADR-0009); one waiting for its component, or a service record that is, isn't reached
-    /// from a component. Any other record that can't make a Core value throws (ADR-0007).
-    static func history(of records: [ComponentRecord]) throws(RepositoryError) -> ComponentHistory {
-        guard let first = records.first else {
-            preconditionFailure("A component's history is read from at least one record")
-        }
-        let component = try component(from: first)
+    /// The component `record` holds with its installations and service records, as Core reads
+    /// it. An installation waiting for its bike is skipped (ADR-0009); one waiting for its
+    /// component, or a service record that is, isn't reached from a component. Any other record
+    /// that can't make a Core value throws (ADR-0007).
+    static func history(of record: ComponentRecord) throws(RepositoryError) -> ComponentHistory {
+        let component = try component(from: record)
         var installations: [Installation] = []
-        var serviceRecords: [ServiceRecord] = []
-        for record in records {
-            for installation in record.installations ?? [] {
-                if let read = try Self.installation(from: installation, of: component.id) {
-                    installations.append(read)
-                }
+        for installation in record.installations ?? [] {
+            if let read = try Self.installation(from: installation, of: component.id) {
+                installations.append(read)
             }
-            for serviceRecord in record.serviceRecords ?? [] {
-                try serviceRecords.append(Self.serviceRecord(from: serviceRecord, of: component.id))
-            }
+        }
+        let serviceRecords = try (record.serviceRecords ?? []).map { serviceRecord throws(RepositoryError) in
+            try Self.serviceRecord(from: serviceRecord, of: component.id)
         }
         return ComponentHistory(component: component, installations: installations, serviceRecords: serviceRecords)
     }

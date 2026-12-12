@@ -140,7 +140,7 @@ actor AppDataStore: BikeRepository {
         let installations = matching.flatMap { $0.installations ?? [] }
         // Read before anything is deleted, so an unreadable component changes nothing.
         let components = try Set(installations.compactMap(\.component)).map { record throws(RepositoryError) in
-            try (record: record, history: Self.history(of: [record]))
+            try (record: record, history: Self.history(of: record))
         }
         var deletedComponents = 0
         for (record, history) in components {
@@ -152,7 +152,7 @@ actor AppDataStore: BikeRepository {
                 for installation in history.installations where installation.bikeID == id {
                     remaining.deleteInstallation(installation.id)
                 }
-                write(remaining, over: [record], bikes: bikes)
+                write(remaining, over: record, bikes: bikes)
             }
         }
         for installation in installations {
