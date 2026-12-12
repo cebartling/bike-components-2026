@@ -201,6 +201,27 @@ struct `App data store with components` {
         #expect(try storedInstallations(in: seeded.container).map(\.end) == [nil, .daysAgo(40)])
     }
 
+    /// Components are read before anything is written, so an unreadable one leaves nothing
+    /// pending in the context for the next save to carry (ADR-0007). Adding a spare saves.
+    @Test func `an unreadable component fails a bike delete or a change with nothing to save`() async throws {
+        let seeded = try inMemoryStore { context in
+            ChainRecords(in: context).installation.start = nil
+        }
+        let unreadable = RepositoryError.unreadableRecord(detail: "InstallationRecord without a start")
+
+        await #expect(throws: unreadable) {
+            try await seeded.store.delete(.bike1)
+        }
+        await #expect(throws: unreadable) {
+            try await seeded.store.change(.chainID, .edit(.fixture(.chainID, .chain, name: "Edited")), now: .appDataNow)
+        }
+        _ = try await seeded.store.add(.fixture(.fixture(.tyreID, .tyre)))
+
+        #expect(try storedInstallations(in: seeded.container) == [
+            StoredInstallation(id: .numbered(1), componentID: .chainID, bikeID: .bike1, start: nil, end: nil),
+        ])
+    }
+
     /// ADR-0018: intervals are typed in km or mi, the units the store keeps. Another would be
     /// stored as a unit it can't read back, so the write fails before it changes anything, and
     /// nothing of it is left in the context for a later save.
