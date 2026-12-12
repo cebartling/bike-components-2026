@@ -3,7 +3,8 @@ import Foundation
 import os
 import SwiftData
 
-/// The app's SwiftData store behind every repository port (ADR-0007).
+/// The app's SwiftData store behind every repository port (ADR-0007): `BikeRepository` here,
+/// `ComponentRepository` in `AppDataStore+Components.swift`.
 ///
 /// A plain actor, not `@ModelActor`, which ran on the main thread when called from the main
 /// actor: its methods run on the actor's own executor, off the caller's. It creates its one
@@ -12,7 +13,7 @@ import SwiftData
 /// the next call starts from the store as it was.
 actor AppDataStore: BikeRepository {
     private let container: ModelContainer
-    private let context: ModelContext
+    let context: ModelContext
 
     init(container: ModelContainer) {
         self.container = container
@@ -38,19 +39,27 @@ actor AppDataStore: BikeRepository {
             }
         }
         var deleted = 0
+        var moved = 0
         for merge in merges {
             // Another device's changes can arrive after `bikes()`: a merge whose winner is gone
             // waits for the next reconciliation, and a loser that is gone is ignored.
             guard let winner = byID[merge.winner] else { continue }
             winner.name = merge.keptName(in: stored)
             for loser in merge.losers.compactMap({ byID[$0] }) {
+                // Moved before the loser is deleted, which would leave them without a bike
+                // (`.nullify`). Service records belong to components, so they stay (ADR-0034).
+                for installation in loser.installations ?? [] {
+                    installation.bike = winner
+                    moved += 1
+                }
                 context.delete(loser)
                 deleted += 1
             }
         }
         try save("merge")
         Logger.persistence.notice("""
-        Bikes merged: \(merges.count, privacy: .public) merges, \(deleted, privacy: .public) duplicates deleted \
+        Bikes merged: \(merges.count, privacy: .public) merges, \(deleted, privacy: .public) duplicates deleted, \
+        \(moved, privacy: .public) installations moved \
         in \(String(describing: ContinuousClock.now - started), privacy: .public)
         """)
     }
@@ -115,19 +124,48 @@ actor AppDataStore: BikeRepository {
         return .saved
     }
 
-    /// Only the bike exists yet: components and service records join the deletion when their
-    /// code is written (ADR-0031).
+    /// Deletes the bike with the components on it, as Core reads them, and their installations
+    /// and service records (`.cascade`), and every other installation on it, explicitly: the
+    /// bike's rule is `.nullify` (ADR-0031, ADR-0034). The other components lose their
+    /// installations on it through Core's rule, written like a change, so their other
+    /// installations are written as Core read them. An installation waiting for its bike isn't
+    /// on it in the store, so it stays (ADR-0009).
     func delete(_ id: UUID) throws(RepositoryError) {
-        let matching = try fetchBikes().filter { $0.uuid == id }
+        let bikes = try fetchBikes()
+        let matching = bikes.filter { $0.uuid == id }
         guard !matching.isEmpty else {
             Logger.persistence.info("Bike delete: gone \(id.uuidString, privacy: .private(mask: .hash))")
             return
+        }
+        let installations = matching.flatMap { $0.installations ?? [] }
+        // Read before anything is deleted, so an unreadable component changes nothing.
+        let components = try Set(installations.compactMap(\.component)).map { record throws(RepositoryError) in
+            try (record: record, history: Self.history(of: [record]))
+        }
+        var deletedComponents = 0
+        for (record, history) in components {
+            if history.bikeID == id {
+                context.delete(record)
+                deletedComponents += 1
+            } else {
+                var remaining = history
+                for installation in history.installations where installation.bikeID == id {
+                    remaining.deleteInstallation(installation.id)
+                }
+                write(remaining, over: [record], bikes: bikes)
+            }
+        }
+        for installation in installations {
+            context.delete(installation)
         }
         for record in matching {
             context.delete(record)
         }
         try save("delete")
-        Logger.persistence.info("Bike deleted: \(id.uuidString, privacy: .private(mask: .hash))")
+        Logger.persistence.info("""
+        Bike deleted: \(id.uuidString, privacy: .private(mask: .hash)) with \(deletedComponents, privacy: .public) \
+        components and \(installations.count, privacy: .public) installations on it
+        """)
     }
 
     /// ADR-0007's check, in the same actor call as the write: no other bike may hold the bike's
@@ -143,7 +181,7 @@ actor AppDataStore: BikeRepository {
         }
     }
 
-    private func fetchBikes() throws(RepositoryError) -> [BikeRecord] {
+    func fetchBikes() throws(RepositoryError) -> [BikeRecord] {
         do {
             return try context.fetch(FetchDescriptor<BikeRecord>())
         } catch {
@@ -151,7 +189,7 @@ actor AppDataStore: BikeRepository {
         }
     }
 
-    private func save(_ method: String) throws(RepositoryError) {
+    func save(_ method: String) throws(RepositoryError) {
         do {
             try context.save()
         } catch {
@@ -162,7 +200,7 @@ actor AppDataStore: BikeRepository {
 
     /// A record that can't make a `Bike` throws: CloudKit's records keep every attribute
     /// optional, so the domain `UUID` can be missing (ADR-0007).
-    private static func bike(from record: BikeRecord) throws(RepositoryError) -> Bike {
+    static func bike(from record: BikeRecord) throws(RepositoryError) -> Bike {
         guard let uuid = record.uuid else {
             Logger.persistence.error("BikeRecord: unreadableRecord, no uuid")
             throw .unreadableRecord(detail: "BikeRecord without a uuid")
@@ -172,7 +210,7 @@ actor AppDataStore: BikeRepository {
 
     /// Logs the failure once, where it is mapped to `storeFailed`, and returns it (ADR-0011,
     /// ADR-0016): the error's type, and its description as private.
-    private static func failure(_ operation: String, _ error: any Error) -> RepositoryError {
+    static func failure(_ operation: String, _ error: any Error) -> RepositoryError {
         let type = String(describing: type(of: error))
         Logger.persistence.error("""
         \(operation, privacy: .public): storeFailed \(type, privacy: .public) \
