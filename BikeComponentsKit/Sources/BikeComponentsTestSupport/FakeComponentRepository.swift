@@ -6,7 +6,7 @@ import Synchronization
 /// (ADR-0034). It records every call and can be told to fail a method every time it is called.
 package final class FakeComponentRepository: ComponentRepository {
     package enum Method: Sendable, Hashable {
-        case components, add, change, delete
+        case components, add, change, deleteComponent
     }
 
     private let data: FakeAppData
@@ -59,8 +59,8 @@ package final class FakeComponentRepository: ComponentRepository {
         }
     }
 
-    package func delete(_ id: UUID) async throws(RepositoryError) {
-        try perform(.delete) { records in
+    package func deleteComponent(_ id: UUID) async throws(RepositoryError) {
+        try perform(.deleteComponent) { records in
             records.components.removeAll { $0.id == id }
             records.installations.removeAll { $0.componentID == id }
             records.serviceRecords.removeAll { $0.componentID == id }

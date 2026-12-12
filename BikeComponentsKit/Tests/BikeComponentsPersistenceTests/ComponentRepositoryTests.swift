@@ -153,7 +153,7 @@ struct `Deleting a component` {
             serviceRecords: [.fixture(2, of: .chainID, on: .daysAgo(10))],
         )
 
-        try await repositories.components.delete(.chainID)
+        try await repositories.components.deleteComponent(.chainID)
 
         #expect(try await sortedComponents(repositories.components) == [.fixture(tyre, [tyreInstallation])])
     }
@@ -165,7 +165,7 @@ struct `Deleting a component` {
         let tyre = Component.fixture(.tyreID, .tyre)
         let repositories = implementation.repositories(bikes: [], components: [tyre])
 
-        try await repositories.components.delete(.chainID)
+        try await repositories.components.deleteComponent(.chainID)
 
         #expect(try await sortedComponents(repositories.components) == [.fixture(tyre)])
     }
