@@ -27,6 +27,61 @@ struct IntervalFields {
     var months = ""
 }
 
+/// Forwards to `fake`, running `during` inside `add` before the fake adds, so a test sees the
+/// sheet while the port call runs.
+private final class ProbingComponentRepository: ComponentRepository {
+    let fake: FakeComponentRepository
+    let during: @Sendable () async -> Void
+
+    init(fake: FakeComponentRepository, during: @escaping @Sendable () async -> Void) {
+        self.fake = fake
+        self.during = during
+    }
+
+    func components() async throws(RepositoryError) -> [ComponentHistory] {
+        try await fake.components()
+    }
+
+    func add(_ history: ComponentHistory) async throws(RepositoryError) -> ComponentAddOutcome {
+        await during()
+        return try await fake.add(history)
+    }
+
+    func change(
+        _ id: UUID,
+        _ change: ComponentChange,
+        now: Date,
+    ) async throws(RepositoryError) -> ComponentChangeOutcome {
+        try await fake.change(id, change, now: now)
+    }
+
+    func deleteComponent(_ id: UUID) async throws(RepositoryError) {
+        try await fake.deleteComponent(id)
+    }
+}
+
+/// What the sheet showed while its add ran, and what a second tap on Add then answered. It
+/// looks once, so a second add that reached the port wouldn't run it again.
+private final class AddProbe {
+    struct Seen: Equatable {
+        let isAdding: Bool
+        let canAdd: Bool
+        let secondAdd: Bool
+    }
+
+    var model: AddComponentModel?
+    private(set) var seen: Seen?
+    private var looked = false
+
+    func look() async {
+        guard let model, !looked else { return }
+        looked = true
+        let isAdding = model.isAdding
+        let canAdd = model.canAdd
+        seen = await Seen(isAdding: isAdding, canAdd: canAdd, secondAdd: model.add(distanceUnit: .kilometers))
+    }
+}
+
 private func storedHistories(_ fakes: Fakes) async throws -> [ComponentHistory] {
     try await fakes.componentRepository.components()
 }
@@ -195,6 +250,36 @@ struct `Add component sheet` {
 
         #expect(model.failure == .refused(.afterNow))
         #expect(try await storedHistories(fakes).isEmpty)
+    }
+
+    /// A refused add writes nothing, so the corrected one adds the component, once, and clears
+    /// the failure.
+    @Test func `an add retried after a refusal adds the component once`() async throws {
+        let fakes = fakes()
+        let model = fakes.addComponentModel(bikeID: bikeID)
+        model.installed = now.addingTimeInterval(hour)
+        #expect(await !model.add(distanceUnit: .kilometers))
+        model.installed = ago(hour)
+
+        #expect(await model.add(distanceUnit: .kilometers))
+
+        #expect(model.failure == nil)
+        #expect(try await storedHistories(fakes).map(\.installations.count) == [1])
+    }
+
+    @Test func `while the add runs, the sheet shows it and takes no second add`() async throws {
+        let fakes = fakes()
+        let probe = AddProbe()
+        let repository = ProbingComponentRepository(fake: fakes.componentRepository) { await probe.look() }
+        let model = AddComponentModel(bikeID: bikeID, componentRepository: repository, now: { now })
+        probe.model = model
+
+        #expect(await model.add(distanceUnit: .kilometers))
+
+        #expect(probe.seen == AddProbe.Seen(isAdding: true, canAdd: false, secondAdd: false))
+        #expect(!model.isAdding)
+        #expect(model.canAdd)
+        #expect(try await storedHistories(fakes).count == 1)
     }
 
     @Test func `a store failure shows and adds nothing`() async {
