@@ -4,7 +4,7 @@ import SwiftUI
 /// The add-component sheet (ADR-0034): the kind, fields and service interval of a component
 /// installed on the bike at a time defaulting to now. The interval's distance is a whole number
 /// in km or mi by `DistanceFormat`'s rule, stored in that unit; ride time is in whole hours and
-/// calendar time in whole months.
+/// calendar time in whole months. The fields bind text, which the model parses (ADR-0035).
 struct AddComponentView: View {
     @State private var model: AddComponentModel
     @Environment(\.dismiss) private var dismiss
@@ -97,15 +97,15 @@ struct AddComponentView: View {
         .disabled(model.isAdding)
     }
 
-    /// A whole-number field, empty for no value, with `unit` after it (ADR-0034).
+    /// A whole-number field, empty for no value, with `unit` after it (ADR-0034, ADR-0035).
     private func wholeNumberField(
         _ label: LocalizedStringResource,
-        value: Binding<Int?>,
+        value: Binding<String>,
         @ViewBuilder unit: () -> some View = { EmptyView() },
     ) -> some View {
         LabeledContent {
             HStack {
-                TextField(value: value, format: .number) {
+                TextField(text: value) {
                     Text(label)
                 }
                 .keyboardType(.numberPad)

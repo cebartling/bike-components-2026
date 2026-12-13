@@ -20,11 +20,11 @@ private func fakes(failures: [FakeComponentRepository.Method: RepositoryError] =
     return fakes
 }
 
-/// The interval's fields as typed: `nil` is an empty field.
+/// The interval's fields as typed: empty by default.
 struct IntervalFields {
-    var distance: Int?
-    var hours: Int?
-    var months: Int?
+    var distance = ""
+    var hours = ""
+    var months = ""
 }
 
 private func storedHistories(_ fakes: Fakes) async throws -> [ComponentHistory] {
@@ -101,9 +101,9 @@ struct `Add component sheet` {
     func `an interval keeps each measure as typed, the distance in the unit typed`(unit: UnitLength) async throws {
         let fakes = fakes()
         let model = fakes.addComponentModel(bikeID: bikeID)
-        model.intervalDistance = 3000
-        model.intervalRideHours = 40
-        model.intervalMonths = 6
+        model.intervalDistance = "3000"
+        model.intervalRideHours = "40"
+        model.intervalMonths = "6"
 
         #expect(await model.add(distanceUnit: unit))
 
@@ -117,7 +117,7 @@ struct `Add component sheet` {
     @Test func `one measure is enough, and the others stay empty`() async throws {
         let fakes = fakes()
         let model = fakes.addComponentModel(bikeID: bikeID)
-        model.intervalMonths = 12
+        model.intervalMonths = "12"
 
         #expect(await model.add(distanceUnit: .kilometers))
 
@@ -125,23 +125,43 @@ struct `Add component sheet` {
         #expect(interval == ServiceInterval(distance: nil, rideTime: nil, months: 12))
     }
 
+    /// A pasted number can bring spaces with it.
+    @Test func `spaces around a number are ignored`() async throws {
+        let fakes = fakes()
+        let model = fakes.addComponentModel(bikeID: bikeID)
+        model.intervalRideHours = " 40 "
+
+        #expect(await model.add(distanceUnit: .kilometers))
+
+        let interval = try await storedHistories(fakes).first?.component.interval
+        #expect(interval == ServiceInterval(distance: nil, rideTime: .seconds(40 * 3600), months: nil))
+    }
+
     @Test func `empty interval fields add a component that isn't tracked`() async throws {
         let fakes = fakes()
         let model = fakes.addComponentModel(bikeID: bikeID)
+        model.intervalDistance = " "
 
         #expect(await model.add(distanceUnit: .kilometers))
 
         #expect(try await storedHistories(fakes).map(\.component.interval) == [nil])
     }
 
+    /// ADR-0035: a field holds a whole number or nothing. A typing keyboard or a paste can bring
+    /// anything else, which is refused, not read as the number it starts with.
     @Test(arguments: [
-        IntervalFields(distance: 0),
-        IntervalFields(hours: -1),
-        IntervalFields(months: 0),
-        // More hours than a duration can hold.
-        IntervalFields(hours: .max),
+        IntervalFields(distance: "0"),
+        IntervalFields(hours: "-1"),
+        IntervalFields(months: "0"),
+        IntervalFields(distance: "3.5"),
+        IntervalFields(distance: "3,000"),
+        IntervalFields(months: "12abc"),
+        IntervalFields(hours: "+5"),
+        // More hours than a duration holds, and a number too large for an `Int`.
+        IntervalFields(hours: String(Int.max)),
+        IntervalFields(months: "99999999999999999999"),
     ])
-    func `a measure of zero or less, or too large to keep, can't be added`(fields: IntervalFields) async throws {
+    func `a measure that isn't a whole number above zero can't be added`(fields: IntervalFields) async throws {
         let fakes = fakes()
         let model = fakes.addComponentModel(bikeID: bikeID)
         model.intervalDistance = fields.distance

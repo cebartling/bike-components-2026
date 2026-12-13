@@ -29,11 +29,13 @@ public final class AddComponentModel {
     /// When the component went on the bike, now by default. Backdating is how a part already on
     /// the bike gets its earlier rides (ADR-0034).
     var installed: Date
-    /// The interval's measures, each a whole number in its field: empty is no measure. The
-    /// distance is in the unit the view shows beside it (ADR-0034).
-    var intervalDistance: Int?
-    var intervalRideHours: Int?
-    var intervalMonths: Int?
+    /// The interval's measures as typed, each a whole number or empty for no measure
+    /// (ADR-0034). Text, so what is typed reaches the model before Add is tapped, and anything
+    /// but a whole number is refused rather than read as the number it starts with (ADR-0035).
+    /// The distance is in the unit the view shows beside it.
+    var intervalDistance = ""
+    var intervalRideHours = ""
+    var intervalMonths = ""
     private(set) var isAdding = false
     private(set) var failure: Failure?
 
@@ -51,8 +53,8 @@ public final class AddComponentModel {
         installed = date
     }
 
-    /// Whether the interval's fields make an interval or none: a measure typed must be above zero.
-    /// The distance's unit doesn't change that.
+    /// Whether the interval's fields make an interval or none: a measure typed must be a whole
+    /// number above zero. The distance's unit doesn't change that.
     var intervalIsValid: Bool {
         interval(distanceUnit: .kilometers) != .invalid
     }
@@ -118,19 +120,48 @@ public final class AddComponentModel {
         case invalid
     }
 
+    /// What a whole-number field holds.
+    private enum WholeNumber: Equatable {
+        case empty
+        case number(Int)
+        /// Anything but digits, spaces around them aside, or a number too large for an `Int`.
+        case invalid
+
+        init(_ text: String) {
+            let digits = text.trimmingCharacters(in: .whitespaces)
+            if digits.isEmpty {
+                self = .empty
+            } else if digits.allSatisfy({ ("0" ... "9").contains($0) }), let number = Int(digits) {
+                self = .number(number)
+            } else {
+                self = .invalid
+            }
+        }
+
+        var value: Int? {
+            guard case let .number(number) = self else { return nil }
+            return number
+        }
+    }
+
     private func interval(distanceUnit: UnitLength) -> IntervalEntry {
-        guard intervalDistance != nil || intervalRideHours != nil || intervalMonths != nil else { return .none }
+        let distance = WholeNumber(intervalDistance)
+        let hours = WholeNumber(intervalRideHours)
+        let months = WholeNumber(intervalMonths)
+        let fields = [distance, hours, months]
+        guard !fields.contains(.invalid) else { return .invalid }
+        guard fields.contains(where: { $0 != .empty }) else { return .none }
         var rideTime: Duration?
-        if let hours = intervalRideHours {
+        if let hours = hours.value {
             // More hours than a duration holds would trap: no valid measure either.
             let (seconds, overflow) = Int64(hours).multipliedReportingOverflow(by: 3600)
             guard !overflow else { return .invalid }
             rideTime = .seconds(seconds)
         }
         let interval = ServiceInterval(
-            distance: intervalDistance.map { Measurement(value: Double($0), unit: distanceUnit) },
+            distance: distance.value.map { Measurement(value: Double($0), unit: distanceUnit) },
             rideTime: rideTime,
-            months: intervalMonths,
+            months: months.value,
         )
         return interval.map(IntervalEntry.valid) ?? .invalid
     }
