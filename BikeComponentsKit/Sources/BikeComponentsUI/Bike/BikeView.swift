@@ -1,8 +1,9 @@
 import BikeComponentsCore
 import SwiftUI
 
-/// The bike screen (ADR-0026, ADR-0029, ADR-0031): the name shown, Strava's cached details or
-/// why there are none, renaming and deleting.
+/// The bike screen (ADR-0026, ADR-0029, ADR-0031, ADR-0034): the name shown, Strava's cached
+/// details or why there are none, the components on the bike with their service status and the
+/// sheet adding one, renaming and deleting.
 struct BikeView: View {
     @Bindable var model: BikeModel
     @State private var renaming = false
@@ -47,6 +48,7 @@ struct BikeView: View {
             .sheet(item: $model.sheet, onDismiss: { Task { await model.load() } }, content: { sheet in
                 switch sheet {
                 case .link: LinkBikeView(makeModel: model.makeLinkModel)
+                case .addComponent: AddComponentView(makeModel: model.makeAddModel)
                 }
             })
             .alert(failureTitle, isPresented: failureShown) {
@@ -64,6 +66,7 @@ struct BikeView: View {
         case let .shown(shown):
             List {
                 stravaSection(shown.details.strava)
+                componentsSection(shown.components)
                 Section {
                     Button(.bikeDeleteButton, role: .destructive) { confirmingDelete = true }
                 }
@@ -131,6 +134,40 @@ struct BikeView: View {
             }
         } header: {
             Text(.bikeStravaSection)
+        }
+    }
+
+    // MARK: Components
+
+    private func componentsSection(_ components: [BikeModel.ComponentOnBike]) -> some View {
+        Section {
+            if components.isEmpty {
+                Text(.bikeNoComponents).foregroundStyle(.secondary)
+            }
+            ForEach(components, id: \.component.id) { component in
+                componentRow(component)
+            }
+            Button(.bikeAddComponentButton, systemImage: "plus") { model.showAddComponent() }
+        } header: {
+            Text(.bikeComponentsSection)
+        }
+    }
+
+    /// The kind, the name the user typed under it, and the status, its color on the symbol only.
+    private func componentRow(_ shown: BikeModel.ComponentOnBike) -> some View {
+        LabeledContent {
+            if let status = shown.status {
+                Label {
+                    Text(status.words)
+                } icon: {
+                    Image(systemName: status.symbol).foregroundStyle(status.color)
+                }
+            }
+        } label: {
+            Text(shown.component.kind.words)
+            if let name = shown.component.name {
+                Text(verbatim: name)
+            }
         }
     }
 

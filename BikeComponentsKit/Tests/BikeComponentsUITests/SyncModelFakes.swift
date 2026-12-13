@@ -11,6 +11,13 @@ import Testing
 let now = Date(timeIntervalSince1970: 1_700_000_000)
 let hour: TimeInterval = 3600
 
+/// The Gregorian calendar in UTC, so a component's months don't depend on the machine.
+let utcCalendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}()
+
 /// A sign-in's callback. The fake connection connects whatever it holds.
 let callback = URL(string: "https://broker.invalid/v1/bike-components/callback?state=invented-state&code=invented")!
 
@@ -146,6 +153,11 @@ struct Fakes {
     var rides = FakeRideSource(activities: someRides(3), pageSizeCap: nil, interruptions: [:])
     var cache = FakeStravaCache(snapshot: .empty, failures: [:])
     var bikeRepository = FakeBikeRepository(bikes: [], failures: [:])
+    /// Over its own app data: a test that needs components builds both repositories over one.
+    var componentRepository = FakeComponentRepository(
+        data: FakeAppData(bikes: [], components: [], installations: [], serviceRecords: []),
+        failures: [:],
+    )
 
     func model(
         clock: Clock = Clock(),
@@ -190,11 +202,19 @@ struct Fakes {
         BikeModel(
             id: id,
             bikeRepository: bikeRepository,
+            componentRepository: componentRepository,
             cache: cache,
             syncModel: syncModel,
             now: { now },
+            calendar: utcCalendar,
             makeLinkBikeModel: { linkBikeModel($0, syncModel: syncModel) },
+            makeAddComponentModel: { addComponentModel(bikeID: $0) },
         )
+    }
+
+    /// The add-component sheet's model for bike `bikeID` over these fakes.
+    func addComponentModel(bikeID: UUID) -> AddComponentModel {
+        AddComponentModel(bikeID: bikeID, componentRepository: componentRepository, now: { now })
     }
 
     /// The link sheet's model for `target` over these fakes, with `syncModel` behind it.

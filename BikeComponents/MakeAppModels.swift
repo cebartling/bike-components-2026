@@ -18,7 +18,8 @@ func makeAppModels() async throws -> AppModels {
             try await initializeCloudKitSchema(at: storeURL, cloudKitContainer: cloudKitContainer)
         }
     #endif
-    let bikeRepository = try await openAppDataStore(at: storeURL, cloudKitContainer: cloudKitContainer)
+    // One adapter, both repository ports (ADR-0034).
+    let appData = try await openAppDataStore(at: storeURL, cloudKitContainer: cloudKitContainer)
     let brokerHost = Bundle.main.object(forInfoDictionaryKey: "TokenBrokerHost") as? String ?? ""
     let session = URLSessionConfiguration.ephemeral
     session.timeoutIntervalForRequest = 30
@@ -35,12 +36,13 @@ func makeAppModels() async throws -> AppModels {
         bikes: strava.bikes,
         rides: strava.rides,
         cache: cache,
-        bikeRepository: bikeRepository,
+        bikeRepository: appData,
     )
     return AppModels(
         syncModel: syncModel,
         makeRootModel: makeRootModelFactory(
-            bikeRepository: bikeRepository,
+            bikeRepository: appData,
+            componentRepository: appData,
             cache: cache,
             syncModel: syncModel,
             makeStravaModel: makeStravaModelFactory(connection: strava.connection, cache: cache, syncModel: syncModel),

@@ -7,6 +7,7 @@ import Foundation
 /// (ADR-0010, ADR-0014).
 func makeRootModelFactory(
     bikeRepository: any BikeRepository,
+    componentRepository: any ComponentRepository,
     cache: any StravaCache,
     syncModel: SyncModel,
     makeStravaModel: @escaping () -> StravaModel,
@@ -14,6 +15,7 @@ func makeRootModelFactory(
     let makeLinkBikeModel = makeLinkBikeModelFactory(bikeRepository: bikeRepository, cache: cache, syncModel: syncModel)
     let makeBikeModel = makeBikeModelFactory(
         bikeRepository: bikeRepository,
+        componentRepository: componentRepository,
         cache: cache,
         syncModel: syncModel,
         makeLinkBikeModel: makeLinkBikeModel,
