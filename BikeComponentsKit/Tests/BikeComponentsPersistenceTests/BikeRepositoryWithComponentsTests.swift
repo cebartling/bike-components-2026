@@ -11,7 +11,7 @@ struct `Bike repository with components` {
     ) async throws {
         let tyre = Component.fixture(.tyreID, .tyre)
         let tyreInstallation = Installation.fixture(4, of: .tyreID, on: .bike2, from: .daysAgo(30), to: nil)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [.fixture(.chainID, .chain), tyre],
             installations: [
@@ -39,7 +39,7 @@ struct `Bike repository with components` {
         let pedals = Component.fixture(.pedalsID, .pedals, retired: .daysAgo(10))
         let tyreOnBike2 = Installation.fixture(2, of: .tyreID, on: .bike2, from: .daysAgo(20), to: nil)
         let tyreRecord = ServiceRecord.fixture(3, of: .tyreID, on: .daysAgo(5))
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [tyre, fork, pedals],
             installations: [
@@ -67,7 +67,7 @@ struct `Bike repository with components` {
     ) async throws {
         let chain = Component.fixture(.chainID, .chain)
         let onBike2 = Installation.fixture(2, of: .chainID, on: .bike2, from: .daysAgo(10), to: nil)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [chain],
             installations: [.fixture(1, of: .chainID, on: .bike1, from: .daysAgo(30), to: nil), onBike2],
@@ -86,7 +86,7 @@ struct `Bike repository with components` {
         _ implementation: AppDataImplementation,
     ) async throws {
         let chain = Component.fixture(.chainID, .chain)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [chain],
             installations: [
@@ -110,7 +110,7 @@ struct `Bike repository with components` {
         let chain = Component.fixture(.chainID, .chain)
         let tyre = Component.fixture(.tyreID, .tyre)
         let chainRecord = ServiceRecord.fixture(3, of: .chainID, on: .daysAgo(5))
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1, gearID: "b1"), .fixture(.bike2, gearID: "b1")],
             components: [chain, tyre],
             installations: [
@@ -139,7 +139,7 @@ struct `Bike repository with components` {
     ) async throws {
         let chain = Component.fixture(.chainID, .chain)
         let onBike2 = Installation.fixture(1, of: .chainID, on: .bike2, from: .daysAgo(30), to: nil)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike2, gearID: "b1"), .fixture(.bike3, gearID: "b1")],
             components: [chain],
             installations: [onBike2],

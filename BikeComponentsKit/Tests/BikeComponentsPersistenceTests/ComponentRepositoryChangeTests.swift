@@ -9,7 +9,7 @@ struct `Changing a stored component` {
     func `a change applies its rule to the stored component and returns it as the store then reads it`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [.fixture(.chainID, .chain)],
         )
@@ -55,7 +55,7 @@ struct `Changing a stored component` {
             [.fixture(4, of: .tyreID, on: .bike1, from: .daysAgo(50), to: nil)],
             records: [.fixture(5, of: .tyreID, on: .daysAgo(8))],
         )
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [chain, tyre.component],
             installations: installations + tyre.installations,
@@ -83,7 +83,7 @@ struct `Changing a stored component` {
         _ implementation: AppDataImplementation,
     ) async throws {
         let chain = Component.fixture(.chainID, .chain)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [chain],
             installations: [
@@ -109,7 +109,7 @@ struct `Changing a stored component` {
     func `an edit writes the component's fields and keeps its retirement`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [],
             components: [.fixture(.chainID, .chain, retired: .daysAgo(5))],
         )
@@ -145,7 +145,7 @@ struct `Changing a stored component` {
         let installations: [Installation] = [
             .fixture(1, of: .chainID, on: .bike1, from: .daysAgo(30), to: .daysAgo(20)),
         ]
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [chain],
             installations: installations,
@@ -163,7 +163,7 @@ struct `Changing a stored component` {
         _ implementation: AppDataImplementation,
     ) async throws {
         let tyre = Component.fixture(.tyreID, .tyre)
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1)], components: [tyre])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1)], components: [tyre])
 
         let outcome = try await repositories.components.change(
             .chainID,
@@ -181,7 +181,7 @@ struct `Changing a stored component` {
     func `a gone component is reported before a gone bike, and a gone bike before a refusal`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [.fixture(.tyreID, .tyre, retired: .daysAgo(5))],
         )
@@ -208,7 +208,7 @@ struct `Changing a stored component` {
         let chain = Component.fixture(.chainID, .chain)
         let tyre = Component.fixture(.tyreID, .tyre)
         let onBike1: [Installation] = [.fixture(1, of: .chainID, on: .bike1, from: .daysAgo(30), to: nil)]
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [chain, tyre],
             installations: onBike1,

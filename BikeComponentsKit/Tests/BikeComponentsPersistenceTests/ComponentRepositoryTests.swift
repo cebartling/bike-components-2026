@@ -16,7 +16,7 @@ struct `Reading components` {
             .fixture(1, of: .chainID, on: .bike1, from: .daysAgo(30), to: .daysAgo(20)),
         ]
         let records: [ServiceRecord] = [.fixture(3, of: .chainID, on: .daysAgo(10), notes: "Waxed")]
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1), .fixture(.bike2)],
             components: [tyre, chain],
             installations: installations,
@@ -34,7 +34,7 @@ struct `Reading components` {
         _ implementation: AppDataImplementation,
     ) async throws {
         let chain = Component.fixture(.chainID, .chain)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [chain],
             installations: [.fixture(1, of: .chainID, on: .bike2, from: .daysAgo(10), to: nil)],
@@ -47,7 +47,7 @@ struct `Reading components` {
     func `installations and service records whose component hasn't arrived are skipped`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             installations: [.fixture(1, of: .chainID, on: .bike1, from: .daysAgo(10), to: nil)],
             serviceRecords: [.fixture(2, of: .chainID, on: .daysAgo(5))],
@@ -61,7 +61,7 @@ struct `Adding a component` {
     @Test(arguments: AppDataImplementation.allCases)
     func `a spare is added beside the other components`(_ implementation: AppDataImplementation) async throws {
         let tyre = Component.fixture(.tyreID, .tyre)
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1)], components: [tyre])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1)], components: [tyre])
         let spare = ComponentHistory.fixture(.fixture(.chainID, .chain, name: "Spare chain"))
 
         let outcome = try await repositories.components.add(spare)
@@ -74,7 +74,7 @@ struct `Adding a component` {
     func `a component is added with its installation and service records`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1)])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1)])
         var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
         try added.install(on: .bike1, at: .daysAgo(1), now: .appDataNow)
         try added.addServiceRecord(at: .daysAgo(1), notes: "Waxed", now: .appDataNow)
@@ -85,12 +85,44 @@ struct `Adding a component` {
         #expect(try await sortedComponents(repositories.components) == [added])
     }
 
+    /// ADR-0018: a distance stays in the unit typed. `Measurement`'s `==` converts units, so the
+    /// unit is checked on its own.
+    @Test(arguments: AppDataImplementation.allCases, [UnitLength.kilometers, .miles])
+    func `an interval's distance is kept in the unit typed`(
+        _ implementation: AppDataImplementation,
+        unit: UnitLength,
+    ) async throws {
+        let repositories = try implementation.repositories(bikes: [])
+        let interval = try #require(ServiceInterval(
+            distance: Measurement(value: 3000, unit: unit),
+            rideTime: nil,
+            months: nil,
+        ))
+        let component = Component(
+            id: .chainID,
+            kind: .chain,
+            name: nil,
+            brand: nil,
+            model: nil,
+            notes: nil,
+            purchased: nil,
+            retired: nil,
+            interval: interval,
+        )
+
+        _ = try await repositories.components.add(.fixture(component))
+
+        let distance = try await repositories.components.components().first?.component.interval?.distance
+        #expect(distance?.value == 3000)
+        #expect(distance?.unit == unit)
+    }
+
     /// A repeated tap or a retried save: the first add stored it, so the second writes nothing.
     @Test(arguments: AppDataImplementation.allCases)
     func `adding a component already stored writes nothing and reports it added`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1)])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1)])
         var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
         try added.install(on: .bike1, at: .daysAgo(1), now: .appDataNow)
         try added.addServiceRecord(at: .daysAgo(1), notes: "Waxed", now: .appDataNow)
@@ -110,7 +142,7 @@ struct `Adding a component` {
     func `adding a component again after its bike was merged away still reports it added`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1), .fixture(.bike2)])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1), .fixture(.bike2)])
         var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
         try added.install(on: .bike2, at: .daysAgo(1), now: .appDataNow)
 
@@ -128,7 +160,7 @@ struct `Adding a component` {
     func `a component added on a bike that is gone adds nothing and reports the bike gone`(
         _ implementation: AppDataImplementation,
     ) async throws {
-        let repositories = implementation.repositories(bikes: [.fixture(.bike1)])
+        let repositories = try implementation.repositories(bikes: [.fixture(.bike1)])
         var added = ComponentHistory.fixture(.fixture(.chainID, .chain))
         try added.install(on: .bike2, at: .daysAgo(1), now: .appDataNow)
 
@@ -146,14 +178,14 @@ struct `Deleting a component` {
     ) async throws {
         let tyre = Component.fixture(.tyreID, .tyre)
         let tyreInstallation = Installation.fixture(3, of: .tyreID, on: .bike1, from: .daysAgo(30), to: nil)
-        let repositories = implementation.repositories(
+        let repositories = try implementation.repositories(
             bikes: [.fixture(.bike1)],
             components: [.fixture(.chainID, .chain), tyre],
             installations: [.fixture(1, of: .chainID, on: .bike1, from: .daysAgo(30), to: nil), tyreInstallation],
             serviceRecords: [.fixture(2, of: .chainID, on: .daysAgo(10))],
         )
 
-        try await repositories.components.delete(.chainID)
+        try await repositories.components.deleteComponent(.chainID)
 
         #expect(try await sortedComponents(repositories.components) == [.fixture(tyre, [tyreInstallation])])
     }
@@ -163,9 +195,9 @@ struct `Deleting a component` {
         _ implementation: AppDataImplementation,
     ) async throws {
         let tyre = Component.fixture(.tyreID, .tyre)
-        let repositories = implementation.repositories(bikes: [], components: [tyre])
+        let repositories = try implementation.repositories(bikes: [], components: [tyre])
 
-        try await repositories.components.delete(.chainID)
+        try await repositories.components.deleteComponent(.chainID)
 
         #expect(try await sortedComponents(repositories.components) == [.fixture(tyre)])
     }

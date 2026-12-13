@@ -27,5 +27,5 @@ package protocol ComponentRepository: Sendable {
         -> ComponentChangeOutcome
     /// Deletes the component with every installation and service record it has, in one save.
     /// A component that is already gone succeeds and deletes nothing.
-    func delete(_ id: UUID) async throws(RepositoryError)
+    func deleteComponent(_ id: UUID) async throws(RepositoryError)
 }

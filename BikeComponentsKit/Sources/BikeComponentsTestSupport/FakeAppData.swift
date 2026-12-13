@@ -68,7 +68,7 @@ extension FakeAppData.Records {
     /// waiting for their bike stay (ADR-0009).
     mutating func write(_ history: ComponentHistory) {
         let id = history.component.id
-        // Every component with the UUID, like the store, which updates every record holding it.
+        // `add(_:)` never stores a UUID twice, so this replaces the one component holding it.
         components = components.map { $0.id == id ? history.component : $0 }
         let bikes = bikes
         installations.removeAll { installation in

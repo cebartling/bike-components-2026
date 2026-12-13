@@ -90,22 +90,21 @@ func sortedComponents(_ repository: any ComponentRepository) async throws -> [Co
 /// Which implementation a shared test of components builds (ADR-0012): both ports over one
 /// store, as `AppDataStore` implements them, so bike deletion and merges are checked against
 /// components too (ADR-0034). Each test builds new ones from records as stored, which can break
-/// Core's rules together or wait for their parents (ADR-0009). The SwiftData store joins with
-/// its component models (#83 step 4).
+/// Core's rules together or wait for their parents (ADR-0009).
 ///
 /// Installations waiting for their bike can't be checked through the ports: in the store one
-/// has no bike yet, so a bike inserted later doesn't link it. Step 4 checks in the store itself
-/// that a change and a bike deletion keep them, and that a change writes a repair however it
-/// came about.
+/// has no bike yet, so a bike inserted later doesn't link it. `App data store with components`
+/// checks in the store itself that a change and a bike deletion keep them, and that a change
+/// writes a repair however it came about.
 enum AppDataImplementation: CaseIterable {
-    case fake
+    case fake, store
 
     func repositories(
         bikes: [Bike],
         components: [Component] = [],
         installations: [Installation] = [],
         serviceRecords: [ServiceRecord] = [],
-    ) -> (bikes: any BikeRepository, components: any ComponentRepository) {
+    ) throws -> (bikes: any BikeRepository, components: any ComponentRepository) {
         switch self {
         case .fake:
             let data = FakeAppData(
@@ -115,6 +114,14 @@ enum AppDataImplementation: CaseIterable {
                 serviceRecords: serviceRecords,
             )
             return (FakeBikeRepository(data: data, failures: [:]), FakeComponentRepository(data: data, failures: [:]))
+        case .store:
+            let store = try inMemoryStore(
+                bikes: bikes,
+                components: components,
+                installations: installations,
+                serviceRecords: serviceRecords,
+            ).store
+            return (store, store)
         }
     }
 }
