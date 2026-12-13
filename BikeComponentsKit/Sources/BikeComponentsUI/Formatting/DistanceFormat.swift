@@ -6,8 +6,7 @@ import Foundation
 /// feet or metres, and each screen passes the precision it needs.
 enum DistanceFormat {
     static func text(_ distance: Measurement<UnitLength>, locale: Locale, fractionDigits: Int) -> String {
-        let unit: UnitLength = [.us, .uk].contains(locale.measurementSystem) ? .miles : .kilometers
-        return distance.converted(to: unit).formatted(
+        distance.converted(to: unit(for: locale)).formatted(
             .measurement(
                 width: .abbreviated,
                 usage: .asProvided,
@@ -15,5 +14,20 @@ enum DistanceFormat {
             )
             .locale(locale),
         )
+    }
+
+    /// The unit distances are shown in, and typed in: a distance field is a whole number in this
+    /// unit, stored in it (ADR-0034).
+    static func unit(for locale: Locale) -> UnitLength {
+        [.us, .uk].contains(locale.measurementSystem) ? .miles : .kilometers
+    }
+
+    /// The unit's abbreviation, shown beside a distance field. Foundation's format styles only
+    /// format a unit with a value, so this uses its measurement formatter.
+    static func unitText(_ unit: UnitLength, locale: Locale) -> String {
+        let formatter = MeasurementFormatter()
+        formatter.locale = locale
+        formatter.unitStyle = .short
+        return formatter.string(from: unit)
     }
 }
