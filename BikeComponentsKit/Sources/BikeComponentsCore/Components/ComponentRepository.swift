@@ -2,7 +2,7 @@ import Foundation
 
 /// The app's components, with their installations and service records, in the store
 /// (ADR-0034). Each user action is one call and one save.
-package protocol ComponentRepository: Sendable {
+public protocol ComponentRepository: Sendable {
     /// Every stored component as Core reads it. An installation whose component or bike hasn't
     /// arrived from another device is skipped, and so is a service record whose component
     /// hasn't (ADR-0009), so a component added on another device to a bike deleted here reads
