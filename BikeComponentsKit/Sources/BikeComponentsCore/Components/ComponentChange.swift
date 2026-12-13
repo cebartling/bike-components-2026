@@ -3,7 +3,7 @@ import Foundation
 /// One user action on a stored component, as data (ADR-0034): `ComponentRepository` applies it
 /// to the component as the store holds it, inside one call, so a model's stale copy can't break
 /// a rule. Each case names one of `ComponentHistory`'s rule methods.
-package enum ComponentChange: Sendable, Equatable {
+public enum ComponentChange: Sendable, Equatable {
     /// `ComponentHistory.edit(_:)`.
     case edit(Component)
     /// `ComponentHistory.install(on:at:now:)`.

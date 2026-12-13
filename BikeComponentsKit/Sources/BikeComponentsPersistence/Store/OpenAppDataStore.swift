@@ -36,12 +36,13 @@ public struct AppDataStoreError: Error, Equatable, CustomStringConvertible {
 /// Opens the app's store at `url`, creating it and its directory when missing, migrating it if
 /// needed, and syncing it to the user's private CloudKit database in `cloudKitContainer`
 /// (ADR-0009). Runs off the caller's actor (ADR-0007). A store it can't open is never deleted,
-/// recreated or replaced: the error says why, and the launch fails.
+/// recreated or replaced: the error says why, and the launch fails. The adapter it returns is
+/// both repository ports, over one actor and one context (ADR-0007, ADR-0034).
 @concurrent
 public func openAppDataStore(
     at url: URL,
     cloudKitContainer: String,
-) async throws(AppDataStoreError) -> any BikeRepository {
+) async throws(AppDataStoreError) -> any BikeRepository & ComponentRepository {
     try openStore(at: url, cloudKitDatabase: .private(cloudKitContainer))
 }
 

@@ -40,6 +40,7 @@ This directory holds the Architecture Decision Records (ADRs) for the project. [
 | [0032](0032-renaming-a-bike-writes-its-name-alone.md) | Renaming a bike writes its name alone | Accepted | 2026-12-04 |
 | [0033](0033-privacy-policy-support-contact-and-strava-account-link.md) | Privacy policy, support contact and Strava account link | Accepted | 2026-12-07 |
 | [0034](0034-components-installations-wear-and-service-intervals.md) | Components, installations, wear and service intervals | Accepted | 2026-12-08 |
+| [0035](0035-whole-number-fields-bind-text-the-model-parses.md) | Whole-number fields bind text the model parses | Accepted | 2026-12-12 |
 
 ## Adding an ADR
 

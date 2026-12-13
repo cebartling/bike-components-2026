@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "addComponentAddButton" : {
+      "comment" : "Confirmation button of the add-component sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "addComponentBikeGone" : {
+      "comment" : "Message of the add-component sheet's alert when the bike was deleted, on this device or another, before the component was added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bike was deleted, so the component wasn't added."
+          }
+        }
+      }
+    },
+    "addComponentFailedTitle" : {
+      "comment" : "Title of the alert when the add-component sheet couldn't add the component.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Add the Component"
+          }
+        }
+      }
+    },
+    "addComponentTitle" : {
+      "comment" : "Title of the sheet that adds a component to a bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Component"
+          }
+        }
+      }
+    },
+    "bikeAddComponentButton" : {
+      "comment" : "Button in the bike screen's components section that opens the add-component sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Component"
+          }
+        }
+      }
+    },
     "bikeBrand" : {
       "comment" : "Label of the Strava brand row on the bike screen.",
       "extractionState" : "manual",
@@ -9,6 +69,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brand"
+          }
+        }
+      }
+    },
+    "bikeComponentsSection" : {
+      "comment" : "Header of the bike screen's section listing the components on the bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Components"
           }
         }
       }
@@ -32,7 +104,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bike is deleted on every device, and this can't be undone. Its rides stay in Strava."
+            "value" : "The bike, its components and their service history are deleted on every device, and this can't be undone. Its rides stay in Strava."
           }
         }
       }
@@ -117,6 +189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "bikeNoComponents" : {
+      "comment" : "Shown in the bike screen's components section when the bike has none.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No components on this bike."
           }
         }
       }
@@ -333,6 +417,450 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "componentBrandField" : {
+      "comment" : "Label of the add-component sheet's brand field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand"
+          }
+        }
+      }
+    },
+    "componentInstalledPicker" : {
+      "comment" : "Label of the add-component sheet's date and time picker for when the component went on the bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "componentIntervalDistance" : {
+      "comment" : "Label of the add-component sheet's service interval distance field, in km or mi.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance"
+          }
+        }
+      }
+    },
+    "componentIntervalFooter" : {
+      "comment" : "Footer of the add-component sheet's service interval section.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due at whichever comes first, each a whole number above zero. Leave all three empty to not track service."
+          }
+        }
+      }
+    },
+    "componentIntervalMonths" : {
+      "comment" : "Label of the add-component sheet's service interval field for calendar months.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Months"
+          }
+        }
+      }
+    },
+    "componentIntervalRideHours" : {
+      "comment" : "Label of the add-component sheet's service interval field for hours of riding.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ride Hours"
+          }
+        }
+      }
+    },
+    "componentIntervalSection" : {
+      "comment" : "Header of the add-component sheet's section for when the component is due for service.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service Interval"
+          }
+        }
+      }
+    },
+    "componentKindBottomBracket" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom bracket"
+          }
+        }
+      }
+    },
+    "componentKindBrakePads" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brake pads"
+          }
+        }
+      }
+    },
+    "componentKindCassette" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cassette"
+          }
+        }
+      }
+    },
+    "componentKindChain" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chain"
+          }
+        }
+      }
+    },
+    "componentKindChainring" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chainring"
+          }
+        }
+      }
+    },
+    "componentKindDerailleur" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derailleur"
+          }
+        }
+      }
+    },
+    "componentKindDropperPost" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dropper post"
+          }
+        }
+      }
+    },
+    "componentKindFork" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork"
+          }
+        }
+      }
+    },
+    "componentKindHeadset" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headset"
+          }
+        }
+      }
+    },
+    "componentKindOther" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
+    "componentKindPedals" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedals"
+          }
+        }
+      }
+    },
+    "componentKindPicker" : {
+      "comment" : "Label of the add-component sheet's picker for what the component is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
+          }
+        }
+      }
+    },
+    "componentKindRotor" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotor"
+          }
+        }
+      }
+    },
+    "componentKindShock" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shock"
+          }
+        }
+      }
+    },
+    "componentKindTyre" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tyre"
+          }
+        }
+      }
+    },
+    "componentKindWheel" : {
+      "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel"
+          }
+        }
+      }
+    },
+    "componentModelField" : {
+      "comment" : "Label of the add-component sheet's model field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "componentNameField" : {
+      "comment" : "Label of the add-component sheet's name field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "componentNotesField" : {
+      "comment" : "Label of the add-component sheet's notes field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "componentPurchaseDateToggle" : {
+      "comment" : "Label of the add-component sheet's switch that shows the purchase date picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase Date"
+          }
+        }
+      }
+    },
+    "componentPurchasedPicker" : {
+      "comment" : "Label of the add-component sheet's date picker for when the component was bought.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchased"
+          }
+        }
+      }
+    },
+    "componentRuleAfterNow" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That time is later than now."
+          }
+        }
+      }
+    },
+    "componentRuleAfterRetirement" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That time conflicts with the component's retirement."
+          }
+        }
+      }
+    },
+    "componentRuleAlreadyInstalled" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The component is already on a bike."
+          }
+        }
+      }
+    },
+    "componentRuleEndNotAfterStart" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An installation has to end after it starts."
+          }
+        }
+      }
+    },
+    "componentRuleInstallationGone" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That installation was deleted."
+          }
+        }
+      }
+    },
+    "componentRuleNotInstalled" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The component isn't on a bike."
+          }
+        }
+      }
+    },
+    "componentRuleOverlaps" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That would overlap another of the component's installations."
+          }
+        }
+      }
+    },
+    "componentRuleRetired" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The component is retired."
+          }
+        }
+      }
+    },
+    "componentRuleServiceRecordGone" : {
+      "comment" : "Why a component change was refused, in an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That service record was deleted."
           }
         }
       }
@@ -705,6 +1233,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select a Bike"
+          }
+        }
+      }
+    },
+    "serviceStatusDue" : {
+      "comment" : "A component's service status, beside it in the bike screen's component list. A measure of its interval is at 90% or more.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due"
+          }
+        }
+      }
+    },
+    "serviceStatusFine" : {
+      "comment" : "A component's service status, beside it in the bike screen's component list. No measure of its interval is due.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine"
+          }
+        }
+      }
+    },
+    "serviceStatusOverdue" : {
+      "comment" : "A component's service status, beside it in the bike screen's component list. A measure of its interval is past 100%.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue"
+          }
+        }
+      }
+    },
+    "serviceStatusUnknown" : {
+      "comment" : "A component's service status, beside it in the bike screen's component list. Its wear isn't known: the bike isn't linked to Strava, or no sync is recent enough.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
           }
         }
       }

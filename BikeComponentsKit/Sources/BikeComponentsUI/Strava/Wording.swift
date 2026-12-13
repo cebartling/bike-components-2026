@@ -128,6 +128,35 @@ enum Wording {
         case .notOffered, .alreadyLinked, .disconnecting: nil
         }
     }
+
+    static func componentRule(_ error: ComponentRuleError) -> LocalizedStringResource {
+        switch error {
+        case .afterNow: .componentRuleAfterNow
+        case .endNotAfterStart: .componentRuleEndNotAfterStart
+        case .overlaps: .componentRuleOverlaps
+        case .retired: .componentRuleRetired
+        case .afterRetirement: .componentRuleAfterRetirement
+        case .notInstalled: .componentRuleNotInstalled
+        case .alreadyInstalled: .componentRuleAlreadyInstalled
+        case .installationGone: .componentRuleInstallationGone
+        case .serviceRecordGone: .componentRuleServiceRecordGone
+        }
+    }
+
+    static func addComponent(_ failure: AddComponentModel.Failure) -> LocalizedStringResource {
+        switch failure {
+        case .bikeGone: .addComponentBikeGone
+        case let .refused(error): componentRule(error)
+        case let .repository(error): repository(error)
+        }
+    }
+
+    static func detail(_ failure: AddComponentModel.Failure) -> String? {
+        switch failure {
+        case let .repository(error): detail(error)
+        case .bikeGone, .refused: nil
+        }
+    }
 }
 
 /// The connection status's words, symbol and color (ADR-0019): the color goes on the symbol only.

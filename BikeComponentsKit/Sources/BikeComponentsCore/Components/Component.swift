@@ -2,7 +2,7 @@ import Foundation
 
 /// A part the user tracks: on a bike, a spare, or retired (ADR-0034). Which bike it is on
 /// comes from its installations, held with it by `ComponentHistory`.
-package struct Component: Sendable, Equatable {
+public struct Component: Sendable, Equatable {
     package let id: UUID
     package let kind: ComponentKind
     package let name: String?

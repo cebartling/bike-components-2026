@@ -6,7 +6,7 @@ import Foundation
 /// apply them, so the rules are tested here and not in each adapter. A rule method checks only
 /// the change it makes, against the installations as Core reads them, and a refused change
 /// leaves the history as it was.
-package struct ComponentHistory: Sendable, Equatable {
+public struct ComponentHistory: Sendable, Equatable {
     package private(set) var component: Component
     /// As Core reads them (`reading(_:retired:)`): in start order, then by `UUID`.
     package private(set) var installations: [Installation]

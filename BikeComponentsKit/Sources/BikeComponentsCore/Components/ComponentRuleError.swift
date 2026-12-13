@@ -2,7 +2,7 @@ import Foundation
 
 /// Why `ComponentHistory` refused a change (ADR-0034, ADR-0011). A refused change leaves the
 /// history as it was.
-package enum ComponentRuleError: Error, Sendable, Equatable {
+public enum ComponentRuleError: Error, Sendable, Equatable {
     /// A start, end, retirement or service date is later than now.
     case afterNow
     /// An installation would end at or before its start.
