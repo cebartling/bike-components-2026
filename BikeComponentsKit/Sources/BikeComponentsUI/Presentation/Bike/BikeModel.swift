@@ -66,7 +66,7 @@ public final class BikeModel {
     private let now: () -> Date
     private let calendar: Calendar
     private let makeLinkBikeModel: (LinkBikeModel.Target) -> LinkBikeModel
-    private let makeAddComponentModel: (UUID) -> AddComponentModel
+    private let makeAddComponentModel: (AddComponentModel.Target) -> AddComponentModel
 
     public init(
         id: UUID,
@@ -77,7 +77,7 @@ public final class BikeModel {
         now: @escaping () -> Date,
         calendar: Calendar,
         makeLinkBikeModel: @escaping (LinkBikeModel.Target) -> LinkBikeModel,
-        makeAddComponentModel: @escaping (UUID) -> AddComponentModel,
+        makeAddComponentModel: @escaping (AddComponentModel.Target) -> AddComponentModel,
     ) {
         self.id = id
         self.bikeRepository = bikeRepository
@@ -111,7 +111,7 @@ public final class BikeModel {
 
     /// The add-component sheet's model for this bike, which its view keeps (ADR-0014).
     func makeAddModel() -> AddComponentModel {
-        makeAddComponentModel(id)
+        makeAddComponentModel(.bike(id))
     }
 
     /// Reads the bikes, the cache and the components. The view calls it on appearing, whenever
@@ -128,7 +128,7 @@ public final class BikeModel {
             let date = now()
             let components = histories
                 .filter { $0.bikeID == id }
-                .sorted(by: Self.listOrder)
+                .sorted(by: ComponentHistory.listOrder)
                 .map { history in
                     ComponentOnBike(
                         component: history.component,
@@ -177,31 +177,6 @@ public final class BikeModel {
     /// The failure's alert was closed.
     func dismissFailure() {
         failure = nil
-    }
-
-    private static func listOrder(_ left: ComponentHistory, _ right: ComponentHistory) -> Bool {
-        if left.component.kind != right.component.kind {
-            return kindOrder(left.component.kind) < kindOrder(right.component.kind)
-        }
-        switch (left.component.name, right.component.name) {
-        case let (left?, right?):
-            let order = left.compare(right, options: [.caseInsensitive, .numeric])
-            if order != .orderedSame {
-                return order == .orderedAscending
-            }
-        case (.some, nil):
-            return true
-        case (nil, .some):
-            return false
-        case (nil, nil):
-            break
-        }
-        return left.component.id < right.component.id
-    }
-
-    /// The kind's place in Core's fixed list, which holds every kind.
-    private static func kindOrder(_ kind: ComponentKind) -> Int {
-        ComponentKind.allCases.firstIndex(of: kind) ?? ComponentKind.allCases.endIndex
     }
 
     /// Counted once, when the screen first finds the bike gone.

@@ -176,7 +176,8 @@ struct Fakes {
         )
     }
 
-    /// The root screen's model over these fakes, with `syncModel` behind it and its Strava screen.
+    /// The root screen's model over these fakes, with `syncModel` behind it and its Spares & retired
+    /// and Strava screens.
     func rootModel(syncModel: SyncModel) -> RootModel {
         RootModel(
             bikeRepository: bikeRepository,
@@ -184,6 +185,7 @@ struct Fakes {
             syncModel: syncModel,
             now: { now },
             makeBikeModel: { bikeModel(id: $0, syncModel: syncModel) },
+            makeSparesModel: { sparesModel(syncModel: syncModel) },
             makeStravaModel: {
                 StravaModel(
                     connection: connection,
@@ -208,13 +210,26 @@ struct Fakes {
             now: { now },
             calendar: utcCalendar,
             makeLinkBikeModel: { linkBikeModel($0, syncModel: syncModel) },
-            makeAddComponentModel: { addComponentModel(bikeID: $0) },
+            makeAddComponentModel: addComponentModel,
         )
     }
 
-    /// The add-component sheet's model for bike `bikeID` over these fakes.
-    func addComponentModel(bikeID: UUID) -> AddComponentModel {
-        AddComponentModel(bikeID: bikeID, componentRepository: componentRepository, now: { now })
+    /// The Spares & retired screen's model over these fakes, with `syncModel` behind it.
+    func sparesModel(syncModel: SyncModel) -> SparesModel {
+        SparesModel(
+            bikeRepository: bikeRepository,
+            componentRepository: componentRepository,
+            cache: cache,
+            syncModel: syncModel,
+            now: { now },
+            calendar: utcCalendar,
+            makeAddComponentModel: addComponentModel,
+        )
+    }
+
+    /// The add-component sheet's model for `target` over these fakes.
+    func addComponentModel(_ target: AddComponentModel.Target) -> AddComponentModel {
+        AddComponentModel(target: target, componentRepository: componentRepository, now: { now })
     }
 
     /// The link sheet's model for `target` over these fakes, with `syncModel` behind it.

@@ -3,10 +3,18 @@ import Foundation
 import Observation
 
 /// The add-component sheet (ADR-0034): a new component's kind, fields and service interval,
-/// installed on a bike at a time defaulting to now. A bike that is gone by the time it saves
-/// is said so, and nothing is added.
+/// installed on a bike at a time defaulting to now, or added as a spare. A bike that is gone by
+/// the time it saves is said so, and nothing is added.
 @Observable
 public final class AddComponentModel {
+    /// Where the new component goes.
+    public enum Target: Equatable {
+        /// Installed on the bike, from `installed`.
+        case bike(UUID)
+        /// A spare, on no bike: `installed` isn't used.
+        case spare
+    }
+
     /// A failed add, for the sheet's alert (ADR-0011).
     enum Failure: Equatable {
         /// The bike was deleted, on this device or another, or merged away, so nothing was added.
@@ -16,7 +24,7 @@ public final class AddComponentModel {
         case repository(RepositoryError)
     }
 
-    let bikeID: UUID
+    let target: Target
     var kind = ComponentKind.chain
     /// Bound to the sheet's text fields. Trimmed when saved; empty is no value (ADR-0034).
     var name = ""
@@ -27,7 +35,7 @@ public final class AddComponentModel {
     /// Kept only when `hasPurchaseDate` is on.
     var purchased: Date
     /// When the component went on the bike, now by default. Backdating is how a part already on
-    /// the bike gets its earlier rides (ADR-0034).
+    /// the bike gets its earlier rides (ADR-0034). Not used for a spare.
     var installed: Date
     /// The interval's measures as typed, each a whole number or empty for no measure
     /// (ADR-0034). Text, so what is typed reaches the model before Add is tapped, and anything
@@ -44,8 +52,8 @@ public final class AddComponentModel {
     private let componentRepository: any ComponentRepository
     private let now: () -> Date
 
-    public init(bikeID: UUID, componentRepository: any ComponentRepository, now: @escaping () -> Date) {
-        self.bikeID = bikeID
+    public init(target: Target, componentRepository: any ComponentRepository, now: @escaping () -> Date) {
+        self.target = target
         self.componentRepository = componentRepository
         self.now = now
         let date = now()
@@ -88,11 +96,13 @@ public final class AddComponentModel {
             interval: interval,
         )
         var history = ComponentHistory(component: component, installations: [], serviceRecords: [])
-        do throws(ComponentRuleError) {
-            try history.install(on: bikeID, at: installed, now: now())
-        } catch {
-            failure = .refused(error)
-            return false
+        if case let .bike(bikeID) = target {
+            do throws(ComponentRuleError) {
+                try history.install(on: bikeID, at: installed, now: now())
+            } catch {
+                failure = .refused(error)
+                return false
+            }
         }
         do throws(RepositoryError) {
             switch try await componentRepository.add(history) {

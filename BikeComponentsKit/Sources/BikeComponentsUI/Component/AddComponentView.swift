@@ -2,9 +2,10 @@ import BikeComponentsCore
 import SwiftUI
 
 /// The add-component sheet (ADR-0034): the kind, fields and service interval of a component
-/// installed on the bike at a time defaulting to now. The interval's distance is a whole number
-/// in km or mi by `DistanceFormat`'s rule, stored in that unit; ride time is in whole hours and
-/// calendar time in whole months. The fields bind text, which the model parses (ADR-0035).
+/// installed on the bike at a time defaulting to now, or added as a spare. The interval's
+/// distance is a whole number in km or mi by `DistanceFormat`'s rule, stored in that unit; ride
+/// time is in whole hours and calendar time in whole months. The fields bind text, which the
+/// model parses (ADR-0035).
 struct AddComponentView: View {
     @State private var model: AddComponentModel
     @Environment(\.dismiss) private var dismiss
@@ -70,8 +71,10 @@ struct AddComponentView: View {
                 }
             }
             Section {
-                DatePicker(selection: $model.installed, displayedComponents: [.date, .hourAndMinute]) {
-                    Text(.componentInstalledPicker)
+                if case .bike = model.target {
+                    DatePicker(selection: $model.installed, displayedComponents: [.date, .hourAndMinute]) {
+                        Text(.componentInstalledPicker)
+                    }
                 }
                 Toggle(isOn: $model.hasPurchaseDate) {
                     Text(.componentPurchaseDateToggle)

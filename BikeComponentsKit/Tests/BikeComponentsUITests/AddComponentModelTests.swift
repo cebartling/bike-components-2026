@@ -89,7 +89,7 @@ private func storedHistories(_ fakes: Fakes) async throws -> [ComponentHistory] 
 struct `Add component sheet` {
     @Test func `a component is added on the bike from the time chosen`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.kind = .tyre
         model.name = " Front "
         model.brand = "Brand"
@@ -121,8 +121,28 @@ struct `Add component sheet` {
         #expect(model.failure == nil)
     }
 
+    /// The installation time isn't used: a spare is on no bike (ADR-0034).
+    @Test func `a spare is added with no installation`() async throws {
+        let fakes = fakes()
+        let model = fakes.addComponentModel(.spare)
+        model.kind = .cassette
+        model.name = "Spare"
+        model.installed = ago(2 * hour)
+
+        #expect(await model.add(distanceUnit: .kilometers))
+
+        let histories = try await storedHistories(fakes)
+        let history = try #require(histories.first)
+        #expect(histories.count == 1)
+        #expect(history.component.kind == .cassette)
+        #expect(history.component.name == "Spare")
+        #expect(history.installations.isEmpty)
+        #expect(history.bikeID == nil)
+        #expect(model.failure == nil)
+    }
+
     @Test func `the installation time defaults to now, with a chain and no purchase date`() {
-        let model = fakes().addComponentModel(bikeID: bikeID)
+        let model = fakes().addComponentModel(.bike(bikeID))
 
         #expect(model.installed == now)
         #expect(model.kind == .chain)
@@ -132,7 +152,7 @@ struct `Add component sheet` {
 
     @Test func `a purchase date is kept when chosen`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.hasPurchaseDate = true
         model.purchased = ago(30 * 24 * hour)
 
@@ -143,7 +163,7 @@ struct `Add component sheet` {
 
     @Test func `a purchase date that isn't chosen isn't kept`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.purchased = ago(30 * 24 * hour)
 
         #expect(await model.add(distanceUnit: .kilometers))
@@ -155,7 +175,7 @@ struct `Add component sheet` {
     @Test(arguments: [UnitLength.kilometers, .miles])
     func `an interval keeps each measure as typed, the distance in the unit typed`(unit: UnitLength) async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.intervalDistance = "3000"
         model.intervalRideHours = "40"
         model.intervalMonths = "6"
@@ -171,7 +191,7 @@ struct `Add component sheet` {
 
     @Test func `one measure is enough, and the others stay empty`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.intervalMonths = "12"
 
         #expect(await model.add(distanceUnit: .kilometers))
@@ -183,7 +203,7 @@ struct `Add component sheet` {
     /// A pasted number can bring spaces with it.
     @Test func `spaces around a number are ignored`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.intervalRideHours = " 40 "
 
         #expect(await model.add(distanceUnit: .kilometers))
@@ -194,7 +214,7 @@ struct `Add component sheet` {
 
     @Test func `empty interval fields add a component that isn't tracked`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.intervalDistance = " "
 
         #expect(await model.add(distanceUnit: .kilometers))
@@ -218,7 +238,7 @@ struct `Add component sheet` {
     ])
     func `a measure that isn't a whole number above zero can't be added`(fields: IntervalFields) async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.intervalDistance = fields.distance
         model.intervalRideHours = fields.hours
         model.intervalMonths = fields.months
@@ -232,7 +252,7 @@ struct `Add component sheet` {
     /// ADR-0034: a sheet whose bike is gone by the time it saves says so and adds nothing.
     @Test func `a bike that is gone says so and adds nothing`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         try await fakes.bikeRepository.delete(bikeID)
 
         #expect(await !model.add(distanceUnit: .kilometers))
@@ -243,7 +263,7 @@ struct `Add component sheet` {
 
     @Test func `an installation after now is refused and adds nothing`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.installed = now.addingTimeInterval(hour)
 
         #expect(await !model.add(distanceUnit: .kilometers))
@@ -256,7 +276,7 @@ struct `Add component sheet` {
     /// the failure.
     @Test func `an add retried after a refusal adds the component once`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
         model.installed = now.addingTimeInterval(hour)
         #expect(await !model.add(distanceUnit: .kilometers))
         model.installed = ago(hour)
@@ -271,7 +291,7 @@ struct `Add component sheet` {
         let fakes = fakes()
         let probe = AddProbe()
         let repository = ProbingComponentRepository(fake: fakes.componentRepository) { await probe.look() }
-        let model = AddComponentModel(bikeID: bikeID, componentRepository: repository, now: { now })
+        let model = AddComponentModel(target: .bike(bikeID), componentRepository: repository, now: { now })
         probe.model = model
 
         #expect(await model.add(distanceUnit: .kilometers))
@@ -283,7 +303,7 @@ struct `Add component sheet` {
     }
 
     @Test func `a store failure shows and adds nothing`() async {
-        let model = fakes(failures: [.add: .storeFailed(detail: "Save: X 1")]).addComponentModel(bikeID: bikeID)
+        let model = fakes(failures: [.add: .storeFailed(detail: "Save: X 1")]).addComponentModel(.bike(bikeID))
 
         #expect(await !model.add(distanceUnit: .kilometers))
 
@@ -294,7 +314,7 @@ struct `Add component sheet` {
     /// after a save that failed late, adds it once (ADR-0034).
     @Test func `adding twice adds the component once`() async throws {
         let fakes = fakes()
-        let model = fakes.addComponentModel(bikeID: bikeID)
+        let model = fakes.addComponentModel(.bike(bikeID))
 
         #expect(await model.add(distanceUnit: .kilometers))
         #expect(await model.add(distanceUnit: .kilometers))
@@ -303,7 +323,7 @@ struct `Add component sheet` {
     }
 
     @Test func `dismissing the failure clears it`() async {
-        let model = fakes(failures: [.add: .storeFailed(detail: "Save: X 1")]).addComponentModel(bikeID: bikeID)
+        let model = fakes(failures: [.add: .storeFailed(detail: "Save: X 1")]).addComponentModel(.bike(bikeID))
         _ = await model.add(distanceUnit: .kilometers)
 
         model.dismissFailure()
