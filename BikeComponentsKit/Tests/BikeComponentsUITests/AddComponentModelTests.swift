@@ -121,13 +121,14 @@ struct `Add component sheet` {
         #expect(model.failure == nil)
     }
 
-    /// The installation time isn't used: a spare is on no bike (ADR-0034).
+    /// The installation time isn't used, not even checked: a spare is on no bike (ADR-0034), and
+    /// an installation after now would be refused.
     @Test func `a spare is added with no installation`() async throws {
         let fakes = fakes()
         let model = fakes.addComponentModel(.spare)
         model.kind = .cassette
         model.name = "Spare"
-        model.installed = ago(2 * hour)
+        model.installed = now.addingTimeInterval(hour)
 
         #expect(await model.add(distanceUnit: .kilometers))
 
