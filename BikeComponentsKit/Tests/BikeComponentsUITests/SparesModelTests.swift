@@ -51,6 +51,35 @@ struct `Spares and retired screen` {
         ))
     }
 
+    /// The chain was on the linked bike for the ride, so its distance counts: the status needs the
+    /// bikes and the cache.
+    @Test func `a spare's status counts the cached rides from its earlier installations`() async {
+        let chain = component(.chain, interval: ServiceInterval(
+            distance: Measurement(value: 100, unit: .kilometers),
+            rideTime: nil,
+            months: nil,
+        ))
+        var fakes = fakes(
+            bikes: [Bike(id: bikeID, gearID: "b1", name: nil)],
+            histories: [history(chain, on: bikeID, from: ago(10 * day), until: ago(day))],
+        )
+        var snapshot = StravaSnapshot.empty
+        snapshot.saveBikes([.fixture(gearID: "b1")], seenBy: ago(hour))
+        let ride = StravaActivity.fixture(
+            gearID: "b1",
+            start: ago(2 * day),
+            distance: Measurement(value: 120, unit: .kilometers),
+        )
+        snapshot.saveRides([ride], seenBy: ago(hour), resumeBefore: ago(2 * day))
+        snapshot.completeSync(startedAt: ago(hour))
+        fakes.cache = FakeStravaCache(snapshot: snapshot, failures: [:])
+        let model = fakes.sparesModel(syncModel: fakes.model())
+
+        await model.load()
+
+        #expect(shown(model)?.spares == [SparesModel.Spare(component: chain, status: .overdue)])
+    }
+
     @Test func `components on a bike aren't listed`() async {
         let model = fakes(
             bikes: [Bike(id: bikeID, gearID: nil, name: nil)],
