@@ -151,7 +151,7 @@ struct `Linking a Strava bike` {
         FailedCall(target: .existingBike(id(1)), method: .save, calls: [.bikes, .save]),
         FailedCall(target: .existingBike(id(1)), method: .bikes, calls: [.bikes]),
     ], [RepositoryError.gearIDTaken(heldBy: id(2)), .storeFailed(detail: "NSCocoaErrorDomain 134030")])
-    func `a failed store call is thrown at once`(call: FailedCall, failure: RepositoryError) async throws {
+    func `a failed store call is thrown at once`(call: FailedCall, failure: RepositoryError) async {
         let unlinked = Bike(id: id(1), gearID: nil, name: nil)
         let repository = FakeBikeRepository(bikes: [unlinked], failures: [call.method: failure])
 
@@ -163,7 +163,7 @@ struct `Linking a Strava bike` {
         #expect(repository.storedBikes == [unlinked])
     }
 
-    @Test func `a failed cache load is thrown, writing nothing`() async throws {
+    @Test func `a failed cache load is thrown, writing nothing`() async {
         let failure = RepositoryError.unreadableRecord(detail: "cache version 0")
         let repository = FakeBikeRepository(bikes: [], failures: [:])
         let failing = cache([stravaBike], failures: [.load: failure])

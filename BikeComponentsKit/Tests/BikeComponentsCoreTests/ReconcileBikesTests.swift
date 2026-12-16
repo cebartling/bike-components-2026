@@ -70,7 +70,7 @@ struct `Reconciling bikes` {
     }
 
     @Test(arguments: [FakeBikeRepository.Method.bikes, .merge])
-    func `a failed store call is thrown`(method: FakeBikeRepository.Method) async throws {
+    func `a failed store call is thrown`(method: FakeBikeRepository.Method) async {
         let failure = RepositoryError.storeFailed(detail: "NSCocoaErrorDomain 134030")
         let repository = FakeBikeRepository(bikes: [bike(1, "b1"), bike(2, "b1")], failures: [method: failure])
 
