@@ -119,6 +119,26 @@ struct `Spares and retired screen` {
         #expect(model.content == .failed(.unreadableRecord(detail: "ComponentRecord without a kind")))
     }
 
+    @Test func `bikes that can't be read fail the load`() async {
+        var fakes = fakes(bikes: [], histories: [])
+        fakes.bikeRepository = FakeBikeRepository(bikes: [], failures: [.bikes: .storeFailed(detail: "Fetch: X 1")])
+        let model = fakes.sparesModel(syncModel: Fakes().model())
+
+        await model.load()
+
+        #expect(model.content == .failed(.storeFailed(detail: "Fetch: X 1")))
+    }
+
+    @Test func `a cache that can't be read fails the load`() async {
+        var fakes = fakes(bikes: [], histories: [])
+        fakes.cache = FakeStravaCache(snapshot: .empty, failures: [.load: .storeFailed(detail: "Cache read: X 1")])
+        let model = fakes.sparesModel(syncModel: Fakes().model())
+
+        await model.load()
+
+        #expect(model.content == .failed(.storeFailed(detail: "Cache read: X 1")))
+    }
+
     @Test func `the add sheet adds a spare`() {
         let model = fakes(bikes: [], histories: []).sparesModel(syncModel: Fakes().model())
 
