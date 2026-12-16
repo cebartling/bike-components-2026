@@ -38,7 +38,7 @@
       }
     },
     "addComponentTitle" : {
-      "comment" : "Title of the sheet that adds a component to a bike.",
+      "comment" : "Title of the sheet that adds a component to a bike or as a spare.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1377,6 +1377,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strava's answer couldn't be read."
+          }
+        }
+      }
+    },
+    "sparesAddButton" : {
+      "comment" : "Button in the Spares & Retired screen's spares section that opens the add-component sheet for a spare.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Spare"
+          }
+        }
+      }
+    },
+    "sparesLoadFailedTitle" : {
+      "comment" : "Shown on the Spares & Retired screen when the components couldn't be read; a detail and a retry follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read the Components"
+          }
+        }
+      }
+    },
+    "sparesNoRetired" : {
+      "comment" : "Shown in the Spares & Retired screen's retired section when there are none.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No retired components."
+          }
+        }
+      }
+    },
+    "sparesNone" : {
+      "comment" : "Shown in the Spares & Retired screen's spares section when there are none.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spares."
+          }
+        }
+      }
+    },
+    "sparesRetiredSection" : {
+      "comment" : "Header of the Spares & Retired screen's section listing the retired components.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retired"
+          }
+        }
+      }
+    },
+    "sparesSection" : {
+      "comment" : "Header of the Spares & Retired screen's section listing the components on no bike.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spares"
+          }
+        }
+      }
+    },
+    "sparesTitle" : {
+      "comment" : "Title of the Spares & Retired screen, and its entry in the root screen's sidebar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spares & Retired"
           }
         }
       }

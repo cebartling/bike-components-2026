@@ -6,58 +6,6 @@ import Testing
 
 private let bikeID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
 private let otherBikeID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
-private let day: TimeInterval = 24 * hour
-
-/// Both repositories over one app data holding `bikes` and `histories`, as the store holds them.
-private func fakes(
-    bikes: [Bike],
-    histories: [ComponentHistory],
-    failures: [FakeComponentRepository.Method: RepositoryError] = [:],
-) -> Fakes {
-    let data = FakeAppData(
-        bikes: bikes,
-        components: histories.map(\.component),
-        installations: histories.flatMap(\.installations),
-        serviceRecords: histories.flatMap(\.serviceRecords),
-    )
-    var fakes = Fakes()
-    fakes.bikeRepository = FakeBikeRepository(data: data, failures: [:])
-    fakes.componentRepository = FakeComponentRepository(data: data, failures: failures)
-    return fakes
-}
-
-private func component(
-    _ kind: ComponentKind,
-    name: String? = nil,
-    interval: ServiceInterval? = nil,
-    retired: Date? = nil,
-) -> Component {
-    Component(
-        id: UUID(),
-        kind: kind,
-        name: name,
-        brand: nil,
-        model: nil,
-        notes: nil,
-        purchased: nil,
-        retired: retired,
-        interval: interval,
-    )
-}
-
-/// `component` with one installation on `bike` from `start` until `end`.
-private func history(
-    _ component: Component,
-    on bike: UUID,
-    from start: Date,
-    until end: Date? = nil,
-) -> ComponentHistory {
-    ComponentHistory(
-        component: component,
-        installations: [Installation(id: UUID(), componentID: component.id, bikeID: bike, start: start, end: end)],
-        serviceRecords: [],
-    )
-}
 
 private func shownComponents(_ model: BikeModel) -> [BikeModel.ComponentOnBike]? {
     guard case let .shown(shown) = model.content else {
@@ -176,6 +124,6 @@ struct `Bike screen components` {
         model.showAddComponent()
 
         #expect(model.sheet == .addComponent)
-        #expect(model.makeAddModel().bikeID == bikeID)
+        #expect(model.makeAddModel().target == .bike(bikeID))
     }
 }

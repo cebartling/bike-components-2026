@@ -144,30 +144,12 @@ struct BikeView: View {
             if components.isEmpty {
                 Text(.bikeNoComponents).foregroundStyle(.secondary)
             }
-            ForEach(components, id: \.component.id) { component in
-                componentRow(component)
+            ForEach(components, id: \.component.id) { shown in
+                ComponentRow(component: shown.component, status: shown.status)
             }
             Button(.bikeAddComponentButton, systemImage: "plus") { model.showAddComponent() }
         } header: {
             Text(.bikeComponentsSection)
-        }
-    }
-
-    /// The kind, the name the user typed under it, and the status, its color on the symbol only.
-    private func componentRow(_ shown: BikeModel.ComponentOnBike) -> some View {
-        LabeledContent {
-            if let status = shown.status {
-                Label {
-                    Text(status.words)
-                } icon: {
-                    Image(systemName: status.symbol).foregroundStyle(status.color)
-                }
-            }
-        } label: {
-            Text(shown.component.kind.words)
-            if let name = shown.component.name {
-                Text(verbatim: name)
-            }
         }
     }
 

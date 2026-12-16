@@ -1,8 +1,8 @@
 import BikeComponentsCore
 import SwiftUI
 
-/// The root screen (ADR-0014): the bikes and the Strava entry in the sidebar, the selected
-/// entry's screen in the detail column.
+/// The root screen (ADR-0014): the bikes and the fixed entries, Spares & retired and Strava, in
+/// the sidebar, the selected entry's screen in the detail column.
 struct RootScreenView: View {
     @Bindable var model: RootModel
 
@@ -30,6 +30,9 @@ struct RootScreenView: View {
                 bikes
             }
             Section {
+                NavigationLink(value: RootModel.Selection.spares) {
+                    Label(.sparesTitle, systemImage: "shippingbox")
+                }
                 NavigationLink(value: RootModel.Selection.strava) {
                     Label(.stravaTitle, systemImage: "arrow.triangle.2.circlepath")
                 }
@@ -85,6 +88,8 @@ struct RootScreenView: View {
         switch model.detail {
         case let .bike(bikeModel):
             BikeView(model: bikeModel)
+        case let .spares(sparesModel):
+            SparesView(model: sparesModel)
         case let .strava(stravaModel):
             StravaView(model: stravaModel)
         case nil:

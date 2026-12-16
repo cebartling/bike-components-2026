@@ -102,6 +102,17 @@ struct `Root screen` {
         }
     }
 
+    @Test func `selecting Spares & retired builds its screen`() {
+        let model = model(Fakes())
+
+        model.selection = .spares
+
+        guard case .spares = model.detail else {
+            Issue.record("Expected the Spares & retired screen, got \(String(describing: model.detail))")
+            return
+        }
+    }
+
     @Test func `selecting a bike shows that bike`() {
         let model = model(Fakes())
 
@@ -186,13 +197,14 @@ struct `Root screen` {
         #expect(model.selection == .bike(id(1)))
     }
 
-    @Test func `a reload keeps the Strava entry selected`() async {
+    @Test(arguments: [RootModel.Selection.strava, .spares])
+    func `a reload keeps a fixed entry selected`(_ entry: RootModel.Selection) async {
         let model = model(Fakes())
-        model.selection = .strava
+        model.selection = entry
 
         await model.load()
 
-        #expect(model.selection == .strava)
+        #expect(model.selection == entry)
     }
 
     @Test func `the detail's saved writes are counted for the sidebar's reload`() async {

@@ -2,20 +2,22 @@ import BikeComponentsCore
 import Foundation
 import Observation
 
-/// The root screen (ADR-0014): the sidebar's bikes and Strava entry, the selection, and the
-/// detail column's model, built whenever the selection changes. The model never selects on
-/// its own.
+/// The root screen (ADR-0014): the sidebar's bikes and its fixed entries, Spares & retired
+/// (ADR-0034) and Strava, the selection, and the detail column's model, built whenever the
+/// selection changes. The model never selects on its own.
 @Observable
 public final class RootModel {
     /// A sidebar entry.
     enum Selection: Hashable {
         case bike(UUID)
+        case spares
         case strava
     }
 
     /// The selected entry's screen.
     enum Detail {
         case bike(BikeModel)
+        case spares(SparesModel)
         case strava(StravaModel)
     }
 
@@ -61,6 +63,7 @@ public final class RootModel {
     private let cache: any StravaCache
     private let now: () -> Date
     private let makeBikeModel: (UUID) -> BikeModel
+    private let makeSparesModel: () -> SparesModel
     private let makeStravaModel: () -> StravaModel
     private let makeLinkBikeModel: (LinkBikeModel.Target) -> LinkBikeModel
 
@@ -70,6 +73,7 @@ public final class RootModel {
         syncModel: SyncModel,
         now: @escaping () -> Date,
         makeBikeModel: @escaping (UUID) -> BikeModel,
+        makeSparesModel: @escaping () -> SparesModel,
         makeStravaModel: @escaping () -> StravaModel,
         makeLinkBikeModel: @escaping (LinkBikeModel.Target) -> LinkBikeModel,
     ) {
@@ -78,6 +82,7 @@ public final class RootModel {
         self.syncModel = syncModel
         self.now = now
         self.makeBikeModel = makeBikeModel
+        self.makeSparesModel = makeSparesModel
         self.makeStravaModel = makeStravaModel
         self.makeLinkBikeModel = makeLinkBikeModel
     }
@@ -93,13 +98,14 @@ public final class RootModel {
     }
 
     /// The detail's saved writes, so the view reloads the sidebar after them (ADR-0014). The
-    /// Strava screen's writes move `syncModel.savedChanges` instead. Only the current detail's
+    /// Strava screen's writes move `syncModel.savedChanges` instead, and Spares & retired's
+    /// component writes don't change the sidebar (ADR-0034). Only the current detail's
     /// counter is read: a write that finishes after the selection changed isn't seen until the
     /// sidebar's next reload, and replacing the detail after a write reloads the sidebar once more.
     var detailSavedChanges: Int {
         switch detail {
         case let .bike(bikeModel): bikeModel.savedChanges
-        case .strava, nil: 0
+        case .spares, .strava, nil: 0
         }
     }
 
@@ -126,6 +132,7 @@ public final class RootModel {
     private func makeDetail(_ selection: Selection?) -> Detail? {
         switch selection {
         case let .bike(id): .bike(makeBikeModel(id))
+        case .spares: .spares(makeSparesModel())
         case .strava: .strava(makeStravaModel())
         case nil: nil
         }
