@@ -29,7 +29,9 @@ struct SparesView: View {
                         Text(.sparesNone).foregroundStyle(.secondary)
                     }
                     ForEach(shown.spares, id: \.component.id) { spare in
-                        ComponentRow(component: spare.component, status: spare.status)
+                        NavigationLink(value: RootModel.Route.component(spare.component.id)) {
+                            ComponentRow(component: spare.component, status: spare.status)
+                        }
                     }
                     Button(.sparesAddButton, systemImage: "plus") { model.showAddSpare() }
                 } header: {
@@ -40,7 +42,9 @@ struct SparesView: View {
                         Text(.sparesNoRetired).foregroundStyle(.secondary)
                     }
                     ForEach(shown.retired, id: \.id) { component in
-                        ComponentRow(component: component, status: nil)
+                        NavigationLink(value: RootModel.Route.component(component.id)) {
+                            ComponentRow(component: component, status: nil)
+                        }
                     }
                 } header: {
                     Text(.sparesRetiredSection)

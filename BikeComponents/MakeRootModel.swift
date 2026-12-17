@@ -3,8 +3,8 @@ import BikeComponentsUI
 import Foundation
 
 /// The root screen's model factory, with the bike, Spares & retired and Strava screens' factories
-/// for its detail column and the link sheet's, shared by the sidebar's add button and the bike
-/// screen (ADR-0010, ADR-0014).
+/// for its detail column, the component screen's for its pushed route, and the link sheet's,
+/// shared by the sidebar's add button and the bike screen (ADR-0010, ADR-0014).
 func makeRootModelFactory(
     bikeRepository: any BikeRepository,
     componentRepository: any ComponentRepository,
@@ -26,6 +26,12 @@ func makeRootModelFactory(
         cache: cache,
         syncModel: syncModel,
     )
+    let makeComponentModel = makeComponentModelFactory(
+        bikeRepository: bikeRepository,
+        componentRepository: componentRepository,
+        cache: cache,
+        syncModel: syncModel,
+    )
     return {
         RootModel(
             bikeRepository: bikeRepository,
@@ -36,6 +42,7 @@ func makeRootModelFactory(
             makeSparesModel: makeSparesModel,
             makeStravaModel: makeStravaModel,
             makeLinkBikeModel: makeLinkBikeModel,
+            makeComponentModel: makeComponentModel,
         )
     }
 }

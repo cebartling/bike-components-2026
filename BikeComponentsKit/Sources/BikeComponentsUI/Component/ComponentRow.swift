@@ -10,11 +10,7 @@ struct ComponentRow: View {
     var body: some View {
         LabeledContent {
             if let status {
-                Label {
-                    Text(status.words)
-                } icon: {
-                    Image(systemName: status.symbol).foregroundStyle(status.color)
-                }
+                ServiceStatusLabel(status: status)
             }
         } label: {
             Text(component.kind.words)

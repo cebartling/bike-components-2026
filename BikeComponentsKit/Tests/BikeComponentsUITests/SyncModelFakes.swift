@@ -196,6 +196,20 @@ struct Fakes {
                 )
             },
             makeLinkBikeModel: { linkBikeModel($0, syncModel: syncModel) },
+            makeComponentModel: { componentModel(id: $0, syncModel: syncModel) },
+        )
+    }
+
+    /// The component screen's model for component `id` over these fakes, with `syncModel` behind it.
+    func componentModel(id: UUID, syncModel: SyncModel) -> ComponentModel {
+        ComponentModel(
+            id: id,
+            bikeRepository: bikeRepository,
+            componentRepository: componentRepository,
+            cache: cache,
+            syncModel: syncModel,
+            now: { now },
+            calendar: utcCalendar,
         )
     }
 

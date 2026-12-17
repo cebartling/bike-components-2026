@@ -145,7 +145,9 @@ struct BikeView: View {
                 Text(.bikeNoComponents).foregroundStyle(.secondary)
             }
             ForEach(components, id: \.component.id) { shown in
-                ComponentRow(component: shown.component, status: shown.status)
+                NavigationLink(value: RootModel.Route.component(shown.component.id)) {
+                    ComponentRow(component: shown.component, status: shown.status)
+                }
             }
             Button(.bikeAddComponentButton, systemImage: "plus") { model.showAddComponent() }
         } header: {
