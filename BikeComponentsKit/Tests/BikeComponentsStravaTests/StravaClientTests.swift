@@ -126,7 +126,7 @@ struct `Strava client` {
     func `a status that isn't retried maps to its case after one request`(
         status: Int,
         error: SourceError,
-    ) async throws {
+    ) async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: status)]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -139,7 +139,7 @@ struct `Strava client` {
     }
 
     @Test(arguments: [500, 502, 503, 504])
-    func `a server error is retried twice, after 1 and 2 seconds, then reported`(status: Int) async throws {
+    func `a server error is retried twice, after 1 and 2 seconds, then reported`(status: Int) async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: status)]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -162,7 +162,7 @@ struct `Strava client` {
         #expect(sleep.durations == [.seconds(1)])
     }
 
-    @Test func `a transient network error is retried twice, then reported by code name and number`() async throws {
+    @Test func `a transient network error is retried twice, then reported by code name and number`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.timedOut))]])
         let sleep = RecordingSleep(cancels: false)
 
@@ -175,7 +175,7 @@ struct `Strava client` {
     }
 
     @Test(arguments: [URLError.Code.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff])
-    func `being offline is reported at once`(code: URLError.Code) async throws {
+    func `being offline is reported at once`(code: URLError.Code) async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(code))]])
 
         await #expect(throws: SourceError.offline) {
@@ -185,7 +185,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a cancelled URL error while the task isn't cancelled is unavailable and not retried`() async throws {
+    @Test func `a cancelled URL error while the task isn't cancelled is unavailable and not retried`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.cancelled))]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: URLError cancelled (-999)")) {
@@ -195,7 +195,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a body that doesn't decode names the endpoint and is not retried`() async throws {
+    @Test func `a body that doesn't decode names the endpoint and is not retried`() async {
         let noBikes = Data(#"{"id": 1}"#.utf8)
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: 200, body: noBikes)]])
 
@@ -226,7 +226,7 @@ struct `Strava client` {
         #expect(sleep.durations.isEmpty)
     }
 
-    @Test func `a retry wait that is cancelled is cancelled`() async throws {
+    @Test func `a retry wait that is cancelled is cancelled`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.response(status: 503)]])
         let sleep = RecordingSleep(cancels: true)
 
@@ -238,7 +238,7 @@ struct `Strava client` {
         #expect(sleep.durations == [.seconds(1)])
     }
 
-    @Test func `an error that isn't a URL error is unavailable, named by its type, and not retried`() async throws {
+    @Test func `an error that isn't a URL error is unavailable, named by its type, and not retried`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(TransportBug())]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: TransportBug")) {
@@ -248,7 +248,7 @@ struct `Strava client` {
         #expect(transport.requests.count == 1)
     }
 
-    @Test func `a URL error code without a name is reported by its number after its retries`() async throws {
+    @Test func `a URL error code without a name is reported by its number after its retries`() async {
         let transport = FakeHTTPTransport(answers: [athleteKey: [.failure(URLError(.badURL))]])
 
         await #expect(throws: SourceError.unavailable(detail: "GET /athlete: URLError code (-1000)")) {

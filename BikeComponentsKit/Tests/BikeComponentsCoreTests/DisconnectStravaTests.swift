@@ -85,7 +85,7 @@ struct `Disconnecting Strava` {
         #expect(cache.snapshot == .empty)
     }
 
-    @Test func `a cancelled revoke deletes nothing`() async throws {
+    @Test func `a cancelled revoke deletes nothing`() async {
         let connection = connection(failures: [.revoke: .cancelled])
         let cache = filledCache()
         let bikes = linkedBikes()
@@ -99,7 +99,7 @@ struct `Disconnecting Strava` {
         #expect(bikes.calls.isEmpty)
     }
 
-    @Test func `a failed cache deletion keeps the tokens and the links`() async throws {
+    @Test func `a failed cache deletion keeps the tokens and the links`() async {
         let failure = RepositoryError.storeFailed(detail: "NSCocoaErrorDomain 640")
         let connection = connection()
         let bikes = linkedBikes()
@@ -113,7 +113,7 @@ struct `Disconnecting Strava` {
         #expect(bikes.calls.isEmpty)
     }
 
-    @Test func `a failed unlink keeps the tokens after the cache is deleted`() async throws {
+    @Test func `a failed unlink keeps the tokens after the cache is deleted`() async {
         let failure = RepositoryError.storeFailed(detail: "Store save (unlinkAll): NSError disk full")
         let connection = connection()
         let cache = filledCache()
@@ -127,7 +127,7 @@ struct `Disconnecting Strava` {
         #expect(cache.snapshot == .empty)
     }
 
-    @Test func `a failed token deletion is thrown after the cache is deleted`() async throws {
+    @Test func `a failed token deletion is thrown after the cache is deleted`() async {
         let failure = SourceError.unavailable(detail: "Keychain delete: errSecInteractionNotAllowed (-25308)")
         let cache = filledCache()
 
@@ -138,7 +138,7 @@ struct `Disconnecting Strava` {
         #expect(cache.snapshot == .empty)
     }
 
-    @Test func `a cancelled token deletion keeps the tokens after the cache is deleted`() async throws {
+    @Test func `a cancelled token deletion keeps the tokens after the cache is deleted`() async {
         let connection = connection(failures: [.deleteTokens: .cancelled])
         let cache = filledCache()
 

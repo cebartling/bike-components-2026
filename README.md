@@ -15,7 +15,7 @@ Early setup. The project skeleton builds, launches and tests, with no features y
 | Target platforms | iPhone and iPad ([ADR-0002](docs/adr/0002-target-platforms-and-minimum-os-versions.md)) |
 | Minimum OS versions | iOS 27.2, iPadOS 27.2: latest release only, including point releases ([ADR-0002](docs/adr/0002-target-platforms-and-minimum-os-versions.md)) |
 | Apple Developer Program | A development team, for the iCloud (CloudKit) capability and TestFlight ([ADR-0009](docs/adr/0009-sync-and-backup-with-cloudkit.md)) |
-| SwiftFormat, SwiftLint | Installed with Homebrew (`brew install swiftformat swiftlint`), for `just format` and `just lint`, at the versions CI pins (0.64.7 and 0.65.1) ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
+| SwiftFormat, SwiftLint | Installed with Homebrew (`brew install swiftformat swiftlint`), for `just format` and `just lint`, at the versions CI pins (0.64.8 and 0.65.1) ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
 | blueprint | Installed with Homebrew (`brew install mustafanatur/tap/blueprint`), for `just debug-icon`, only when the app icon changes ([ADR-0021](docs/adr/0021-debug-app-icon-with-blueprint.md)) |
 | Distribution | TestFlight only: a `vMAJOR.MINOR.PATCH` tag on `main` builds, signs and uploads a build, once the release workflow exists ([ADR-0017](docs/adr/0017-ci-signing-and-testflight-release.md)) |
 | Audience | The author alone: the project is a spike, with no App Store release or external testers planned; accessibility work is deferred ([ADR-0027](docs/adr/0027-author-only-spike.md), which supersedes [ADR-0022](docs/adr/0022-public-app-store-audience.md)) |
