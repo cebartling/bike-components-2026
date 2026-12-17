@@ -164,6 +164,50 @@ struct `Root screen` {
         #expect(bikeModel.id == id(1))
     }
 
+    @Test func `nothing is pushed until the user pushes a screen`() {
+        let model = model(Fakes())
+
+        model.selection = .spares
+
+        #expect(model.path.isEmpty)
+    }
+
+    @Test func `selecting another entry clears the path`() {
+        let model = model(Fakes())
+        model.selection = .spares
+        model.path = [.component(id(5))]
+
+        model.selection = .bike(id(1))
+
+        #expect(model.path.isEmpty)
+    }
+
+    @Test func `selecting the same entry again keeps the path`() {
+        let model = model(Fakes())
+        model.selection = .spares
+        model.path = [.component(id(5))]
+
+        model.selection = .spares
+
+        #expect(model.path == [.component(id(5))])
+    }
+
+    @Test func `a reload that finds the selected bike gone clears the path`() async {
+        let model = model(Fakes())
+        model.selection = .bike(id(1))
+        model.path = [.component(id(5))]
+
+        await model.load()
+
+        #expect(model.path.isEmpty)
+    }
+
+    @Test func `a component's route shows that component`() {
+        let model = model(Fakes())
+
+        #expect(model.makeComponentModel(id(5)).id == id(5))
+    }
+
     @Test func `a reload that finds the selected bike gone clears the selection`() async {
         let fakes = Fakes()
         let model = model(fakes)

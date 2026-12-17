@@ -421,6 +421,30 @@
         }
       }
     },
+    "componentBikeDeleted" : {
+      "comment" : "Shown on the component screen instead of a bike's name when the bike was deleted while the screen read it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted Bike"
+          }
+        }
+      }
+    },
+    "componentBikeLabel" : {
+      "comment" : "Label of the component screen's row naming the bike the component is on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bike"
+          }
+        }
+      }
+    },
     "componentBrandField" : {
       "comment" : "Label of the add-component sheet's brand field.",
       "extractionState" : "manual",
@@ -433,6 +457,54 @@
         }
       }
     },
+    "componentBrandLabel" : {
+      "comment" : "Label of the component screen's row with the component's brand.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand"
+          }
+        }
+      }
+    },
+    "componentDetailsSection" : {
+      "comment" : "Header of the component screen's section with the component's kind, name, brand, model, where it is and purchase date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
+    "componentGoneTitle" : {
+      "comment" : "Shown on the component screen when the component was deleted, on this device or another.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Component No Longer Exists"
+          }
+        }
+      }
+    },
+    "componentInstallationsSection" : {
+      "comment" : "Header of the component screen's section listing the times the component spent on bikes, newest first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installations"
+          }
+        }
+      }
+    },
     "componentInstalledPicker" : {
       "comment" : "Label of the add-component sheet's date and time picker for when the component went on the bike.",
       "extractionState" : "manual",
@@ -441,6 +513,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installed"
+          }
+        }
+      }
+    },
+    "componentInstalledSince" : {
+      "comment" : "An open installation's dates on the component screen; the argument is the date it started.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@"
           }
         }
       }
@@ -613,6 +697,18 @@
         }
       }
     },
+    "componentKindLabel" : {
+      "comment" : "Label of the component screen's row with the component's kind.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
+          }
+        }
+      }
+    },
     "componentKindOther" : {
       "comment" : "A component kind, shown in the bike screen's component list and the add-component sheet's kind picker.",
       "extractionState" : "manual",
@@ -697,8 +793,92 @@
         }
       }
     },
+    "componentLoadFailedTitle" : {
+      "comment" : "Title shown on the component screen when the component, the bikes or the Strava cache couldn't be read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read the Component"
+          }
+        }
+      }
+    },
+    "componentMeasureEnds" : {
+      "comment" : "Value of the months measure on the component screen; the argument is the date the months run out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends %@"
+          }
+        }
+      }
+    },
+    "componentMeasureEvery" : {
+      "comment" : "Label of a distance or ride-time measure on the component screen; the argument is the interval's distance or ride time, such as 3,000 km or 50 hr.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every %@"
+          }
+        }
+      }
+    },
+    "componentMeasureEveryMonths" : {
+      "comment" : "Label of the months measure on the component screen; the number is the interval's months.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "componentMeasureNotStarted" : {
+      "comment" : "Value of the months measure on the component screen when the component was never installed or serviced.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts when installed or serviced"
+          }
+        }
+      }
+    },
     "componentModelField" : {
       "comment" : "Label of the add-component sheet's model field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "componentModelLabel" : {
+      "comment" : "Label of the component screen's row with the component's model.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -721,8 +901,56 @@
         }
       }
     },
+    "componentNameLabel" : {
+      "comment" : "Label of the component screen's row with the name the user typed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "componentNoInstallations" : {
+      "comment" : "Shown in the component screen's installations section when there are none.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never installed."
+          }
+        }
+      }
+    },
+    "componentNoServiceRecords" : {
+      "comment" : "Shown in the component screen's service history section when there are none.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No services logged."
+          }
+        }
+      }
+    },
     "componentNotesField" : {
       "comment" : "Label of the add-component sheet's notes field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "componentNotesSection" : {
+      "comment" : "Header of the component screen's section with the notes the user typed.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -745,6 +973,18 @@
         }
       }
     },
+    "componentPurchasedLabel" : {
+      "comment" : "Label of the component screen's row with the component's purchase date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchased"
+          }
+        }
+      }
+    },
     "componentPurchasedPicker" : {
       "comment" : "Label of the add-component sheet's date picker for when the component was bought.",
       "extractionState" : "manual",
@@ -753,6 +993,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Purchased"
+          }
+        }
+      }
+    },
+    "componentRetiredLabel" : {
+      "comment" : "Label of the component screen's row with the date the component was retired.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retired"
           }
         }
       }
@@ -861,6 +1113,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That service record was deleted."
+          }
+        }
+      }
+    },
+    "componentServiceRecordsSection" : {
+      "comment" : "Header of the component screen's section listing the services logged, newest first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service History"
+          }
+        }
+      }
+    },
+    "componentServiceSection" : {
+      "comment" : "Header of the component screen's section with the service status and each measure of the service interval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service"
+          }
+        }
+      }
+    },
+    "componentSpare" : {
+      "comment" : "Shown on the component screen's details when the component is on no bike and isn't retired.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spare"
+          }
+        }
+      }
+    },
+    "componentStatusLabel" : {
+      "comment" : "Label of the component screen's row with the component's service status: its most urgent measure.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "componentWearLifetime" : {
+      "comment" : "Label of the component screen's wear row over every installation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime"
+          }
+        }
+      }
+    },
+    "componentWearSection" : {
+      "comment" : "Header of the component screen's section with the distance and ride time counted from Strava rides.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear"
+          }
+        }
+      }
+    },
+    "componentWearThisInterval" : {
+      "comment" : "Label of the component screen's wear row since the service interval started: the latest service, else the first installation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Interval"
           }
         }
       }
@@ -1137,6 +1473,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link Strava Bike"
+          }
+        }
+      }
+    },
+    "missingWearNotSynced" : {
+      "comment" : "Why a component's wear isn't known, on the component screen: no Strava sync completed in the last 48 hours.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear appears after a sync"
+          }
+        }
+      }
+    },
+    "missingWearUnlinked" : {
+      "comment" : "Why a component's wear isn't known, on the component screen: one of its installations is on a bike without a Strava link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bike it was on isn't linked to Strava"
           }
         }
       }
