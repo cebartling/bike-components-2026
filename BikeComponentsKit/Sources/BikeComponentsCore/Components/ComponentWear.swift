@@ -7,7 +7,10 @@ package struct ComponentWear: Sendable, Equatable {
     package let lifetime: WearTotal
     /// Since `ComponentHistory.intervalStart`: what the interval's distance and ride time count.
     package let sinceIntervalStart: WearTotal
-    /// `nil` for a retired component or one without an interval.
+    /// Each measure of the interval, counted from its start: none for a retired component or one
+    /// without an interval.
+    package let measures: [MeasureProgress]
+    /// The most urgent measure: `nil` for a retired component or one without an interval.
     package let status: ServiceStatus?
 
     /// `bikes` give each installation's bike its current gear ID, `snapshot` the cached rides
@@ -21,6 +24,12 @@ package struct ComponentWear: Sendable, Equatable {
             snapshot: snapshot,
             now: now,
         )
-        status = ServiceStatus(history, sinceIntervalStart: sinceIntervalStart, calendar: calendar, now: now)
+        measures = MeasureProgress.measures(
+            of: history,
+            sinceIntervalStart: sinceIntervalStart,
+            calendar: calendar,
+            now: now,
+        )
+        status = ServiceStatus(measures: measures)
     }
 }

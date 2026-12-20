@@ -3,8 +3,8 @@ import Foundation
 import Observation
 
 /// The root screen (ADR-0014): the sidebar's bikes and its fixed entries, Spares & retired
-/// (ADR-0034) and Strava, the selection, and the detail column's model, built whenever the
-/// selection changes. The model never selects on its own.
+/// (ADR-0034) and Strava, the selection, the detail column's model, built whenever the selection
+/// changes, and the screens pushed over it. The model never selects on its own.
 @Observable
 public final class RootModel {
     /// A sidebar entry.
@@ -12,6 +12,12 @@ public final class RootModel {
         case bike(UUID)
         case spares
         case strava
+    }
+
+    /// A screen pushed in the detail column (ADR-0014).
+    enum Route: Hashable {
+        /// From the bike screen's or Spares & retired's list (ADR-0034).
+        case component(UUID)
     }
 
     /// The selected entry's screen.
@@ -47,16 +53,20 @@ public final class RootModel {
 
     private(set) var bikes = Bikes.loading
     var sheet: Sheet?
-    /// Bound to the sidebar's list. A new value rebuilds the detail, with no port call.
+    /// Bound to the sidebar's list. A new value rebuilds the detail, with no port call, and
+    /// clears the path.
     var selection: Selection? {
         didSet {
             if selection != oldValue {
                 detail = makeDetail(selection)
+                path = []
             }
         }
     }
 
     private(set) var detail: Detail?
+    /// Bound to the detail column's stack, which pushes with `NavigationLink(value:)`.
+    var path: [Route] = []
 
     let syncModel: SyncModel
     private let bikeRepository: any BikeRepository
@@ -66,6 +76,8 @@ public final class RootModel {
     private let makeSparesModel: () -> SparesModel
     private let makeStravaModel: () -> StravaModel
     private let makeLinkBikeModel: (LinkBikeModel.Target) -> LinkBikeModel
+    /// The model of a `.component(id)` route's screen, which its view keeps (ADR-0014).
+    let makeComponentModel: (UUID) -> ComponentModel
 
     public init(
         bikeRepository: any BikeRepository,
@@ -76,6 +88,7 @@ public final class RootModel {
         makeSparesModel: @escaping () -> SparesModel,
         makeStravaModel: @escaping () -> StravaModel,
         makeLinkBikeModel: @escaping (LinkBikeModel.Target) -> LinkBikeModel,
+        makeComponentModel: @escaping (UUID) -> ComponentModel,
     ) {
         self.bikeRepository = bikeRepository
         self.cache = cache
@@ -85,6 +98,7 @@ public final class RootModel {
         self.makeSparesModel = makeSparesModel
         self.makeStravaModel = makeStravaModel
         self.makeLinkBikeModel = makeLinkBikeModel
+        self.makeComponentModel = makeComponentModel
     }
 
     /// The sidebar's add button: link a Strava bike as a new bike.

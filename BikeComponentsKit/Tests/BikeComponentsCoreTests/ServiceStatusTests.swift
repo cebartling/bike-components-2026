@@ -37,9 +37,15 @@ private func ridden(_ kilometers: Double, rideTime: Duration = .zero) -> WearTot
     .known(Wear(distance: Measurement(value: kilometers, unit: .kilometers), movingTime: rideTime))
 }
 
-/// The status of `history` with `wear` since its interval's start, at `now`.
+/// The status of `history` with `wear` since its interval's start, at `now`: its measures' most
+/// urgent.
 private func status(_ history: ComponentHistory, _ wear: WearTotal, at now: Date = day(2026, 4, 2)) -> ServiceStatus? {
-    ServiceStatus(history, sinceIntervalStart: wear, calendar: .gregorianUTC, now: now)
+    ServiceStatus(measures: MeasureProgress.measures(
+        of: history,
+        sinceIntervalStart: wear,
+        calendar: .gregorianUTC,
+        now: now,
+    ))
 }
 
 /// The wear since the service, the days since it, and the status of a chain due every 1,000 km

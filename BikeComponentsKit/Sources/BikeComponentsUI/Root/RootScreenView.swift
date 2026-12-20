@@ -11,8 +11,13 @@ struct RootScreenView: View {
             sidebar
         } detail: {
             // A new selection's model gets a new view, whose `.task` loads it (ADR-0014).
-            NavigationStack {
+            NavigationStack(path: $model.path) {
                 detail
+                    .navigationDestination(for: RootModel.Route.self) { route in
+                        switch route {
+                        case let .component(id): ComponentView(makeModel: { model.makeComponentModel(id) })
+                        }
+                    }
             }
             .id(model.selection)
         }
